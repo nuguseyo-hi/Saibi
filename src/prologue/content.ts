@@ -1,3 +1,4 @@
+import {altarBoss} from './altarBoss.ts';
 import storyRaw from '../content/prologue/story.json' with { type: 'json' };
 import worldRaw from '../content/prologue/world.json' with { type: 'json' };
 import { parseScenario } from '../domain/scenario.ts';
@@ -14,6 +15,8 @@ export interface SentenceRule { id:string;objectId:string;title:string;kind:stri
 export interface TextObject {id:string;roomId:string;text:string;x:number;y:number;w:number;h:number;format:'bold'|'strike'|'underline'|'bracket'|'plain';stateKey?:StateKey}
 export const scenario=parseScenario(storyRaw.scenario);
 export const identityEvent=parseMindEvents([storyRaw.identity],scenario)[0];
+const altarEvent=structuredClone(storyRaw.identity);altarEvent.id='first_identity_altar';altarEvent.sentences=[{id:'belief',segments:[{id:'belief_text',text:altarBoss.belief}]}];altarEvent.originalText=altarBoss.belief;altarEvent.regions[0].originalText=altarBoss.belief;altarEvent.regions[0].options[0].text=altarBoss.belief;altarEvent.regions[0].options[1].text=altarBoss.identity;
+export const altarIdentityEvent=parseMindEvents([altarEvent],scenario)[0];
 export const dungeon=parseDungeon(worldRaw.dungeon);
 export const keywords=storyRaw.keywords, questions=storyRaw.questions, village=storyRaw.village;
 function check(condition:unknown,where:string):asserts condition {if(!condition)throw new Error(`프롤로그 데이터 오류: ${where}`);}

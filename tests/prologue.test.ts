@@ -1,3 +1,4 @@
+import {solveBoss,bossAct,finishBossCue} from './altarHelpers.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -19,17 +20,17 @@ function erase(s:Store,word:string){const id=s.getState().progress.dungeon.roomI
 function reachCore(s:Store){
  s.getState().editCorridor('bridge','companion',object(s,'trust_bridge'));travel(s,'to_chapel');assert.equal(s.getState().progress.dungeon.roomId,'betrayal');s.getState().editCorridor('door','betrayal',object(s,'betrayal_door'));finishCue(s);travel(s,'to_chapel');finishCue(s);
  erase(s,'c_light1');finishCue(s);for(const id of ['chapel_memory','chapel_slot'])s.getState().touch(id,null,false,object(s,id));finishCue(s);travel(s,'to_altar');finishCue(s);
- erase(s,'sun');assert.equal(s.getState().progress.resistance,1);assert.equal(s.getState().progress.environment.identity,'resisting');finishCue(s);assert.equal(s.getState().progress.phase,'core');
+ solveBoss(s);assert.equal(s.getState().progress.environment.identity,'placed');assert.equal(s.getState().progress.phase,'dungeon');
 }
 for(const rescue of ['yes','no'])for(const answer of ['curiosity','called'])test(`complete prologue ${rescue}/${answer}: keywords → 3 zones → identity → name → playable character → village`,()=>{
  const {store:s,storage,values}=setup();startDungeon(s,rescue,answer);assert.equal(s.getState().progress.keywords.length,5);reachCore(s);
- const before=structuredClone(s.getState().progress);s.getState().confirmCore(createDraft(identityEvent));assert.equal(s.getState().progress.phase,'core');assert.equal(s.getState().progress.editResult,null);
- s.getState().cancelCore();assert.equal(s.getState().progress.environment.identity,'placed');s.getState().core();s.getState().confirmCore({...createDraft(identityEvent),identity:'apostle'});
- assert.equal(s.getState().progress.nodeId,'return_0');assert.equal(s.getState().progress.playableId,'vessel');assert.ok(s.getState().progress.editResult!.afterText.includes('나는 나의 사명을 완수해야 한다.'));
+ const before=structuredClone(s.getState().progress);s.getState().confirmCore(createDraft(identityEvent));assert.equal(s.getState().progress.phase,'dungeon');assert.equal(s.getState().progress.editResult,null);
+ bossAct(s,'hand');finishBossCue(s);bossAct(s,'exit');
+ assert.equal(s.getState().progress.nodeId,'return_0');assert.equal(s.getState().progress.playableId,'inquisitor');assert.ok(s.getState().progress.editResult!.afterText.includes('니알라토텝의 첫 번째 사도'));
  const snapshot=structuredClone(s.getState().progress);s.getState().confirmCore({identity:'apostle'});assert.deepEqual(s.getState().progress,snapshot);
  advanceTo(s,'name');s.getState().name('  ');assert.equal(s.getState().progress.nodeId,'name');s.getState().name('세라');advanceTo(s,'curtaincall_4');assert.equal(s.getState().progress.playableId,'inquisitor');assert.equal(s.getState().progress.completed,true);advanceTo(s,'village');assert.equal(s.getState().progress.phase,'village');
  s.getState().visit('church');s.getState().church();assert.equal(s.getState().progress.phase,'church');s.getState().village();
- assert.deepEqual(createPrologueStore(storage).getState().progress,s.getState().progress);assert.equal(decodePrologue(values.get(PROLOGUE_SAVE_KEY)!).name,'세라');assert.ok(before.ink.altar);
+ assert.deepEqual(createPrologueStore(storage).getState().progress,s.getState().progress);assert.equal(decodePrologue(values.get(PROLOGUE_SAVE_KEY)!).name,'세라');assert.ok(before.altar.inserted);
 });
 test('questions stay mandatory and dialogue awards the keywords needed for the corridor',()=>{
  const {store:s}=setup();s.getState().start();s.getState().finishQuestions();assert.equal(s.getState().progress.nodeId,'myth_0');startDungeon(s,'no','called',false);assert.equal(s.getState().progress.keywords.length,5);reachCore(s);
@@ -54,7 +55,7 @@ test('forced events survive reload and stale inputs do not skip mandatory phases
 test('stability immunity, zero-state retry preserves progress and core draft is not saved',()=>{
  const {store:s,storage}=setup();startDungeon(s);s.getState().editCorridor('bridge','companion',object(s,'trust_bridge'));s.getState().hit('betrayal_chaser',{x:650,y:480},10000);s.getState().hit('betrayal_chaser',{x:650,y:480},10500);assert.equal(s.getState().progress.dungeon.stability,2);
  s.getState().hit('betrayal_chaser',{x:650,y:480},11000);s.getState().hit('betrayal_chaser',{x:650,y:480},12000);assert.equal(s.getState().progress.dungeon.stability,0);assert.equal(createPrologueStore(storage).getState().error,null);
- s.getState().retry();assert.equal(s.getState().progress.dungeon.stability,3);assert.equal(s.getState().progress.environment.bridge,'open');reachCore(s);const r=createPrologueStore(storage);assert.equal(r.getState().progress.phase,'core');assert.equal(r.getState().progress.editResult,null);
+ s.getState().retry();assert.equal(s.getState().progress.dungeon.stability,3);assert.equal(s.getState().progress.environment.bridge,'open');reachCore(s);const r=createPrologueStore(storage);assert.equal(r.getState().progress.phase,'dungeon');assert.equal(r.getState().progress.editResult,null);
 });
 test('corrupt save is preserved; save failure allows retry; old Emilia key is untouched',()=>{
  const {store:s,values,storage}=setup();values.set('nyarlathotep-vn.save.v1','old-save');s.getState().start();assert.equal(values.get('nyarlathotep-vn.save.v1'),'old-save');

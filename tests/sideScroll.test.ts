@@ -59,17 +59,14 @@ test('removing the chapel bridge restores the nearest safe edge and can be undon
  const x=s.getState().progress.dungeon.position.x;assert.ok(x>=960&&x<=1310);assert.ok(surfaces('chapel',roomEnvironment('chapel',s.getState().progress.ink,s.getState().progress.environment,s.getState().progress.corridor,s.getState().progress.chapel)).some(r=>x>=r.x&&x<=r.x+r.w));cue(s);assert.equal(s.getState().progress.environment.door,'open');
  s.getState().editStroke('chapel',null,s.getState().progress.dungeon.position);assert.equal(readRealm('chapel',s.getState().progress.ink.chapel).bridgeSolid,true);
 });
-test('faith and self erasure, rather than a selected word, control resistance and the single final commitment',()=>{
- const {s,storage}=setup();enter(s);altar(s);erase(s,'a_self1');assert.equal(s.getState().progress.cue,null);touch(s,'final_threshold');assert.equal(s.getState().progress.editResult,null);
- erase(s,'binds');assert.equal(s.getState().progress.cue,null);erase(s,'sun');assert.equal(s.getState().progress.cue?.id,'resistance');cue(s);assert.equal(s.getState().progress.environment.identity,'placed');
- const restored=createPrologueStore(storage);assert.equal(restored.getState().error,null);restored.getState().editStroke('altar',null,strikeRoom('altar').anchor);assert.equal(restored.getState().progress.environment.identity,'unsealed');touch(restored,'final_threshold');assert.equal(restored.getState().progress.editResult,null);
- erase(restored,'serves');assert.equal(restored.getState().progress.cue,null);assert.equal(restored.getState().progress.environment.identity,'placed');touch(restored,'final_threshold');assert.equal(restored.getState().progress.nodeId,'return_0');
- const snapshot=structuredClone(restored.getState().progress);touch(restored,'final_threshold');assert.deepEqual(restored.getState().progress,snapshot);assert.equal(snapshot.events.filter(e=>e==='identity_committed').length,1);
+test('retired altar strike and core routes cannot bypass the boss encounter',()=>{
+ const {s}=setup();enter(s);altar(s);const before=structuredClone(s.getState().progress);
+ erase(s,'sun');touch(s,'final_threshold');s.getState().confirmCore({identity:'apostle'});s.getState().beginResistance('sun');s.getState().core();assert.deepEqual(s.getState().progress,before);
 });
 test('known old saves translate their puzzle outcomes; invalid ink and unknown versions stay preserved',()=>{
  const {s,values,storage}=setup();enter(s);altar(s);erase(s,'sun');cue(s);
  const legacy=JSON.parse(values.get(PROLOGUE_SAVE_KEY)!);legacy.contentVersion='first-act-side-2';delete legacy.state.ink;legacy.state.environment.wall='crossed';legacy.state.environment.door='open';values.set(PROLOGUE_SAVE_KEY,JSON.stringify(legacy));values.set('nyarlathotep-vn.save.v1','separate');
- const restored=createPrologueStore(storage);assert.equal(restored.getState().error,null);assert.ok(restored.getState().progress.ink.altar);assert.equal(restored.getState().progress.environment.identity,'placed');assert.equal(values.get('nyarlathotep-vn.save.v1'),'separate');
+ const restored=createPrologueStore(storage);assert.equal(restored.getState().error,null);assert.equal(restored.getState().progress.ink.altar,null);assert.equal(restored.getState().progress.environment.identity,'sealed');assert.equal(values.get('nyarlathotep-vn.save.v1'),'separate');
  assert.equal(JSON.parse(values.get(PROLOGUE_SAVE_KEY)!).contentVersion,'first-act-side-2');
  legacy.contentVersion='first-act-strike-3';legacy.state.ink={...emptyInk(),altar:{a:{x:99999,y:1},b:{x:3,y:4}}};assert.throws(()=>decodePrologue(JSON.stringify(legacy)));
  legacy.contentVersion='future';values.set(PROLOGUE_SAVE_KEY,JSON.stringify(legacy));const raw=values.get(PROLOGUE_SAVE_KEY);const broken=createPrologueStore(storage);assert.ok(broken.getState().error);broken.getState().retrySave();assert.equal(values.get(PROLOGUE_SAVE_KEY),raw);
