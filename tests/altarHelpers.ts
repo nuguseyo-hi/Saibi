@@ -1,3 +1,4 @@
+import {altarInkAcross,altarInkPark} from '../src/prologue/altarInk.ts';
 import {createPrologueStore} from '../src/prologue/store.ts';
 import {altarBoss,altarReleased} from '../src/prologue/altarBoss.ts';
 import type {AltarAction} from '../src/prologue/altarBoss.ts';
@@ -5,7 +6,7 @@ import {questions,dungeon} from '../src/prologue/content.ts';
 import {strokeAcross,strikeRoom} from '../src/prologue/strikes.ts';
 export type Store=ReturnType<typeof createPrologueStore>;
 export function finishBossCue(s:Store){for(let i=0;i<6&&s.getState().progress.altarCue;i++)s.getState().altarNext();}
-export function bossAct(s:Store,id:AltarAction,remove=false){const o=altarBoss.objects.find(o=>o.id===id)!;const point={x:o.x,y:id==='belief'&&!altarReleased(s.getState().progress.altar)?576:o.y};return s.getState().altarAct(id,point,remove);}
+export function bossAct(s:Store,id:AltarAction,remove=false){const o=altarBoss.objects.find(o=>o.id===id)!;const point={x:o.x,y:id==='belief'&&!altarReleased(s.getState().progress.altar)?576:o.y};if(id==='light1'||id==='light2'){const off=s.getState().progress.altar[id==='light1'?'light1Off':'light2Off'];return s.getState().altarEditInk(id,remove||off?altarInkPark(id):altarInkAcross(id),point);}return s.getState().altarAct(id,point,remove);}
 export function solveBoss(s:Store){finishBossCue(s);for(const id of ['light1','reason1','light2','reason2','belief','identity'] as const){bossAct(s,id);finishBossCue(s);}}
 export function enterBoss(s:Store){
  s.getState().start();const advance=(id:string)=>{for(let i=0;i<80&&s.getState().progress.nodeId!==id;i++)s.getState().advance(s.getState().progress.nodeId);};const cue=()=>{for(let i=0;i<10&&s.getState().progress.cue;i++)s.getState().cueNext();};

@@ -65,3 +65,28 @@ test('raised altar platforms permit return underneath and upward jumps but catch
  }
  assert.equal(canLandOnAltarPlatform(620,10,620),true,'ground remains solid');
 });
+
+test('physical altar ink commits geometry and coverage together; button actions cannot toggle light',async()=>{
+ const {altarInkAcross,altarInkPark}=await import('../src/prologue/altarInk.ts');
+ const {s,storage}=setup(),point=data.objects.find(o=>o.id==='light1')!;
+ const before=structuredClone(s.getState().progress);s.getState().altarAct('light1',point);assert.deepEqual(s.getState().progress,before);
+ const line=altarInkAcross('light1');s.getState().altarEditInk('light1',line,point);assert.equal(s.getState().progress.altar.light1Off,true);const saved=structuredClone(s.getState().progress.altarStrokes);line.a.x=NaN;
+ assert.deepEqual(createPrologueStore(storage).getState().progress.altarStrokes,saved);
+ const partial={a:{x:340,y:220},b:{x:340,y:270}};s.getState().altarEditInk('light1',partial,point);assert.equal(s.getState().progress.altar.light1Off,false);assert.deepEqual(s.getState().progress.altarStrokes.light1,partial);
+ s.getState().altarEditInk('light1',altarInkPark('light1'),point);assert.equal(s.getState().progress.altar.light1Off,false);
+});
+test('invalid, remote, locked and narration-time stroke commits preserve saved progress',async()=>{
+ const {altarInkAcross}=await import('../src/prologue/altarInk.ts');const {s}=setup(),point=data.objects.find(o=>o.id==='light1')!;
+ const original=structuredClone(s.getState().progress);s.getState().altarEditInk('light1',{a:{x:NaN,y:200},b:{x:400,y:200}},point);s.getState().altarEditInk('light1',altarInkAcross('light1'),{x:2600,y:576});s.getState().altarEditInk('light2',altarInkAcross('light2'),data.objects.find(o=>o.id==='light2')!);assert.deepEqual(s.getState().progress,original);
+ bossAct(s,'light1');bossAct(s,'reason1');const cue=structuredClone(s.getState().progress);s.getState().altarEditInk('light1',altarInkAcross('light1'),point);assert.deepEqual(s.getState().progress,cue);
+ finishBossCue(s);bossAct(s,'light2');bossAct(s,'reason2');finishBossCue(s);bossAct(s,'belief');finishBossCue(s);const torn=structuredClone(s.getState().progress);s.getState().altarEditInk('light1',altarInkAcross('light1'),point);assert.deepEqual(s.getState().progress,torn);
+});
+test('altar-6 saves acquire matching physical strokes without resetting evidence or possession',async()=>{
+ const {altarInkOff}=await import('../src/prologue/altarInk.ts');const {s,values}=setup();solveBoss(s);bossAct(s,'hand');finishBossCue(s);
+ const old=JSON.parse(values.get(PROLOGUE_SAVE_KEY)!);old.contentVersion='first-act-altar-6';delete old.state.altarStrokes;const restored=decodePrologue(JSON.stringify(old));
+ assert.deepEqual(restored.altar,s.getState().progress.altar);assert.deepEqual(restored.editResult,s.getState().progress.editResult);assert.equal(altarInkOff('light1',restored.altarStrokes.light1),true);assert.equal(altarInkOff('light2',restored.altarStrokes.light2),true);
+ const bad=JSON.parse(values.get(PROLOGUE_SAVE_KEY)!);bad.state.altarStrokes.light1.a.x=-999;assert.throws(()=>decodePrologue(JSON.stringify(bad)));bad.state.altarStrokes=restored.altarStrokes;bad.state.altar.light1Off=false;assert.throws(()=>decodePrologue(JSON.stringify(bad)));
+});
+test('exit requires possession and completed narration; successful exit cannot commit twice',()=>{
+ const {s}=setup();bossAct(s,'exit');assert.equal(s.getState().progress.phase,'dungeon');solveBoss(s);bossAct(s,'hand');bossAct(s,'exit');assert.equal(s.getState().progress.phase,'dungeon');finishBossCue(s);bossAct(s,'exit');assert.equal(s.getState().progress.nodeId,'return_0');const done=structuredClone(s.getState().progress);bossAct(s,'exit');assert.deepEqual(s.getState().progress,done);
+});
