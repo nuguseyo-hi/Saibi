@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createPrologueStore,decodePrologue,PROLOGUE_SAVE_KEY} from '../src/prologue/store.ts';
-import {altarBoss as data,emptyAltar,changeAltar,altarLights,altarAttack,altarDamage,altarSurfaces,validAltar} from '../src/prologue/altarBoss.ts';
+import {altarBoss as data,emptyAltar,changeAltar,altarLights,altarAttack,altarDamage,altarSurfaces,validAltar,canLandOnAltarPlatform} from '../src/prologue/altarBoss.ts';
 import {enterBoss,bossAct,finishBossCue,solveBoss} from './altarHelpers.ts';
 function setup(){const values=new Map<string,string>();const storage={getItem:(k:string)=>values.get(k)??null,setItem:(k:string,v:string)=>{values.set(k,v);}};const s=createPrologueStore(storage);enterBoss(s);return {s,storage,values};}
 test('light circuits stop current damage immediately and only the second circuit awakens after reason one',()=>{
@@ -53,4 +53,15 @@ test('already confirmed chapel-5 identity and name survive migration with their 
  const {identityEvent}=await import('../src/prologue/content.ts');const {commitDraft}=await import('../src/domain/mind/editing.ts');
  const old=JSON.parse(values.get(PROLOGUE_SAVE_KEY)!);old.contentVersion='first-act-chapel-5';delete old.state.altar;delete old.state.altarCue;old.state.editResult=commitDraft(identityEvent,{identity:'apostle'},'first-identity').result;old.state.playableId='vessel';
  const restored=decodePrologue(JSON.stringify(old));assert.equal(restored.altar.possessed,true);assert.equal(restored.nodeId,'return_0');assert.deepEqual(restored.editResult,old.state.editResult);assert.equal(restored.playableId,'inquisitor');
+});
+
+test('raised altar platforms permit return underneath and upward jumps but catch descending feet',()=>{
+ for(const r of [...data.platforms.filter(r=>r.y<620),...data.wings]){
+  assert.equal(canLandOnAltarPlatform(620,0,r.y),false,'walking under a raised platform');
+  assert.equal(canLandOnAltarPlatform(r.y-10,-100,r.y),false,'jumping through the underside');
+  assert.equal(canLandOnAltarPlatform(r.y+40,100,r.y),false,'already below the top must not snap upward');
+  assert.equal(canLandOnAltarPlatform(r.y-5,120,r.y),true,'landing from above');
+  assert.equal(canLandOnAltarPlatform(r.y,0,r.y),true,'standing on the platform');
+ }
+ assert.equal(canLandOnAltarPlatform(620,10,620),true,'ground remains solid');
 });

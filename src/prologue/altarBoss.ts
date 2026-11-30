@@ -49,3 +49,8 @@ export function altarAttack(s:AltarBossState,elapsed:number):AttackFrame {
  return {phase:local<a.warningMs?'warning':local<a.warningMs+a.activeMs?'strike':'rest',rect,progress:Math.min(1,local/a.warningMs)};
 }
 export function altarDamage(s:AltarBossState,p:Point,elapsed:number){const f=altarAttack(s,elapsed);return f.phase==='strike'&&!!f.rect&&p.x+17>f.rect.x&&p.x-17<f.rect.x+f.rect.w&&p.y+44>f.rect.y&&p.y-44<f.rect.y+f.rect.h&&!raw.cover.some(c=>p.x-17>=c.x&&p.x+17<=c.x+c.w);}
+
+/** Raised paper platforms support descending feet, never block heads or horizontal return routes. */
+export function canLandOnAltarPlatform(previousBottom:number,velocityY:number,top:number):boolean {
+ return top>=620||velocityY>=0&&previousBottom<=top+2;
+}
