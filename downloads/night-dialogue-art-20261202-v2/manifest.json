@@ -1,0 +1,74 @@
+{
+  "version": 2,
+  "selected_background": "07-night-prayer-background-muted-gothic.png",
+  "unchanged": [
+    "01-hooded-portrait.png",
+    "02-blond-knight-portrait.png",
+    "04-dialogue-frame.png"
+  ],
+  "files": [
+    {
+      "file": "01-hooded-portrait.png",
+      "size": [
+        1106,
+        1422
+      ],
+      "mode": "RGBA",
+      "sha256": "91e947e5504c6012e49aa07b27c23bafacec1fb993ceb30fb721dc9bfd5e57e6",
+      "alpha_bounds": [
+        0,
+        0,
+        1072,
+        1422
+      ]
+    },
+    {
+      "file": "02-blond-knight-portrait.png",
+      "size": [
+        1049,
+        1499
+      ],
+      "mode": "RGBA",
+      "sha256": "6e5479d7ae9d9ebdf8deeb1d6b59e587e5b54aa5fd9f0fc20000b395881118a5",
+      "alpha_bounds": [
+        0,
+        10,
+        1034,
+        1499
+      ]
+    },
+    {
+      "file": "03-night-prayer-background.png",
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "sha256": "8bd63e3de9b1809b66763c21818e26e41a8d957cce59c2d425369c2e95f5f8fa"
+    },
+    {
+      "file": "04-dialogue-frame.png",
+      "size": [
+        2191,
+        718
+      ],
+      "mode": "RGBA",
+      "sha256": "b19fe42fc2e947af212004df08925b499905ff423fc1b395b19eb5f91461f002",
+      "alpha_bounds": [
+        0,
+        17,
+        2151,
+        694
+      ]
+    },
+    {
+      "file": "05-scene-mockup.png",
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "sha256": "e030a3bcf88df212eac13c8602e7c6aa59912ec826f45584637885c4987adaf6"
+    }
+  ]
+}
