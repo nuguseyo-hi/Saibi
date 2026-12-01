@@ -1,0 +1,65 @@
+[
+  {
+    "file": "01-hooded-portrait.png",
+    "label": "검은 후드의 의문의 인물",
+    "size": [
+      1106,
+      1422
+    ],
+    "mode": "RGBA",
+    "alpha_bounds": [
+      0,
+      0,
+      1072,
+      1422
+    ]
+  },
+  {
+    "file": "02-blond-knight-portrait.png",
+    "label": "금발 기사의 대화 초상",
+    "size": [
+      1049,
+      1499
+    ],
+    "mode": "RGBA",
+    "alpha_bounds": [
+      0,
+      10,
+      1034,
+      1499
+    ]
+  },
+  {
+    "file": "03-night-prayer-background.png",
+    "label": "밤의 폐허에서 기도하는 기사 배경",
+    "size": [
+      1672,
+      941
+    ],
+    "mode": "RGB"
+  },
+  {
+    "file": "04-dialogue-frame.png",
+    "label": "기존 흑백 기하학 대화창 원본",
+    "size": [
+      2191,
+      718
+    ],
+    "mode": "RGBA",
+    "alpha_bounds": [
+      0,
+      17,
+      2151,
+      694
+    ]
+  },
+  {
+    "file": "05-scene-mockup.png",
+    "label": "막이 닫힌 뒤 대화 장면 시안",
+    "size": [
+      1672,
+      941
+    ],
+    "mode": "RGB"
+  }
+]
