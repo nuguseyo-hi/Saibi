@@ -8,7 +8,7 @@ import { scenario, meta, keywords, questions, village } from './content';
 import { createPrologueStore } from './store';
 import {AltarDungeon} from './AltarDungeon';
 import { PrologueDungeon } from './PrologueDungeon';
-import { EDIT_DURATION, RewriteText, RoleHandoff } from './PrologueEditing';
+import { EDIT_DURATION, INTERVENTION_DURATION, INTERVENTION_REDUCED_DURATION, RewriteText, RoleHandoff } from './PrologueEditing';
 import './prologue.css';
 import { TheatreStage } from './TheatreStage';
 const store=createPrologueStore({getItem:key=>window.localStorage.getItem(key),setItem:(key,value)=>window.localStorage.setItem(key,value)});
@@ -24,8 +24,10 @@ export default function PrologueApp(){
  const collect=(id:string,button:HTMLButtonElement)=>{if(p.keywords.includes(id))return;const from=button.getBoundingClientRect(),to=document.querySelector('.pro-toolbar')!.getBoundingClientRect();if(!reduced)setFlight({text:keywords.find(k=>k.id===id)!.label,x:from.left,y:from.top,dx:to.right-from.left-80,dy:to.top-from.top});game.collect(id);};
  const transitionBusy=useRef(false),transitionTimers=useRef<ReturnType<typeof setTimeout>[]>([]);
  useEffect(()=>()=>transitionTimers.current.forEach(clearTimeout),[]);
- const edited=m.mode!=='rewrite'||reduced||rewriteFinished===p.nodeId;
- useEffect(()=>{if(m.mode!=='rewrite')return;const timer=setTimeout(()=>setRewriteFinished(p.nodeId),EDIT_DURATION);return()=>clearTimeout(timer);},[p.nodeId,m.mode]);
+ // The refused answer keeps a short hand-and-ink rewrite even with reduced effects.
+ const intervention=p.nodeId==='forced_yes'&&m.scene==='theatre';
+ const edited=m.mode!=='rewrite'||(reduced&&!intervention)||rewriteFinished===p.nodeId;
+ useEffect(()=>{if(m.mode!=='rewrite')return;const timer=setTimeout(()=>setRewriteFinished(p.nodeId),intervention?(reduced?INTERVENTION_REDUCED_DURATION:INTERVENTION_DURATION):EDIT_DURATION);return()=>clearTimeout(timer);},[p.nodeId,m.mode]);
  const transition=(action:()=>void)=>{
   if(transitionBusy.current)return;
   if(reduced){action();return;}
@@ -47,7 +49,7 @@ export default function PrologueApp(){
  const scene=['dungeon','core'].includes(p.phase)?'dungeon':m.scene;
  const visual=<div className={`pro-stage scene-${m.scene} ${m.mode==='infiltrate'?'await-touch':''} ${m.mode==='transfer'?'transferring':''}`}>
    {m.scene!=='theatre'&&<img className="pro-backdrop" src={`/assets/prologue/${m.scene}.svg`} alt=""/>}
-   {m.scene==='theatre'?<TheatreStage nodeId={p.nodeId} opening={theatreOpening} reduced={reduced}/>:
+   {m.scene==='theatre'?<TheatreStage nodeId={p.nodeId} opening={theatreOpening} reduced={reduced} settle={intervention&&edited}/>:
    m.scene==='ruins'?<>{p.playableId==='vessel'&&<img className="pro-actor vessel" src="/assets/prologue/vessel.svg" alt="얼굴이 보이지 않는 검은 로브의 인물"/>}{m.mode!=='transfer'&&<button disabled={m.mode!=='infiltrate'} className={`pro-actor inquisitor ${m.mode==='infiltrate'?'can-enter':''}`} onClick={()=>transition(game.enter)} aria-label="금발 인물의 심상세계로 침투"><img src="/assets/prologue/inquisitor.svg" alt="손상된 갑옷을 입은 금발 인물"/>{m.mode==='infiltrate'&&<span>그의 마음에 손을 대기</span>}</button>}{m.mode==='transfer'&&p.altar.possessed&&<img className="pro-actor inquisitor" src="/assets/prologue/inquisitor.svg" alt="최초의 사도"/>}{m.mode==='transfer'&&!p.altar.possessed&&<RoleHandoff name={p.name} ready={()=>setHandoffReady(p.nodeId)}/>}{m.guardVisible&&<div className={`pro-guard ${m.event==='guard_zero'?'guard-rewrite':''}`}><span>경계도</span><div><i style={{width:`${m.event==='guard_zero'&&!edited?100:p.guard}%`}}/></div><b>{m.event==='guard_zero'&&!edited?100:p.guard}/100</b>{m.event==='guard_zero'&&<em aria-hidden="true">100/100</em>}</div>}</>:
    <img className="pro-actor village-traveler" src="/assets/prologue/priest.svg" alt={`${p.name}, 최초의 사도`}/>}
  </div>;
@@ -60,11 +62,11 @@ export default function PrologueApp(){
     {visual}
     {m.mode==='transfer'&&<p className="identity-transfer">이제 당신은, {p.name}입니다.</p>}
     <div className="pro-dialogue">
-     {p.nodeId==='forced_yes'&&<div className="choices rewritten-choices" aria-label="수정된 대답">{getDialogue(scenario,'rescue').choices!.map((choice,i)=><button disabled className="choice" key={choice.id}><span className="choice-index">0{i+1}</span><span>{choice.id==='no'?<RewriteText before={choice.text} after={n.text} done={edited}/>:choice.text}</span><span aria-hidden="true">↗</span></button>)}</div>}
+     {p.nodeId==='forced_yes'&&<div className={`choices rewritten-choices ${intervention&&!edited?`theatre-intervention ${reduced?'is-reduced':''}`:''}`} aria-label="수정된 대답">{getDialogue(scenario,'rescue').choices!.map((choice,i)=><button disabled className="choice" key={choice.id}><span className="choice-index">0{i+1}</span><span className="rewrite-target">{choice.id==='no'?<RewriteText before={choice.text} after={n.text} done={edited}/>:choice.text}{choice.id==='no'&&intervention&&!edited&&<img className="intervention-hand" src="/assets/prologue/theatre-v2/hand-l.webp" alt="" aria-hidden="true"/>}</span><span aria-hidden="true">↗</span></button>)}</div>}
      {n.choices&&<ChoiceList choices={n.choices} choose={id=>game.choose(n.id,id)}/>}
      {m.mode==='questions'&&<div className="question-menu">{questions.map(q=><button key={q.id} onClick={()=>game.ask(q.id)}>{p.questions.includes(q.id)?'✓ ':''}{q.text}</button>)}<button disabled={p.questions.length!==questions.length} onClick={game.finishQuestions}>질문을 마치다 · {p.questions.length}/3</button></div>}
      {m.mode==='name'&&<form className="pro-name" onSubmit={e=>{e.preventDefault();game.name(name);}}><label htmlFor="apostle-name">새로운 이름</label><input id="apostle-name" value={name} onChange={e=>setName(e.target.value)} maxLength={20} autoComplete="off" autoFocus placeholder="1~20자"/><button type="submit">이름을 주다</button></form>}
-     <DialogueBox theatre={m.scene==='theatre'} hint={m.mode==='transfer'&&!p.altar.possessed&&handoffReady!==p.nodeId?'좌우 방향키로 금발 인물을 움직여 보세요.':m.mode==='rewrite'&&!edited?'다음 또는 Enter로 편집을 완성하고, 한 번 더 누르면 진행합니다.':m.mode==='questions'?'세 질문을 모두 확인하면 다음 장면으로 진행할 수 있습니다.':m.mode==='infiltrate'?'금발 인물을 클릭해 심상세계로 들어가세요.':m.mode==='name'?'이름을 입력하고 확인하세요.':undefined} node={p.nodeId==='forced_yes'?{...n,text:getDialogue(scenario,'rescue').text}:n} speaker={speaker(p.nodeId==='forced_yes'?'narrator':n.speaker)} disabledNext={!['dialogue','rewrite','transfer'].includes(m.mode)||(m.mode==='transfer'&&!p.altar.possessed&&handoffReady!==p.nodeId)} onNext={next} content={m.mode==='rewrite'?(p.nodeId==='forced_yes'?getDialogue(scenario,'rescue').text:<RewriteText before={m.before??(p.rejectedNode?getDialogue(scenario,p.rejectedNode).text:'')} after={n.text} done={edited} hand={m.event==='guard_zero'}/>):m.segments?<>{m.segments.map(s=>s.keywordId?<button className={`collect-word ${p.keywords.includes(s.keywordId)?'collected':''}`} key={s.id} onClick={event=>collect(s.keywordId!,event.currentTarget)} aria-label={`${s.text} ${p.keywords.includes(s.keywordId)?'수집됨':'키워드 수집'}`}>{s.text}{p.keywords.includes(s.keywordId)&&<sup>✓</sup>}</button>:<span key={s.id}>{s.text}</span>)}</>:undefined}/>
+     <DialogueBox theatre={m.scene==='theatre'} hint={m.mode==='transfer'&&!p.altar.possessed&&handoffReady!==p.nodeId?'좌우 방향키로 금발 인물을 움직여 보세요.':m.mode==='rewrite'&&!edited?'다음 또는 Enter로 편집을 완성하고, 한 번 더 누르면 진행합니다.':m.mode==='questions'?'세 질문을 모두 확인하면 다음 장면으로 진행할 수 있습니다.':m.mode==='infiltrate'?'금발 인물을 클릭해 심상세계로 들어가세요.':m.mode==='name'?'이름을 입력하고 확인하세요.':undefined} node={p.nodeId==='forced_yes'?{...n,speaker:'narrator',text:getDialogue(scenario,'rescue').text}:n} speaker={speaker(p.nodeId==='forced_yes'?'narrator':n.speaker)} disabledNext={!['dialogue','rewrite','transfer'].includes(m.mode)||(m.mode==='transfer'&&!p.altar.possessed&&handoffReady!==p.nodeId)} onNext={next} content={m.mode==='rewrite'?(p.nodeId==='forced_yes'?getDialogue(scenario,'rescue').text:<RewriteText before={m.before??(p.rejectedNode?getDialogue(scenario,p.rejectedNode).text:'')} after={n.text} done={edited} hand={m.event==='guard_zero'}/>):m.segments?<>{m.segments.map(s=>s.keywordId?<button className={`collect-word ${p.keywords.includes(s.keywordId)?'collected':''}`} key={s.id} onClick={event=>collect(s.keywordId!,event.currentTarget)} aria-label={`${s.text} ${p.keywords.includes(s.keywordId)?'수집됨':'키워드 수집'}`}>{s.text}{p.keywords.includes(s.keywordId)&&<sup>✓</sup>}</button>:<span key={s.id}>{s.text}</span>)}</>:undefined}/>
      {game.actionError&&<p role="alert">{game.actionError}</p>}
      <div className="pro-toolbar"><span>{m.mode==='infiltrate'?'금발 인물에 마우스를 올리고 클릭하세요.':m.segments?'밑줄 친 단어를 클릭해 기억하세요. 다음 대사로 넘어가도 읽은 키워드는 보관됩니다.':'클릭 또는 Enter로 진행'}</span><div><button onClick={()=>setLedger(true)}>키워드 {p.keywords.length}/5</button><button onClick={()=>setLog(true)}>대화 기록</button></div></div>
     </div>

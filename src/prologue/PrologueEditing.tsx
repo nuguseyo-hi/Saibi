@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 
 export const EDIT_DURATION = 1500;
+/** The refused answer in the theatre: stage glitch, the white hand, then the stamped reply. */
+export const INTERVENTION_DURATION = 3300;
+export const INTERVENTION_REDUCED_DURATION = 1300;
 
 /** One source of visible text: overwrite in place instead of duplicating the dialogue. */
 export function RewriteText({ before, after, done, hand = false }: { before: string; after: string; done: boolean; hand?: boolean }) {
   return <span className={`ink-edit ${done ? 'is-complete' : 'is-editing'}`}>
     <span className="ink-before" aria-hidden="true">{before}</span>
-    <span className="ink-after" aria-label={after}>{[...after].map((letter, i) => <span aria-hidden="true" key={i} data-letter={letter} style={{ animationDelay: `${(i % 7) * 35}ms` }}>{letter}</span>)}</span>
+    <span className="ink-after" aria-label={after}>{[...after].map((letter, i) => <span aria-hidden="true" key={i} data-letter={letter} style={{ animationDelay: `${(i % 7) * 35}ms`, '--i': i } as CSSProperties}>{letter}</span>)}</span>
     {hand && !done && <img className="ink-hand" src="/assets/prologue/hand.svg" alt="대사의 글자를 고쳐 쓰는 손" />}
   </span>;
 }

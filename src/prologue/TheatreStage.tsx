@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import './theatre.css';
 import { theatreCue } from './theatre';
 import {
-  STAGE, FLOOR_Y, SUN_SIZE, cueDuration, crossbarMatrix, drawOrder, finalPose, handMatrix, landscapeBox, landscapeLayers,
+  STAGE, FLOOR_Y, SUN_SIZE, channelNames, cueDuration, cueOrder, crossbarMatrix, drawOrder, finalPose, handMatrix, landscapeBox, landscapeLayers,
   partMatrix, partRect, poseAt, puppetJoints, sinkDepth, startPose, strings, sunCentre, tassels,
 } from './theatreMotion';
 import type { Cue, Matrix, Pose } from './theatreMotion';
@@ -24,7 +24,15 @@ function debugOverride(): { cue?: Cue; t?: number; pose?: Partial<Pose> } {
   return { cue: cue ?? undefined, t: t === null ? undefined : Number(t), pose: pose ? JSON.parse(pose) as Partial<Pose> : undefined };
 }
 
-export function TheatreStage({ nodeId, opening = false, reduced = false }: { nodeId: string; opening?: boolean; reduced?: boolean }) {
+/** Cues that do not follow the previous one in the story chain ease out of the last pose. */
+const BLEND_MS = 500;
+const blend = (from: Pose, to: Pose, k: number) => {
+  const out = { ...to };
+  for (const c of channelNames) out[c] = from[c] + (to[c] - from[c]) * k;
+  return out;
+};
+
+export function TheatreStage({ nodeId, opening = false, reduced = false, settle = false }: { nodeId: string; opening?: boolean; reduced?: boolean; settle?: boolean }) {
   const debug = useRef(debugOverride()).current;
   const cue = debug.cue ?? theatreCue(nodeId);
   const host = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null);
@@ -35,12 +43,13 @@ export function TheatreStage({ nodeId, opening = false, reduced = false }: { nod
   // The opening only plays on a fresh performance; a restored line shows its settled pose.
   const [firstCue] = useState(cue);
   const [playFirst] = useState(opening && cue === 'creation' && !reduced);
-  const cueChanged = useRef(false);
+  const cueChanged = useRef(false), lastPose = useRef<Pose | null>(null), lastCue = useRef<Cue | null>(null);
   if (cue !== firstCue) cueChanged.current = true;
   const animate = !reduced && (cueChanged.current ? true : playFirst);
 
   useLayoutEffect(() => {
     const h = host.current!, b = box.current!;
+    el.current.story = h.closest('.pro-story') as HTMLElement | null;
     const fit = () => { b.style.transform = `scale(${h.clientWidth / STAGE.width})`; };
     fit();
     const observer = new ResizeObserver(fit);
@@ -60,22 +69,26 @@ export function TheatreStage({ nodeId, opening = false, reduced = false }: { nod
   useEffect(() => { if (reduced && cueChanged.current) setFlash(f => f + 1); }, [cue, reduced]);
 
   useEffect(() => {
-    const draw = (p: Pose) => render(el.current, p);
+    const draw = (p: Pose) => { lastPose.current = p; render(el.current, p); };
+    const previous = lastCue.current, from = lastPose.current;
+    lastCue.current = cue;
     if (debug.t !== undefined) { draw({ ...poseAt(cue, debug.t), ...debug.pose }); return; }
-    if (!animate) { draw(finalPose(cue)); return; }
+    // A finished rewrite (or a skipped one) shows the settled tableau at once.
+    if (!animate || settle) { draw(finalPose(cue)); return; }
     if (!ready) { draw(startPose(cue)); return; }
-    const duration = cueDuration(cue);
+    const offChain = previous !== null && previous !== cue && cueOrder.indexOf(cue) !== cueOrder.indexOf(previous) + 1 && from !== null;
+    const duration = Math.max(cueDuration(cue), offChain ? BLEND_MS : 0);
     let frame = 0, start = 0;
     const tick = (now: number) => {
       if (!start) start = now;
-      const t = now - start;
-      draw(t >= duration ? finalPose(cue) : poseAt(cue, t));
+      const t = now - start, pose = t >= duration ? finalPose(cue) : poseAt(cue, t);
+      draw(offChain && t < BLEND_MS ? blend(from!, pose, Math.sin((t / BLEND_MS) * Math.PI / 2)) : pose);
       if (t < duration) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     // Leaving the line early settles the motion before the next cue starts from it.
     return () => cancelAnimationFrame(frame);
-  }, [cue, ready, animate, debug.t]);
+  }, [cue, ready, animate, settle, debug.t]);
 
   const land = landscapeLayers.map(l => ({ ...l, box: landscapeBox(l.id) }));
   return <div ref={host} className={`paper-theatre cue-${cue} ${reduced ? 'stage-reduced' : ''}`} data-cue={cue} data-ready={ready} role="img"
@@ -121,7 +134,19 @@ export function TheatreStage({ nodeId, opening = false, reduced = false }: { nod
       <img ref={ref('crossbar')} className="theatre-hand-piece" src={`${ASSET}crossbar.webp`} alt="" />
       <img ref={ref('hand-l')} className="theatre-hand-piece" src={`${ASSET}hand-l.webp`} alt="" />
       <img ref={ref('hand-r')} className="theatre-hand-piece" src={`${ASSET}hand-r.webp`} alt="" />
+      <div ref={ref('inkBlot')} className="theatre-ink-blot" />
+      <div ref={ref('flash')} className="theatre-flash" />
       {flash > 0 && <div key={flash} className="theatre-cut" />}
+      <svg className="theatre-filters" width="0" height="0" aria-hidden="true">
+        <filter id="theatre-tear" x="-4%" y="0" width="108%" height="100%" colorInterpolationFilters="sRGB">
+          <feTurbulence ref={ref('tearNoise')} type="fractalNoise" baseFrequency="0 0.0045" numOctaves="1" seed="1" result="noise" />
+          <feComponentTransfer in="noise" result="strips">
+            <feFuncR type="discrete" tableValues="0.5 0.15 0.82 0.4 0.62 0.28 0.9 0.5" />
+            <feFuncG type="table" tableValues="0.5 0.5" />
+          </feComponentTransfer>
+          <feDisplacementMap ref={ref('tearMap')} in="SourceGraphic" in2="strips" scale="0" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
     </div>
   </div>;
 }
@@ -197,6 +222,19 @@ function render(e: Record<string, HTMLElement | SVGElement | null>, p: Pose) {
   setTransform(e['hand-r'], css(handMatrix(p, 'r')));
   setOpacity(e.crossbar, Math.max(p.hlGrip, p.hrGrip));
   setOpacity(e.strings, p.puppet);
+  setOpacity(e['hand-l'], p.hlVis);
+  // refusal glitch: the whole story box (stage and dialogue) tears into shifted strips
+  setOpacity(e.inkBlot, p.inkBlot);
+  setTransform(e.inkBlot, `scale(${(0.6 + 0.5 * p.inkBlot).toFixed(3)})`);
+  setOpacity(e.flash, p.flash * 0.35);
+  const story = e.story as HTMLElement | null | undefined;
+  if (story) {
+    const strength = Math.max(0, p.tear);
+    story.style.filter = strength > 0.01 ? 'url(#theatre-tear)' : '';
+    e.tearMap?.setAttribute('scale', (strength * 0.045 * story.clientWidth).toFixed(1));
+    e.tearNoise?.setAttribute('seed', String(Math.round(p.tearSeed)));
+    story.style.setProperty('--chroma', p.chroma.toFixed(3));
+  }
   strings(p, joints).forEach((s, i) => {
     e[`string-${i}`]?.setAttribute('d', `M${s.a.x.toFixed(1)} ${s.a.y.toFixed(1)} Q${s.c.x.toFixed(1)} ${s.c.y.toFixed(1)} ${s.b.x.toFixed(1)} ${s.b.y.toFixed(1)}`);
   });

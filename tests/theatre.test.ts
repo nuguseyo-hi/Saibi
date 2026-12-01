@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseTheatre, theatre, theatreCue } from '../src/prologue/theatre.ts';
 import { scenario, meta } from '../src/prologue/content.ts';
 import {
-  BASE, FLOOR_Y, apply, channelNames, crossbarMatrix, cueDuration, cueOrder, drawOrder, finalPose, handMatrix, landscapeBox,
+  BASE, FLOOR_Y, NIGHT_GRIP_L, apply, channelNames, crossbarMatrix, cueDuration, cueOrder, drawOrder, finalPose, handMatrix, landscapeBox,
   landscapeLayers, partMatrix, poseAt, puppetJoints, sinkDepth, startPose, strings, sunCentre,
 } from '../src/prologue/theatreMotion.ts';
 import type { Matrix } from '../src/prologue/theatreMotion.ts';
@@ -15,6 +15,8 @@ test('staging covers theatre dialogue without targeting other scenes', () => {
   assert.equal(theatreCue('myth_4'), 'puppetry');
   assert.equal(theatreCue('myth_5'), 'sunset');
   assert.equal(theatreCue('prayer'), 'prayer');
+  assert.equal(theatreCue('forced_yes'), 'intervention');
+  assert.equal(theatreCue('praise'), 'night');
 });
 
 test('malformed staging data fails before display', () => {
@@ -91,4 +93,20 @@ test('strings connect the crossbar to the doll in every pose', () => {
     assert.equal(list.length, 6);
     for (const s of list) assert.ok(s.a.y < s.b.y, `${cue}: string hangs from the bar`);
   }
+});
+
+test('the refused answer tears the stage, borrows the left hand and returns it', () => {
+  const night = finalPose('night'), held = apply(handMatrix(night, 'l'), (809 - 10) * 0.75, (536 - 78) * 0.75);
+  assert.ok(Math.hypot(held.x - NIGHT_GRIP_L.x, held.y - NIGHT_GRIP_L.y) < 3, 'free hand starts exactly at its grip');
+  assert.ok(poseAt('intervention', 350).tear > 0.5, 'strips shift right after the freeze');
+  assert.ok(poseAt('intervention', 150).tension === 1, 'strings freeze taut');
+  const away = poseAt('intervention', 1600);
+  assert.equal(away.hlVis, 0); assert.equal(away.hlGrip, 0);
+  const done = finalPose('intervention');
+  assert.equal(done.tear, 0); assert.equal(done.flash, 0); assert.equal(done.chroma, 0);
+  assert.equal(done.hlVis, 1); assert.equal(done.hlGrip, 1);
+  // free-hand coordinates are unused while gripped; everything else returns to the night tableau
+  for (const c of channelNames) if (!['head', 'torso', 'hlX', 'hlY', 'hlRot', 'tearSeed'].includes(c)) assert.ok(Math.abs(done[c] - night[c]) < 1e-9, c);
+  assert.notEqual(done.head, night.head, 'the doll glances at the audience only in this scene');
+  assert.ok(Math.max(...Array.from({ length: 34 }, (_, i) => poseAt('intervention', i * 100).flash)) <= 1);
 });

@@ -10,7 +10,7 @@
     "night_claim": "night",
     "audience": "night",
     "rescue": "night",
-    "forced_yes": "night",
+    "forced_yes": "intervention",
     "praise": "night",
     "onstage": "night"
   }

@@ -69,3 +69,34 @@
 @keyframes theatre-dialogue-in{from{opacity:0;transform:translateY(1.2cqw)}to{opacity:1;transform:none}}
 .reduced-effects .theatre-opening .pro-dialogue .dialogue-panel{animation:none}
 @media(prefers-reduced-motion:reduce){.theatre-opening .pro-dialogue .dialogue-panel{animation:none}}
+
+/* ---------- refused answer ("아니요" → forced_yes) ----------
+   Stage strips, ink and flash are driven by theatreMotion's `intervention` cue; the
+   choice layer below runs on the same clock (both start when forced_yes appears). */
+.theatre-filters{position:absolute;width:0;height:0;overflow:hidden}
+.theatre-ink-blot{left:300px!important;top:90px!important;width:470px;height:450px;opacity:0;border-radius:46% 54% 41% 59%/52% 38% 62% 48%;background:radial-gradient(circle at 48% 52%,#050104 0,#0d0408e6 38%,#1a060c99 58%,transparent 74%);filter:blur(3px)}
+.theatre-flash{width:1672px;height:941px;opacity:0;background:#fff7ea;mix-blend-mode:screen}
+.scene-theatre .pro-story .dialogue-text,.scene-theatre .pro-story .choice{text-shadow:calc(var(--chroma,0) * -.28cqw) 0 #ff2d55cc,calc(var(--chroma,0) * .28cqw) 0 #2ff7ffcc}
+.theatre-intervention,.theatre-intervention .choice{overflow:visible}
+.rewrite-target{position:relative}
+.theatre-intervention{animation:intervention-shake 1s 1.8s both}
+.theatre-intervention .ink-before{position:relative;justify-self:start;animation:intervention-smear .9s 1.2s both}
+.theatre-intervention .ink-before:after{content:'';position:absolute;left:-.3em;right:-.6em;top:30%;height:.62em;border-radius:40%;background:#12040a;filter:blur(2.5px);transform-origin:0 50%;animation:intervention-trail .9s 1.2s both}
+.theatre-intervention .ink-after>span{animation:intervention-stamp .22s both;animation-delay:calc(1800ms + var(--i) * 42ms)!important}
+.theatre-intervention .ink-after>span:after{display:none}
+.theatre-intervention .ink-after{animation:intervention-chroma .18s 2.74s both}
+.intervention-hand{position:absolute;width:29cqw;left:-23.8cqw;top:calc(-13.6cqw + 1.05em);max-width:none;pointer-events:none;z-index:20;transform-origin:82% 99%;filter:drop-shadow(.4cqw .8cqw .5cqw #0008);animation:intervention-hand 1.45s 1s both}
+@keyframes intervention-shake{0%{transform:translate(1px,0)}10%{transform:translate(-1px,1px)}20%{transform:translate(1px,-1px)}30%{transform:translate(-1px,0)}40%{transform:translate(1px,1px)}50%{transform:translate(0,-1px)}60%{transform:translate(-1px,1px)}70%{transform:translate(1px,0)}80%{transform:translate(-1px,-1px)}90%{transform:translate(2px,0)}100%{transform:none}}
+@keyframes intervention-smear{0%{opacity:1;filter:none;letter-spacing:0}55%{opacity:1;color:#3a0c16;filter:blur(1.4px);letter-spacing:.22em;text-shadow:.35cqw 0 .3cqw #17050b}100%{opacity:0;color:#12040a;filter:blur(3px);letter-spacing:.5em}}
+@keyframes intervention-trail{0%{opacity:.95;transform:scaleX(0)}70%{opacity:.9;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1.08)}}
+@keyframes intervention-stamp{0%{opacity:0;transform:scale(1.7);filter:blur(2px)}60%{opacity:1;transform:scale(.92);filter:none}100%{opacity:1;transform:none}}
+@keyframes intervention-chroma{0%{text-shadow:-.3cqw 0 #ff2d55dd,.3cqw 0 #2ff7ffdd}100%{text-shadow:none}}
+@keyframes intervention-hand{0%{opacity:0;transform:translate(-3cqw,-9cqw) rotate(-6deg)}14%{opacity:1;transform:translate(0,0) rotate(0)}62%{opacity:1;transform:translate(6.5cqw,.2em) rotate(3deg)}78%{opacity:1;transform:translate(7.5cqw,-3cqw) rotate(5deg)}100%{opacity:0;transform:translate(9cqw,-12cqw) rotate(10deg)}}
+/* Reduced effects: no strips, shake or flash; only a short wipe and the new reply. */
+.reduced-effects .theatre-intervention.is-reduced{animation:none}
+.reduced-effects .theatre-intervention.is-reduced .ink-before{display:block;animation-duration:.55s!important;animation-delay:.25s}
+.reduced-effects .theatre-intervention.is-reduced .ink-before:after{animation-duration:.55s!important;animation-delay:.25s}
+.reduced-effects .theatre-intervention.is-reduced .intervention-hand{animation-duration:.9s!important;animation-delay:.05s}
+.reduced-effects .theatre-intervention.is-reduced .ink-after>span{animation-duration:.15s!important;animation-delay:calc(750ms + var(--i) * 18ms)!important}
+.reduced-effects .theatre-intervention.is-reduced .ink-after{animation:none}
+.reduced-effects .pro-story:has(.theatre-intervention.is-reduced) .theatre-hand-piece[src*="hand-l"]{opacity:0!important}

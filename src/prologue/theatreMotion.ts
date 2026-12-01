@@ -9,7 +9,7 @@ import art from './theatreArt.json' with { type: 'json' };
 
 export const STAGE = { width: 1672, height: 941 } as const;
 export const FLOOR_Y = 705;
-export const cueOrder = ['creation', 'day', 'puppetry', 'sunset', 'prayer', 'night'] as const;
+export const cueOrder = ['creation', 'day', 'puppetry', 'sunset', 'prayer', 'night', 'intervention'] as const;
 export type Cue = typeof cueOrder[number];
 
 const channels = [
@@ -22,13 +22,15 @@ const channels = [
   // collage, 0 = folded under the floor, 1 = standing
   'far', 'farTilt', 'ruinsL', 'ruinsLTilt', 'ruinsR', 'ruinsRTilt', 'hills', 'hillsTilt', 'plantsL', 'plantsR', 'plantsTilt',
   // white hands: fingertip position/rotation when free, grip = held on the crossbar
-  'hlX', 'hlY', 'hlRot', 'hlGrip', 'hrX', 'hrY', 'hrRot', 'hrGrip',
+  'hlX', 'hlY', 'hlRot', 'hlGrip', 'hlVis', 'hrX', 'hrY', 'hrRot', 'hrGrip',
   // crossbar and strings
   'barX', 'barY', 'barRot', 'tension', 'armTension',
   // marionette
   'puppet', 'px', 'py', 'pRot', 'torso', 'head', 'hair', 'cape',
   'uaL', 'laL', 'hdL', 'uaR', 'laR', 'hdR', 'thL', 'shL', 'ftL', 'thR', 'shR', 'ftR',
   'smile', 'tearL', 'tearR',
+  // the audience's refusal: torn stage strips, ink where the sun was, a single flash
+  'tear', 'tearSeed', 'inkBlot', 'flash', 'chroma',
 ] as const;
 export type Channel = typeof channels[number];
 export type Pose = Record<Channel, number>;
@@ -63,13 +65,15 @@ const PUPPET_SCALE = 0.2556;
 
 export const BASE: Pose = Object.fromEntries(channels.map(c => [c, 0])) as Pose;
 Object.assign(BASE, {
-  footlight: 1, backLight: 0.12, sunX: 760, sunY: -360, sunRot: 14, sunShadow: 26,
+  footlight: 1, hlVis: 1, tearSeed: 1, backLight: 0.12, sunX: 760, sunY: -360, sunRot: 14, sunShadow: 26,
   hillsTilt: 88, hlX: 230, hlY: -420, hlRot: 18, hrX: 1500, hrY: -430, hrRot: -10,
   barX: BAR_HOME.x + 40, barY: -330, barRot: 8, tension: 1, armTension: 1,
   px: PUPPET_HOME.x + 40, py: -45, pRot: 6, head: 14, hair: 6, cape: 4, uaL: -4, uaR: 4, laL: 6, laR: -6, thL: -4, shL: 8, thR: 5, shR: -8,
 });
 
-const SUN_EDGE = { x: 30, y: -206 } as const; // pinch point on the sun's upper rim, from the centre
+const SUN_EDGE = { x: 30, y: -206 } as const;
+/** Left fingertip while it holds the crossbar at night (checked against handMatrix in tests). */
+export const NIGHT_GRIP_L = { x: 766, y: 191, rot: 1 } as const; // pinch point on the sun's upper rim, from the centre
 
 const timelines: Record<Cue, Timeline> = {
   creation: {
@@ -179,6 +183,25 @@ const timelines: Record<Cue, Timeline> = {
     torso: [[900, null], [1800, 3, 'io']],
   },
   night: {},
+  // "아니요": the stage freezes, tears into strips, and the left hand leaves the crossbar to
+  // overwrite the answer in front of the curtain (the dialogue layer draws that part).
+  intervention: {
+    tension: [[60, 1, 'out'], [2900, null], [3300, 0.2, 'io']],
+    armTension: [[60, 1, 'out'], [2900, null], [3300, 0.85, 'io']],
+    tear: [[300, null], [301, 1, 'lin'], [430, null], [431, 0.55, 'lin'], [600, null], [601, 1, 'lin'], [760, null], [761, 0.35, 'lin'], [930, null], [931, 0.9, 'lin'], [1120, null], [1220, 0, 'out']],
+    tearSeed: [[300, null], [301, 2, 'lin'], [600, null], [601, 3, 'lin'], [930, null], [931, 4, 'lin'], [1220, null], [1221, 1, 'lin']],
+    inkBlot: [[450, null], [700, 0.9, 'out'], [1080, 0, 'io']],
+    hlX: [[1, NIGHT_GRIP_L.x, 'lin'], [900, null], [1150, 700, 'in'], [2400, null], [2401, NIGHT_GRIP_L.x - 60, 'lin'], [3150, NIGHT_GRIP_L.x, 'io']],
+    hlY: [[1, NIGHT_GRIP_L.y, 'lin'], [900, null], [1150, 690, 'in'], [2400, null], [2401, -260, 'lin'], [3150, NIGHT_GRIP_L.y, 'io']],
+    hlRot: [[1, NIGHT_GRIP_L.rot, 'lin'], [900, null], [1150, -10, 'io'], [2400, null], [2401, 10, 'lin'], [3150, NIGHT_GRIP_L.rot, 'io']],
+    hlGrip: [[900, null], [1050, 0, 'io'], [2450, null], [3150, 1, 'io']],
+    hlVis: [[1000, null], [1120, 0, 'lin'], [2450, null], [2700, 1, 'lin']],
+    chroma: [[2740, null], [2780, 1, 'lin'], [2900, 0, 'out']],
+    flash: [[2760, null], [2800, 1, 'lin'], [2860, 0, 'lin']],
+    // Only in this scene: the doll's head turns a little toward whoever answered.
+    head: [[2850, null], [3250, 3, 'io']],
+    torso: [[2850, null], [3250, 0, 'io']],
+  },
 };
 
 function sampleTrack(keys: readonly Key[], start: number, t: number): number {
