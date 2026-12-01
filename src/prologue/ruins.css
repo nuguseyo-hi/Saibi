@@ -1,0 +1,24 @@
+/* Night prayer ruins (scene "ruins"): delivered background and two portraits laid out on
+   the shared 1672x941 framed stage (see theatre.css). Percentages are design-box units:
+   hooded  x87  y135 w466 · knight x1140 y28 w494 (portraits keep their own ratio). */
+.framed-scene .pro-stage.scene-ruins{container-type:inline-size}
+.framed-scene .scene-ruins .pro-backdrop{inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.86);transition:filter .3s}
+.framed-scene .scene-ruins .pro-actor{bottom:auto;height:auto;object-fit:initial;filter:drop-shadow(.5cqw .8cqw .6cqw #0a0608a0)}
+.framed-scene .scene-ruins .pro-actor.vessel{left:5.2%;top:14.35%;width:27.87%}
+.framed-scene .scene-ruins .pro-actor.inquisitor{left:68.2%;right:auto;top:2.98%;width:29.55%;max-width:none}
+.framed-scene .scene-ruins .pro-actor.inquisitor img{display:block;width:100%;height:auto}
+.framed-scene .scene-ruins .pro-actor.inquisitor span{top:34%;left:8%;right:8%;padding:1cqw;font-size:max(12px,1.05cqw);text-align:center}
+.framed-scene .scene-ruins .pro-actor.can-enter{cursor:pointer}
+.framed-scene .scene-ruins .pro-actor.can-enter:hover,.framed-scene .scene-ruins .pro-actor.can-enter:focus-visible{filter:drop-shadow(0 0 2.6cqw #f0e6b3a0)}
+.framed-scene .scene-ruins .pro-guard{top:3%;left:50%;right:auto;width:max(220px,18cqw);transform:translateX(-50%);font-size:max(12px,.9cqw)}
+.framed-scene .scene-ruins .handoff-actor{left:68.2%;top:2.98%;bottom:auto;width:29.55%;height:auto}
+.framed-scene .scene-ruins .handoff-input{top:40%;left:50%;transform:translateX(-50%);font-size:max(12px,.95cqw)}
+.framed-scene .identity-transfer{top:6%;left:50%;transform:translateX(-50%);white-space:nowrap}
+/* Menus that sit above the dialogue frame in this scene. */
+.framed-scene .pro-dialogue .question-menu,.framed-scene .pro-dialogue .pro-name{position:absolute;left:22%;width:56%;bottom:31%;margin:0}
+.framed-scene .pro-dialogue .question-menu{padding:.6cqw;background:#0d0b10d9;border:1px solid #c9bfa955}
+.framed-scene .pro-dialogue .question-menu button{font-size:max(12px,1.05cqw);padding:1cqw}
+.framed-scene .pro-dialogue .pro-name{padding:1.4cqw}
+.framed-scene .dialogue-text .collect-word{color:#ffe1a6;border-bottom:2px dashed #e2b46b;background:#e9b66a14}
+.framed-scene .dialogue-text .collect-word:hover,.framed-scene .dialogue-text .collect-word:focus-visible{color:#fff3d6;background:#e9b66a33}
+.framed-scene .dialogue-text .collect-word.collected{color:#c7ebc9;border-bottom-color:#9fcfa5}

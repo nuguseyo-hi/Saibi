@@ -16,7 +16,7 @@ export function RewriteText({ before, after, done, hand = false }: { before: str
 }
 
 /** A short input handover inside the existing ruins, with no new persistent game state. */
-export function RoleHandoff({ name, ready }: { name: string; ready: () => void }) {
+export function RoleHandoff({ name, ready, src = '/assets/prologue/inquisitor.svg' }: { name: string; ready: () => void; src?: string }) {
   const [offset, setOffset] = useState(0);
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => { host.current?.focus(); }, []);
@@ -31,7 +31,7 @@ export function RoleHandoff({ name, ready }: { name: string; ready: () => void }
         event.preventDefault(); event.stopPropagation(); move(['ArrowLeft', 'a', 'A'].includes(event.key) ? -1 : 1);
       }
     }} onPointerDown={() => host.current?.focus()}>
-    <img className="handoff-actor" src="/assets/prologue/inquisitor.svg" alt={`${name}, 이제 당신이 움직이는 인물`} style={{ transform: `translateX(${offset}px)` }} />
+    <img className="handoff-actor" src={src} alt={`${name}, 이제 당신이 움직이는 인물`} style={{ transform: `translateX(${offset}px)` }} />
     <div className="handoff-input"><button aria-label="인물을 왼쪽으로 움직이기" onClick={() => move(-1)}>←</button><span>이제 당신의 움직임입니다 · A / D 또는 ← →</span><button aria-label="인물을 오른쪽으로 움직이기" onClick={() => move(1)}>→</button></div>
   </div>;
 }

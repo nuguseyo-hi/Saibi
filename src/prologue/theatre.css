@@ -1,10 +1,11 @@
 /* Prologue puppet theatre. Visual only: story, input and saving never wait on it.
    The stage is a fixed 1672x941 design box scaled uniformly, so art never stretches. */
 
-/* ---------- 16:9 stage box with the dialogue frame drawn inside it ---------- */
-.scene-theatre .pro-story{position:relative;width:min(100%,calc((100svh - 104px) * 1672 / 941));aspect-ratio:1672/941;height:auto;min-height:0;margin:0 auto 40px;overflow:visible;container-type:inline-size}
-.pro-stage.scene-theatre{background:#07060a}
-.pro-stage.scene-theatre:after{display:none}
+/* ---------- 16:9 stage box with the dialogue frame drawn inside it ----------
+   Shared by the theatre and the ruins dialogue scene (`framed-scene` on the app). */
+.framed-scene .pro-story{position:relative;width:min(100%,calc((100svh - 104px) * 1672 / 941));aspect-ratio:1672/941;height:auto;min-height:0;margin:0 auto 40px;overflow:visible;container-type:inline-size}
+.framed-scene .pro-stage{background:#07060a}
+.framed-scene .pro-stage:after{display:none}
 .paper-theatre{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#07060a;pointer-events:none}
 .theatre-box{position:absolute;left:0;top:0;transform-origin:0 0}
 .theatre-box>*{position:absolute;left:0;top:0}
@@ -48,22 +49,22 @@
 /* ---------- dialogue frame (07) in stage proportions ----------
    Frame art is 2101x359 after trimming; percentages below are measured on that art:
    name tiles at x353 y46 (64x65, 11 apart), text panel from x315 y143. */
-.scene-theatre .pro-dialogue{position:absolute;inset:0;width:auto;height:auto;max-height:none;max-width:none;padding:0;margin:0;z-index:10}
-.scene-theatre .pro-dialogue .dialogue-panel{position:absolute;left:2.153%;top:69.96%;width:95.5%;aspect-ratio:2101/359;height:auto;min-height:0;padding:0;border:0;box-shadow:none;backdrop-filter:none;background:url('/assets/prologue/theatre-v2/dialogue-frame.webp') 0 0/100% 100% no-repeat}
-.scene-theatre .pro-dialogue .dialogue-panel:before,.scene-theatre .pro-dialogue .dialogue-panel:after{display:none}
-.scene-theatre .pro-dialogue .speaker{position:absolute;left:16.8%;top:12.81%;gap:0;letter-spacing:0;z-index:3}
-.scene-theatre .speaker-line,.scene-theatre .speaker-caption{display:none}
+.framed-scene .pro-dialogue{position:absolute;inset:0;width:auto;height:auto;max-height:none;max-width:none;padding:0;margin:0;z-index:10}
+.framed-scene .pro-dialogue .dialogue-panel{position:absolute;left:2.153%;top:69.96%;width:95.5%;aspect-ratio:2101/359;height:auto;min-height:0;padding:0;border:0;box-shadow:none;backdrop-filter:none;background:url('/assets/prologue/theatre-v2/dialogue-frame.webp') 0 0/100% 100% no-repeat}
+.framed-scene .pro-dialogue .dialogue-panel:before,.framed-scene .pro-dialogue .dialogue-panel:after{display:none}
+.framed-scene .pro-dialogue .speaker{position:absolute;left:16.8%;top:12.81%;gap:0;letter-spacing:0;z-index:3}
+.framed-scene .speaker-line,.framed-scene .speaker-caption{display:none}
 .speaker-tiles{display:flex;gap:.5cqw;background:#0b0b0d;padding:0 .5cqw 0 0}
 .speaker-tiles>span{display:grid;place-items:center;width:2.91cqw;height:2.95cqw;background:#ede4cf;color:#141414;font-size:2.05cqw;line-height:1;box-shadow:inset 0 0 .3cqw #9c8f7466}
 .speaker-tiles>span:nth-child(even){background:#151518;color:#f2ead8;box-shadow:inset 0 0 0 1px #3a3a3e}
-.scene-theatre .pro-dialogue .dialogue-text{position:absolute;left:16%;right:9.5%;top:38.5%;margin:0;min-height:0;font-size:max(12px,1.86cqw);line-height:1.6;color:#f7f2e7;text-shadow:0 .1cqw .15cqw #000c;letter-spacing:.02em}
-.scene-theatre .dialogue-bottom{position:absolute;left:16%;right:8%;top:73.5%;color:#d8d1c4;font-size:max(10px,.78cqw);z-index:2}
-.scene-theatre .next-button{font-size:max(12px,1.35cqw);color:#f4efe4;padding:.2cqw .4cqw;letter-spacing:.08em}
-.scene-theatre .next-button span{margin-left:.7cqw}
-.scene-theatre .pro-dialogue .choices,.scene-theatre .pro-dialogue .rewritten-choices{position:absolute;left:26%;width:48%;bottom:30%;margin:0;padding:.6cqw;background:#0d0d13d9;border:1px solid #c9bfa955}
-.scene-theatre .pro-dialogue .choice{font-size:max(12px,1.15cqw)}
-.scene-theatre .pro-toolbar{position:absolute;top:100%;left:0;right:0;padding:8px 2px 0}
-.scene-theatre:has(.pro-story)>.pro-save{top:auto;bottom:8px;right:15px}
+.framed-scene .pro-dialogue .dialogue-text{position:absolute;left:16%;right:9.5%;top:38.5%;margin:0;min-height:0;font-size:max(12px,1.86cqw);line-height:1.6;color:#f7f2e7;text-shadow:0 .1cqw .15cqw #000c;letter-spacing:.02em}
+.framed-scene .dialogue-bottom{position:absolute;left:16%;right:8%;top:73.5%;color:#d8d1c4;font-size:max(10px,.78cqw);z-index:2}
+.framed-scene .next-button{font-size:max(12px,1.35cqw);color:#f4efe4;padding:.2cqw .4cqw;letter-spacing:.08em}
+.framed-scene .next-button span{margin-left:.7cqw}
+.framed-scene .pro-dialogue .choices,.framed-scene .pro-dialogue .rewritten-choices{position:absolute;left:26%;width:48%;bottom:30%;margin:0;padding:.6cqw;background:#0d0d13d9;border:1px solid #c9bfa955}
+.framed-scene .pro-dialogue .choice{font-size:max(12px,1.15cqw)}
+.framed-scene .pro-toolbar{position:absolute;top:100%;left:0;right:0;padding:8px 2px 0}
+.framed-scene:has(.pro-story)>.pro-save{top:auto;bottom:8px;right:15px}
 /* The first line waits for the curtain to open. */
 .theatre-opening .pro-dialogue .dialogue-panel{animation:theatre-dialogue-in .5s 3s both}
 @keyframes theatre-dialogue-in{from{opacity:0;transform:translateY(1.2cqw)}to{opacity:1;transform:none}}
