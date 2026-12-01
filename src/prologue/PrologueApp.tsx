@@ -12,6 +12,7 @@ import { EDIT_DURATION, INTERVENTION_DURATION, INTERVENTION_REDUCED_DURATION, Re
 import './prologue.css';
 import './ruins.css';
 import { TheatreStage } from './TheatreStage';
+import { GuardMeter } from './GuardMeter';
 /** Night prayer ruins: delivered background and portraits (scripts/build-night-art.py). */
 const RUINS='/assets/prologue/ruins-v2/';
 const store=createPrologueStore({getItem:key=>window.localStorage.getItem(key),setItem:(key,value)=>window.localStorage.setItem(key,value)});
@@ -53,7 +54,7 @@ export default function PrologueApp(){
  const visual=<div className={`pro-stage scene-${m.scene} ${m.mode==='infiltrate'?'await-touch':''} ${m.mode==='transfer'?'transferring':''}`}>
    {m.scene!=='theatre'&&<img className="pro-backdrop" src={m.scene==='ruins'?`${RUINS}background.webp`:`/assets/prologue/${m.scene}.svg`} alt=""/>}
    {m.scene==='theatre'?<TheatreStage nodeId={p.nodeId} opening={theatreOpening} reduced={reduced} settle={intervention&&edited}/>:
-   m.scene==='ruins'?<>{p.playableId==='vessel'&&<img className="pro-actor vessel" src={`${RUINS}hooded.webp`} alt="얼굴이 보이지 않는 검은 로브의 인물"/>}{m.mode!=='transfer'&&<button disabled={m.mode!=='infiltrate'} className={`pro-actor inquisitor ${m.mode==='infiltrate'?'can-enter':''}`} onClick={()=>transition(game.enter)} aria-label="금발 인물의 심상세계로 침투"><img src={`${RUINS}knight.webp`} alt="손상된 갑옷을 입은 금발 기사"/>{m.mode==='infiltrate'&&<span>그의 마음에 손을 대기</span>}</button>}{m.mode==='transfer'&&p.altar.possessed&&<img className="pro-actor inquisitor" src={`${RUINS}knight.webp`} alt="최초의 사도"/>}{m.mode==='transfer'&&!p.altar.possessed&&<RoleHandoff name={p.name} src={`${RUINS}knight.webp`} ready={()=>setHandoffReady(p.nodeId)}/>}{m.guardVisible&&<div className={`pro-guard ${m.event==='guard_zero'?'guard-rewrite':''}`}><span>경계도</span><div><i style={{width:`${m.event==='guard_zero'&&!edited?100:p.guard}%`}}/></div><b>{m.event==='guard_zero'&&!edited?100:p.guard}/100</b>{m.event==='guard_zero'&&<em aria-hidden="true">100/100</em>}</div>}</>:
+   m.scene==='ruins'?<>{p.playableId==='vessel'&&<img className="pro-actor vessel" src={`${RUINS}hooded.webp`} alt="얼굴이 보이지 않는 검은 로브의 인물"/>}{m.mode!=='transfer'&&<button disabled={m.mode!=='infiltrate'} className={`pro-actor inquisitor ${m.mode==='infiltrate'?'can-enter':''}`} onClick={()=>transition(game.enter)} aria-label="금발 인물의 심상세계로 침투"><img src={`${RUINS}knight.webp`} alt="손상된 갑옷을 입은 금발 기사"/>{m.mode==='infiltrate'&&<span>그의 마음에 손을 대기</span>}</button>}{m.mode==='transfer'&&p.altar.possessed&&<img className="pro-actor inquisitor" src={`${RUINS}knight.webp`} alt="최초의 사도"/>}{m.mode==='transfer'&&!p.altar.possessed&&<RoleHandoff name={p.name} src={`${RUINS}knight.webp`} ready={()=>setHandoffReady(p.nodeId)}/>}{m.guardVisible&&<GuardMeter shown={m.event==='guard_zero'&&!edited?100:p.guard} rewriting={m.event==='guard_zero'}/>}</>:
    <img className="pro-actor village-traveler" src="/assets/prologue/priest.svg" alt={`${p.name}, 최초의 사도`}/>}
  </div>;
  return <main className={`prologue-app ${reduced?'reduced-effects':''} phase-${p.phase} scene-${scene} ${p.phase==='story'&&['theatre','ruins'].includes(m.scene)?'framed-scene':''} ${curtain?'is-transitioning':''}`} >

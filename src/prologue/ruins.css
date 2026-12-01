@@ -22,3 +22,18 @@
 .framed-scene .dialogue-text .collect-word{color:#ffe1a6;border-bottom:2px dashed #e2b46b;background:#e9b66a14}
 .framed-scene .dialogue-text .collect-word:hover,.framed-scene .dialogue-text .collect-word:focus-visible{color:#fff3d6;background:#e9b66a33}
 .framed-scene .dialogue-text .collect-word.collected{color:#c7ebc9;border-bottom-color:#9fcfa5}
+/* Guard meter (GuardMeter.tsx): gold frame, brushed red (hostile) / green (calm) fill. */
+.framed-scene .scene-ruins .pro-guard{display:block;top:2.2%;width:max(260px,26cqw);padding:0;background:none;border:0;filter:drop-shadow(0 .3cqw .4cqw #000c)}
+.guard-bar{display:block;width:100%;height:auto;overflow:visible}
+.guard-ornament{fill:#b99a5c;stroke:#b99a5c}
+.guard-frame{stroke:#c3a462}
+.guard-diamond{fill:#0c0a0b;stroke:#c3a462}
+.guard-channel{fill:#0b0909}
+.guard-fill{transition:width .7s cubic-bezier(.6,0,.3,1),fill .5s}
+.guard-sprig{stroke:currentColor;fill:currentColor;transition:color .5s}
+.is-hostile .guard-fill{fill:#7d1a1d}.is-hostile .guard-sprig{color:#d4322d}
+.is-calm .guard-fill{fill:#4f6a33}.is-calm .guard-sprig{color:#8fbf62}
+.guard-readout{position:relative;display:flex;justify-content:center;gap:.8cqw;margin-top:-.2cqw;font-size:max(11px,.85cqw);letter-spacing:.12em;color:#d9c79f;text-shadow:0 1px 2px #000}
+.guard-readout b{font-weight:400;color:#f0e2c0}
+.pro-guard .guard-readout em{position:absolute;left:50%;transform:translateX(15%);right:auto;background:none;color:#f75d62}
+.pro-guard>.guard-readout{height:auto;min-width:0;background:none}
