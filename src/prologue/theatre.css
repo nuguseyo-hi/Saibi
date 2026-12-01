@@ -1,107 +1,71 @@
-/* Theatre-only staging. Story and persistence never depend on animation completion. */
-.paper-theatre{position:absolute;inset:0 0 160px;overflow:hidden;isolation:isolate;background:#11131c;pointer-events:none}
-.theatre-cutout,.puppet-part{display:block;width:100%;height:100%;overflow:hidden}
-.theatre-backcloth{position:absolute;inset:0;filter:brightness(.6);z-index:0}
-.theatre-distance{position:absolute;inset:34% 5% -5%;z-index:2;filter:brightness(.72) drop-shadow(0 8px 5px #0009)}
-.theatre-middle{position:absolute;inset:57% -2% -20%;z-index:3;filter:brightness(.8) drop-shadow(0 8px 4px #0009)}
-.theatre-foreground{position:absolute;left:0;bottom:0;width:30%;height:25%;z-index:4}
-.theatre-floor{position:absolute;inset:92% 0 0;z-index:4;background:repeating-linear-gradient(92deg,transparent 0 55px,#20151188 56px 58px),linear-gradient(#71583f,#32251e);border-top:3px solid #b49b70}
-.theatre-symbol{position:absolute;left:22%;top:12%;width:29%;height:53%;z-index:5;filter:drop-shadow(7px 9px 4px #0008);transform-origin:100% 100%}
-.theatre-install-hand{position:absolute;left:22%;top:-9%;width:35%;height:43%;z-index:14;opacity:0;transform:translateY(-130%)}
-.theatre-doll{position:absolute;left:60%;top:36%;width:16%;height:54%;z-index:7;transform-origin:50% 0;filter:drop-shadow(7px 9px 3px #080812a0)}
-.doll-body{position:absolute;inset:0;transform-origin:50% 45%;transition:transform var(--collapse) ease-in-out}
-.doll-body>.puppet-part,.puppet-head,.puppet-arm,.puppet-leg,.puppet-forearm,.puppet-shin{position:absolute}
-.puppet-head{left:13%;top:-7%;width:74%;height:43%;z-index:6;transform-origin:50% 85%;transition:transform var(--prayer) ease-in-out}
-.puppet-torso{left:28%;top:31%;width:44%;height:32%;z-index:3}
-.puppet-cape{left:8%;top:29%;width:84%;height:69%;z-index:0}
-.puppet-arm{top:33%;width:23%;height:25%;z-index:4;transform-origin:50% 12%;transition:transform var(--prayer) ease-in-out}
-.puppet-arm.left{left:12%;transform:rotate(9deg)}.puppet-arm.right{right:12%;transform:rotate(-9deg)}
-.puppet-forearm{top:68%;left:0;width:100%;height:100%;transform-origin:50% 15%;transition:transform var(--prayer) ease-in-out}
-.puppet-leg{top:58%;width:24%;height:25%;z-index:2;transform-origin:50% 10%;transition:transform var(--collapse) ease-in-out}
-.puppet-leg.left{left:27%}.puppet-leg.right{right:27%}
-.puppet-shin{left:0;top:70%;width:100%;height:105%;transform-origin:50% 10%;transition:transform var(--collapse) ease-in-out}
-.puppet-praying-hands{left:35%;top:39%;width:30%;height:27%;z-index:8;opacity:0;transition:opacity var(--prayer)}
-.doll-strings{position:absolute;inset:0;z-index:8;opacity:.3;transition:opacity 1s}
-.doll-strings i{position:absolute;bottom:64%;left:22%;height:90vh;width:1px;background:#e7dac9;transform:rotate(-4deg);transform-origin:bottom}
-.doll-strings i:nth-child(2){left:78%;transform:rotate(4deg)}.doll-strings i:nth-child(3){left:50%;bottom:97%;transform:none}
-.puppet-tear{position:absolute;top:53%;width:5%;height:16%;background:linear-gradient(#eaf8ffdd,#97c8eaa0);border-radius:65% 30% 70% 40%;opacity:0;z-index:9}
-.puppet-tear.left{left:32%}.puppet-tear.right{right:29%}
-.theatre-front{position:absolute;inset:0;z-index:10;filter:drop-shadow(0 10px 5px #0008)}
-.theatre-side{position:absolute;top:0;width:19%;height:105%}.theatre-side-left{left:0}.theatre-side-right{right:0;transform:scaleX(-1)}
-.theatre-valance{position:absolute;left:0;top:-7%;width:100%;height:31%}
-.theatre-column{position:absolute;top:-3%;width:11%;height:106%;z-index:11;filter:drop-shadow(5px 5px 3px #0008)}
-.theatre-column.left{left:-2%}.theatre-column.right{right:-2%}
-.theatre-manipulator{position:absolute;inset:0;z-index:14;transform:translateY(-70%);opacity:0;transition:transform var(--puppetry) ease-out,opacity 1s}
-.theatre-hand{position:absolute;top:-13%;width:30%;height:43%;filter:drop-shadow(5px 6px 3px #0005)}
-.theatre-hand-left{left:24%}.theatre-hand-right{right:10%}
-.theatre-crossbar{position:absolute;left:45%;top:14%;width:30%;height:12px;background:linear-gradient(#b89b67,#6f563b);border:1px solid #d2ba8b;transform:rotate(-7deg);box-shadow:0 4px 3px #0007}
-.theatre-light{position:absolute;inset:0;z-index:6;pointer-events:none;background:radial-gradient(ellipse at 66% 57%,#ffe3a52a,transparent 37%);box-shadow:inset 0 0 90px #0004;transition:background var(--sunset),box-shadow var(--sunset)}
-.theatre-opening-curtain{position:absolute;inset:-8% 49% -10% -8%;z-index:20;transform:translateX(-105%);visibility:hidden}
-.theatre-opening-curtain.right{inset:-8% -8% -10% 49%;transform:translateX(105%) scaleX(-1)}
-.is-opening .theatre-opening-curtain{visibility:visible;animation:stage-open var(--opening) cubic-bezier(.5,0,.25,1) both}
-.is-opening .theatre-opening-curtain.right{animation-name:stage-open-right}
-.is-opening .theatre-symbol{animation:sun-place var(--placement) var(--opening) both}
-.is-opening .theatre-install-hand{animation:hand-place calc(var(--placement) + 900ms) var(--opening) both}
-.is-opening .theatre-distance{animation:paper-rise var(--scenery) calc(var(--opening) + var(--placement) - 400ms) both}
-.is-opening .theatre-middle{animation:paper-rise var(--scenery) calc(var(--opening) + var(--placement) + 100ms) both}
-.is-opening .theatre-foreground{animation:paper-rise var(--scenery) calc(var(--opening) + var(--placement) + 650ms) both}
-.is-opening .theatre-backcloth{animation:world-light var(--placement) var(--opening) both}
-.cue-creation .theatre-doll,.cue-day .theatre-doll{opacity:0}
-.cue-puppetry .theatre-doll{animation:puppet-arrive var(--puppetry) both}
-.cue-puppetry .doll-body{animation:puppet-sway 5s var(--puppetry) ease-in-out infinite}
-.cue-puppetry .puppet-arm.left{animation:arm-lift 3s ease-in-out both}
-.cue-puppetry .theatre-manipulator,.cue-sunset .theatre-manipulator,.cue-prayer .theatre-manipulator,.cue-night .theatre-manipulator{transform:none;opacity:1}
-.cue-puppetry .doll-strings{opacity:1}
-.cue-sunset .theatre-symbol{animation:sun-set var(--sunset) ease-in-out both}
-.cue-prayer .theatre-symbol,.cue-night .theatre-symbol{transform:translate(-115%,135%) rotate(-50deg);opacity:0}
-.cue-sunset .theatre-backcloth,.cue-prayer .theatre-backcloth,.cue-night .theatre-backcloth{filter:brightness(.25);transition:filter var(--sunset)}
-.cue-sunset .theatre-distance,.cue-prayer .theatre-distance,.cue-night .theatre-distance{filter:brightness(.35);transition:filter var(--sunset)}
-.cue-sunset .theatre-middle,.cue-prayer .theatre-middle,.cue-night .theatre-middle{filter:brightness(.45);transition:filter var(--sunset)}
-.cue-sunset .theatre-light,.cue-prayer .theatre-light,.cue-night .theatre-light{background:radial-gradient(ellipse at 66% 65%,#b8c7ed18,transparent 32%);box-shadow:inset 0 0 100px #02041499}
-.cue-sunset .doll-body,.cue-prayer .doll-body,.cue-night .doll-body{transform:translateY(19%) rotate(8deg)}
-.cue-sunset .doll-body{animation:puppet-collapse var(--collapse) 1200ms both}
-.cue-sunset .puppet-leg.left,.cue-prayer .puppet-leg.left,.cue-night .puppet-leg.left{transform:rotate(-66deg)}
-.cue-sunset .puppet-leg.right,.cue-prayer .puppet-leg.right,.cue-night .puppet-leg.right{transform:rotate(-59deg)}
-.cue-sunset .puppet-shin,.cue-prayer .puppet-shin,.cue-night .puppet-shin{transform:rotate(115deg)}
-.cue-sunset .puppet-head,.cue-prayer .puppet-head,.cue-night .puppet-head{transform:rotate(-12deg)}
-.cue-sunset .puppet-tear,.cue-prayer .puppet-tear,.cue-night .puppet-tear{opacity:.85}
-.cue-sunset .puppet-tear{animation:tear-fall 1700ms 2300ms both}.cue-sunset .puppet-tear.right{animation-delay:2900ms}
-.cue-prayer .puppet-arm.left,.cue-night .puppet-arm.left{transform:rotate(-35deg)}
-.cue-prayer .puppet-arm.right,.cue-night .puppet-arm.right{transform:rotate(35deg)}
-.cue-prayer .puppet-forearm,.cue-night .puppet-forearm{opacity:0}
-.cue-prayer .puppet-praying-hands,.cue-night .puppet-praying-hands{opacity:1}
-.pro-stage.scene-theatre:after{background:linear-gradient(transparent 65%,#11121be0 100%);z-index:9}
-.scene-theatre .pro-story{height:calc(100svh - 44px);min-height:650px}
-.scene-theatre .pro-dialogue{position:absolute;left:3%;right:3%;bottom:8px;width:auto;max-height:none;padding:0;margin:0}
-.scene-theatre .pro-dialogue .dialogue-panel{position:relative;border:7px solid #08090c;background:linear-gradient(115deg,#7b7c85cf,#42434bdc);box-shadow:inset 0 0 0 2px #ddd7c8,0 0 0 1px #a99f88;padding:28px 35px 15px 18%;min-height:155px}
-.scene-theatre .pro-dialogue .speaker{position:absolute;top:-35px;left:17%;z-index:3}
+/* Prologue puppet theatre. Visual only: story, input and saving never wait on it.
+   The stage is a fixed 1672x941 design box scaled uniformly, so art never stretches. */
+
+/* ---------- 16:9 stage box with the dialogue frame drawn inside it ---------- */
+.scene-theatre .pro-story{position:relative;width:min(100%,calc((100svh - 104px) * 1672 / 941));aspect-ratio:1672/941;height:auto;min-height:0;margin:0 auto 40px;overflow:visible;container-type:inline-size}
+.pro-stage.scene-theatre{background:#07060a}
+.pro-stage.scene-theatre:after{display:none}
+.paper-theatre{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#07060a;pointer-events:none}
+.theatre-box{position:absolute;left:0;top:0;transform-origin:0 0}
+.theatre-box>*{position:absolute;left:0;top:0}
+.theatre-box img{display:block;user-select:none;-webkit-user-drag:none}
+.theatre-backcloth{width:1672px;height:941px}
+.theatre-dark{width:1672px;height:941px;background:#05060c}
+.theatre-sun-glow{left:-420px!important;top:-420px!important;width:840px;height:840px;border-radius:50%;background:radial-gradient(circle,#ffd98a66 0,#f4b75a33 28%,#d7893014 52%,transparent 70%);mix-blend-mode:screen;will-change:transform,opacity}
+.theatre-sun{transform-origin:50% 50%;will-change:transform,filter}
+.theatre-sun img{width:100%;height:100%}
+.theatre-sun i{position:absolute;left:35%;top:35%;width:30%;height:30%;border-radius:50%;background:radial-gradient(circle,#2a17066b 0,#5a33101c 55%,transparent 72%);opacity:0}
+.theatre-landscape{width:1672px;height:941px;will-change:filter}
+.theatre-collage{position:absolute;transform-origin:50% 100%;will-change:transform;visibility:hidden;filter:drop-shadow(0 5px 4px #0007)}
+.theatre-night{width:1672px;height:941px;opacity:0;background:linear-gradient(#0c112600,#0b1430a0 75%,#09102a);mix-blend-mode:multiply}
+.theatre-puppet-spot{left:-240px!important;top:300px!important;width:480px;height:460px;opacity:0;background:radial-gradient(ellipse 50% 46% at 50% 62%,#ffdc9a40,#f2b86414 55%,transparent 72%);mix-blend-mode:screen}
+.theatre-puppet{width:1672px;height:941px;will-change:filter,opacity;opacity:0}
+.puppet-piece{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.puppet-head>img{width:100%;height:100%}
+.puppet-face{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.face-smile{opacity:0}
+.face-tear{fill:#d9efffd9;stroke:#f8fdff;stroke-width:2.4;opacity:0;filter:drop-shadow(1px 2px 1px #2b3a5a66)}
+.theatre-floor{width:1672px;height:236px;overflow:hidden;isolation:isolate;background:linear-gradient(#2c1e15,#1a110c 40%,#0d0907)}
+.theatre-floor:after{content:'';position:absolute;left:-600px;top:0;width:2872px;height:700px;transform-origin:50% 0;transform:perspective(520px) rotateX(64deg);background:repeating-linear-gradient(90deg,#00000000 0 78px,#0000006b 78px 81px,#ffffff10 81px 83px),linear-gradient(#5a3e2a,#3a271b 40%,#20150f)}
+.theatre-floor:before{content:'';position:absolute;inset:0 0 auto;height:5px;z-index:2;background:linear-gradient(#a88a62aa,#0000)}
+.theatre-floor i,.theatre-floor b{position:absolute;inset:0;opacity:0;z-index:1}
+.theatre-floor i{background:radial-gradient(ellipse 50% 70% at 52% 0,#f8cf8a5a,transparent 70%);mix-blend-mode:screen}
+.theatre-floor b{background:radial-gradient(ellipse 45% 70% at 55% 0,#6a85d84a,transparent 70%),#0a10289a}
+.theatre-house{width:1672px;height:941px;overflow:hidden}
+.theatre-house-curtain{position:absolute;top:-10px;width:880px;height:960px;will-change:transform;filter:drop-shadow(10px 0 12px #000b)}
+.theatre-house-curtain.left{left:-30px}.theatre-house-curtain.right{left:822px}
+.theatre-footlight{position:absolute;inset:0;background:radial-gradient(ellipse 60% 34% at 50% 104%,#ffcf8a70,#d0893022 55%,transparent 75%);mix-blend-mode:screen}
+.theatre-proscenium{width:1672px;height:941px;filter:brightness(.8)}
+.theatre-tassel{position:absolute;will-change:transform}
+.theatre-strings{overflow:visible}
+.theatre-strings path{fill:none;stroke:#efe6d2;stroke-width:1.4;opacity:.85}
+.theatre-hand-piece{transform-origin:0 0;will-change:transform;filter:drop-shadow(6px 10px 7px #0006)}
+.theatre-cut{width:1672px;height:941px;background:#05060c;animation:theatre-cut .38s ease-out both}
+@keyframes theatre-cut{from{opacity:.85}to{opacity:0}}
+/* Reduced effects: no long moves, just a short cut between the settled tableaux. */
+.reduced-effects .theatre-cut{animation-duration:.32s!important}
+
+/* ---------- dialogue frame (07) in stage proportions ----------
+   Frame art is 2101x359 after trimming; percentages below are measured on that art:
+   name tiles at x353 y46 (64x65, 11 apart), text panel from x315 y143. */
+.scene-theatre .pro-dialogue{position:absolute;inset:0;width:auto;height:auto;max-height:none;max-width:none;padding:0;margin:0;z-index:10}
+.scene-theatre .pro-dialogue .dialogue-panel{position:absolute;left:2.153%;top:69.96%;width:95.5%;aspect-ratio:2101/359;height:auto;min-height:0;padding:0;border:0;box-shadow:none;backdrop-filter:none;background:url('/assets/prologue/theatre-v2/dialogue-frame.webp') 0 0/100% 100% no-repeat}
+.scene-theatre .pro-dialogue .dialogue-panel:before,.scene-theatre .pro-dialogue .dialogue-panel:after{display:none}
+.scene-theatre .pro-dialogue .speaker{position:absolute;left:16.8%;top:12.81%;gap:0;letter-spacing:0;z-index:3}
 .scene-theatre .speaker-line,.scene-theatre .speaker-caption{display:none}
-.speaker-tiles{display:flex;gap:3px;background:#090a0c;padding:3px}
-.speaker-tiles>span{display:grid;place-items:center;min-width:36px;height:38px;background:#eee6d4;color:#141414;font-size:25px}
-.speaker-tiles>span:nth-child(even){background:#101113;color:#f4eddf}
-.theatre-speaker-icon{position:absolute;inset:0 auto 0 0;width:15%;display:grid;place-items:center;background:repeating-conic-gradient(from 30deg,#d8d1c0 0deg 1deg,#101116 1deg 59deg,#d8d1c0 59deg 60deg);background-size:40px 40px;color:#fff;font-size:62px;border-right:4px solid #08090c}
-.scene-theatre .pro-dialogue .dialogue-text{font-size:clamp(18px,1.6vw,25px);line-height:1.7;min-height:2em;margin:4px 0 16px;color:#fff9e9;text-shadow:1px 2px 2px #000,-1px -1px #111}
-.scene-theatre .dialogue-bottom{color:#eee5d6}.scene-theatre .pro-toolbar{padding:8px 0 0}
-.scene-theatre .pro-dialogue .choices{margin-bottom:35px;background:#101019c9;padding:8px;max-width:820px}
-.scene-theatre:has(.pro-story)>.pro-save{top:50px;bottom:auto;right:15px}
-@keyframes stage-open{from{transform:translateX(0)}90%{transform:translateX(-108%)}to{transform:translateX(-105%)}}
-@keyframes stage-open-right{from{transform:translateX(0) scaleX(-1)}90%{transform:translateX(108%) scaleX(-1)}to{transform:translateX(105%) scaleX(-1)}}
-@keyframes sun-place{0%{transform:translate(25%,-160%) rotate(20deg)}65%{transform:translate(0,0) rotate(-5deg)}80%{transform:scale(.97,.94)}100%{transform:none}}
-@keyframes hand-place{0%{opacity:1;transform:translateY(-120%)}45%,72%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-120%)}}
-@keyframes paper-rise{0%{transform:translateY(120%) rotate(3deg)}80%{transform:translateY(-2%) rotate(-1deg)}100%{transform:none}}
-@keyframes world-light{from{filter:brightness(.12)}to{filter:brightness(.6)}}
-@keyframes puppet-arrive{from{opacity:0;transform:translateY(-15%) rotate(-12deg)}to{opacity:1;transform:none}}
-@keyframes puppet-sway{0%,100%{transform:rotate(-2deg)}55%{transform:rotate(3deg)}}
-@keyframes arm-lift{from{transform:rotate(9deg)}to{transform:rotate(33deg)}}
-@keyframes sun-set{0%{transform:none;opacity:1}45%{transform:translate(-65%,30%) rotate(-25deg);opacity:.8}100%{transform:translate(-115%,135%) rotate(-50deg);opacity:0}}
-@keyframes puppet-collapse{from{transform:none}40%{transform:translateY(5%) rotate(-3deg)}to{transform:translateY(19%) rotate(8deg)}}
-@keyframes tear-fall{from{opacity:0;translate:0 -5px}to{opacity:.85;translate:0 7px}}
-.stage-reduced *,.reduced-effects .paper-theatre *{animation:none!important;transition:none!important}
-.stage-reduced.cue-sunset .theatre-symbol,.reduced-effects .cue-sunset .theatre-symbol{transform:translate(-115%,135%) rotate(-50deg);opacity:0}
-@media(prefers-reduced-motion:reduce){.paper-theatre *{animation:none!important;transition:none!important}.cue-sunset .theatre-symbol{opacity:0;transform:translate(-115%,135%)}}
-@media(max-width:800px){.scene-theatre .pro-story{height:850px}.scene-theatre .pro-dialogue .dialogue-panel{padding:25px 16px 12px 16%}.speaker-tiles>span{min-width:28px;font-size:20px}.theatre-doll{width:22%;left:58%}}
-.theatre-speaker-icon svg{width:80%;height:85%;overflow:hidden}
-.cue-sunset .puppet-cape,.cue-prayer .puppet-cape,.cue-night .puppet-cape{transform:scaleY(.72);transform-origin:50% 0;transition:transform var(--collapse)}
-/* The white visitor keeps its own light, outside the darkened stage. */
-.theatre-hand{width:27%;height:36%;top:-11%}.theatre-hand-left{left:27%}.theatre-hand-right{right:11%}
-.paper-theatre[data-ready="false"] *{animation-play-state:paused!important}
+.speaker-tiles{display:flex;gap:.5cqw;background:#0b0b0d;padding:0 .5cqw 0 0}
+.speaker-tiles>span{display:grid;place-items:center;width:2.91cqw;height:2.95cqw;background:#ede4cf;color:#141414;font-size:2.05cqw;line-height:1;box-shadow:inset 0 0 .3cqw #9c8f7466}
+.speaker-tiles>span:nth-child(even){background:#151518;color:#f2ead8;box-shadow:inset 0 0 0 1px #3a3a3e}
+.scene-theatre .pro-dialogue .dialogue-text{position:absolute;left:16%;right:9.5%;top:38.5%;margin:0;min-height:0;font-size:max(12px,1.86cqw);line-height:1.6;color:#f7f2e7;text-shadow:0 .1cqw .15cqw #000c;letter-spacing:.02em}
+.scene-theatre .dialogue-bottom{position:absolute;left:16%;right:8%;top:73.5%;color:#d8d1c4;font-size:max(10px,.78cqw);z-index:2}
+.scene-theatre .next-button{font-size:max(12px,1.35cqw);color:#f4efe4;padding:.2cqw .4cqw;letter-spacing:.08em}
+.scene-theatre .next-button span{margin-left:.7cqw}
+.scene-theatre .pro-dialogue .choices,.scene-theatre .pro-dialogue .rewritten-choices{position:absolute;left:26%;width:48%;bottom:30%;margin:0;padding:.6cqw;background:#0d0d13d9;border:1px solid #c9bfa955}
+.scene-theatre .pro-dialogue .choice{font-size:max(12px,1.15cqw)}
+.scene-theatre .pro-toolbar{position:absolute;top:100%;left:0;right:0;padding:8px 2px 0}
+.scene-theatre:has(.pro-story)>.pro-save{top:auto;bottom:8px;right:15px}
+/* The first line waits for the curtain to open. */
+.theatre-opening .pro-dialogue .dialogue-panel{animation:theatre-dialogue-in .5s 3s both}
+@keyframes theatre-dialogue-in{from{opacity:0;transform:translateY(1.2cqw)}to{opacity:1;transform:none}}
+.reduced-effects .theatre-opening .pro-dialogue .dialogue-panel{animation:none}
+@media(prefers-reduced-motion:reduce){.theatre-opening .pro-dialogue .dialogue-panel{animation:none}}

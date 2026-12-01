@@ -1,9 +1,17 @@
 {
   "nodes": {
-    "myth_0": "creation", "myth_1": "day", "myth_2": "day", "myth_3": "day",
-    "myth_4": "puppetry", "myth_5": "sunset", "prayer": "prayer",
-    "night_claim": "night", "audience": "night", "rescue": "night",
-    "forced_yes": "night", "praise": "night", "onstage": "night"
-  },
-  "timing": { "opening": 1800, "placement": 2200, "scenery": 2400, "puppetry": 2400, "sunset": 4000, "collapse": 2500, "prayer": 1800 }
+    "myth_0": "creation",
+    "myth_1": "day",
+    "myth_2": "day",
+    "myth_3": "day",
+    "myth_4": "puppetry",
+    "myth_5": "sunset",
+    "prayer": "prayer",
+    "night_claim": "night",
+    "audience": "night",
+    "rescue": "night",
+    "forced_yes": "night",
+    "praise": "night",
+    "onstage": "night"
+  }
 }
