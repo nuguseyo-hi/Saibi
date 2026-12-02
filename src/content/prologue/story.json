@@ -267,13 +267,13 @@
       {
         "id": "curtaincall_3",
         "speaker": "narrator",
-        "text": "지금까지는 객석에 앉아 계셨지만……",
+        "text": "이제 무대 위의 발걸음이 제법 익숙해 보이는군요.",
         "next": "curtaincall_4"
       },
       {
         "id": "curtaincall_4",
         "speaker": "narrator",
-        "text": "이제부터는, 저 아이의 이야기를 직접 연기해 주시겠어요?",
+        "text": "그 몸으로 다음 이야기를 이어가 볼까요?",
         "next": "chapter_0"
       },
       {

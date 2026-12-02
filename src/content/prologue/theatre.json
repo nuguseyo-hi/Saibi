@@ -1,0 +1,17 @@
+{
+  "nodes": {
+    "myth_0": "creation",
+    "myth_1": "day",
+    "myth_2": "day",
+    "myth_3": "day",
+    "myth_4": "puppetry",
+    "myth_5": "sunset",
+    "prayer": "prayer",
+    "night_claim": "night",
+    "audience": "night",
+    "rescue": "night",
+    "forced_yes": "intervention",
+    "praise": "night",
+    "onstage": "night"
+  }
+}
