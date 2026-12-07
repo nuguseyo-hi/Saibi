@@ -232,6 +232,14 @@ test('content parser rejects loops, unreachable clues, hidden places without a k
   const absent: any = structuredClone(raw);
   absent.locations = absent.locations.map((l: { slots: ({ id: string }[] | null)[] }) => ({ ...l, slots: l.slots.map(slot => slot && slot.filter(x => x.id !== 'evan')) }));
   assert.throws(() => parseChapter1(absent), /등장하지 않는/);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- deliberately broken copies
+  const frown: any = structuredClone(raw);
+  frown.talks.find((t: { id: string }) => t.id === 'bram_meet').lines[0].expression = 'laugh';
+  assert.throws(() => parseChapter1(frown), /표정/);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- deliberately broken copies
+  const outside: any = structuredClone(raw);
+  outside.npcs[1].sprite = 'https://example.com/evan.png';
+  assert.throws(() => parseChapter1(outside), /sprite/);
 });
 
 test('everyday chatter rotates with day and time, gives no clues, and every place fits one screen', () => {

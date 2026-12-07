@@ -16,7 +16,7 @@ export function RewriteText({ before, after, done, hand = false }: { before: str
 }
 
 /** A short input handover inside the existing ruins, with no new persistent game state. */
-export function RoleHandoff({ name, ready, src = '/assets/prologue/inquisitor.svg' }: { name: string; ready: () => void; src?: string }) {
+export function RoleHandoff({ name, ready, src = '/assets/prologue/dungeon-v2/blond-front.webp' }: { name: string; ready: () => void; src?: string }) {
   const [offset, setOffset] = useState(0);
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => { host.current?.focus(); }, []);

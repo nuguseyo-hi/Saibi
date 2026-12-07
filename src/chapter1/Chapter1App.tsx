@@ -115,7 +115,7 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
       if (disposed) return;
       const s = store.getState().progress!;
       const scene: TownScene = new TownScene({
-        location, occupants: occupants(chapter1, s, location.id), npc: id => chapter1.npcs.find(n => n.id === id),
+        location, occupants: occupants(chapter1, s, location.id), npc: id => chapter1.npcs.find(n => n.id === id), object: id => chapter1.objects.find(o => o.id === id),
         label: id => entityLabel(store.getState().progress!, id), paused, reduced: () => live.current.reduced,
         near: id => { if (!disposed) setNear(id); }, interact: id => talkRef.current(id), exit: () => store.getState().leave(),
         ready: () => { if (!disposed) { setLoaded(true); element.focus(); } },
@@ -151,6 +151,8 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [!!convo]);
   const nearLabel = near === null ? null : near === '__exit' ? '나가기' : entityLabel(p, near);
+  const talker = line && chapter1.npcs.find(n => n.id === line.speaker);
+  const portrait = talker?.portraits?.[line?.expression ?? 'neutral'] ?? talker?.portraits?.neutral;
   return <section className="c1-location">
     <div className="c1-location-head">
       <div><p className="c1-eyebrow">DAY {pad(p.day)} · {slotName(p)}</p><h1>{location.name}</h1></div>
@@ -161,6 +163,7 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
     {loadError && <p role="alert" className="c1-alert">장소를 불러오지 못했습니다. 새로고침해 주세요.</p>}
     <p className="c1-hint">{convo ? '' : nearLabel ? `E · ${nearLabel}${near === '__exit' ? '' : ' 살펴보기 / 말 걸기'}` : 'A/D 또는 ←/→ 로 걷기 · 다가가서 E'}</p>
     {convo && line && <div className="c1-talk">
+      {portrait && <img key={portrait} className="c1-portrait" src={portrait} alt={`${speakerName(p, line.speaker)}의 초상`} />}
       {convo.notes.length > 0 && atEnd && <ul className="c1-notes" aria-live="polite">{convo.notes.map(n => <li key={n}>{n}</li>)}</ul>}
       {showChoices && <ChoiceList choices={convo.choices!.map(c => ({ id: c.id, text: c.text, next: 'next' }))} choose={answer} />}
       <DialogueBox node={lineNode(line, `talk-${convo.index}`)} speaker={speakerName(p, line.speaker)} onNext={next} disabledNext={showChoices}

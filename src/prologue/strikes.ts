@@ -34,6 +34,14 @@ export function validStroke(value:unknown,id:string):value is InkStroke {
  return len>=raw.minLength&&len<=raw.maxLength&&[value.a,value.b].every(p=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h);
 }
 for(const room of strikeRooms)check(validStroke(room.park,room.id),'park');
+for(const [id,o] of Object.entries(raw.legacyOffsets))check(ids.includes(id as InkRoom)&&point(o),'legacy offset');
+/** Single-screen rooms (first-act-altar-8) moved whole sentences; old strokes move with them so coverage is unchanged. */
+export function migrateLegacyInk(value:unknown):unknown {
+ if(!record(value))return value;
+ const out:Record<string,unknown>={...value};
+ for(const [id,o] of Object.entries(raw.legacyOffsets)){const s=out[id];if(record(s)&&point(s.a)&&point(s.b))out[id]={a:{x:s.a.x+o.x,y:s.a.y+o.y},b:{x:s.b.x+o.x,y:s.b.y+o.y}};}
+ return out;
+}
 export function validInk(value:unknown):value is InkState {return record(value)&&Object.keys(value).length===3&&ids.every(id=>value[id]===null||validStroke(value[id],id));}
 export function distanceToInk(p:Point,s:InkStroke):number {
  const dx=s.b.x-s.a.x,dy=s.b.y-s.a.y,length=dx*dx+dy*dy;

@@ -3,11 +3,17 @@ import { parseScenario, getNode } from '../domain/scenario.ts';
 import type { Scenario } from '../domain/scenario.ts';
 import { nonempty, record, safeId } from '../domain/validation.ts';
 
-export interface NpcDef { id: string; name: string; role: string; color: string; accent: string; accusable: boolean; small?: boolean }
-export interface ObjectDef { id: string; name: string }
+export interface NpcDef {
+  id: string; name: string; role: string; color: string; accent: string; accusable: boolean; small?: boolean;
+  /** Full-body town figure; without one the scene draws a paper silhouette. */
+  sprite?: string;
+  /** Dialogue portraits by expression; `neutral` is the default. */
+  portraits?: Record<string, string>;
+}
+export interface ObjectDef { id: string; name: string; sprite?: string; height?: number; lift?: number }
 export interface Placement { id: string; x: number }
 export interface LocationDef { id: string; name: string; style: string; width: number; blurb: string; hiddenUntilFlag?: string; map: { x: number; y: number }; slots: (Placement[] | null)[] }
-export interface TalkLine { speaker: string; text: string }
+export interface TalkLine { speaker: string; text: string; expression?: string }
 export interface TalkChoice { id: string; text: string; affinity: number; reply: string }
 export interface TalkDef {
   id: string; who: string; minAffinity: number; affinity: number; lines: TalkLine[];
@@ -30,6 +36,7 @@ function check(condition: unknown, where: string): asserts condition {
   if (!condition) throw new Error(`제1장 데이터 오류: ${where}`);
 }
 const int = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+const asset = (v: unknown) => typeof v === 'string' && /^\/assets\/[\w/.-]+\.(webp|png|svg)$/.test(v) && !v.includes('..');
 const color = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 const uniqueIds = (items: unknown[], where: string, seen = new Set<string>()) => {
   for (const item of items) { check(record(item) && safeId(item.id) && !seen.has(item.id), `${where} id`); seen.add(item.id as string); }
@@ -52,7 +59,14 @@ export function parseChapter1(input: unknown): Chapter1Content {
   const npcIds = uniqueIds(input.npcs, 'npc');
   for (const n of input.npcs) check(record(n) && nonempty(n.name) && nonempty(n.role) && color(n.color) && color(n.accent) && typeof n.accusable === 'boolean', `npc ${String((n as Record<string, unknown>).id)}`);
   const entityIds = uniqueIds(input.objects, 'object', new Set(npcIds));
-  for (const o of input.objects) check(record(o) && nonempty(o.name), 'object name');
+  for (const n of input.npcs as Record<string, unknown>[]) {
+    check(n.sprite === undefined || asset(n.sprite), `npc ${String(n.id)}.sprite`);
+    check(n.portraits === undefined || (record(n.portraits) && asset(n.portraits.neutral) && Object.values(n.portraits).every(asset)), `npc ${String(n.id)}.portraits`);
+  }
+  for (const o of input.objects) {
+    check(record(o) && nonempty(o.name), 'object name');
+    check(o.sprite === undefined || (asset(o.sprite) && int(o.height, 40, 700) && int(o.lift, 0, 500)), `object ${String(o.id)}.sprite`);
+  }
   for (const reserved of ['narrator', 'player', String(input.characterId)]) check(!entityIds.has(reserved), `예약된 ID: ${reserved}`);
 
   check(Array.isArray(input.clues) && input.clues.length > 0, 'clues');
@@ -88,6 +102,11 @@ export function parseChapter1(input: unknown): Chapter1Content {
   for (const t of input.talks) {
     check(record(t) && entityIds.has(String(t.who)) && int(t.minAffinity, 0, r.affinityMax as number) && int(t.affinity, 0, 100), `talk ${String((t as Record<string, unknown>).id)}`);
     check(Array.isArray(t.lines) && t.lines.length > 0 && t.lines.every(x => record(x) && nonempty(x.text) && (['narrator', 'player'].includes(String(x.speaker)) || npcIds.has(String(x.speaker)))), `talk ${t.id}.lines`);
+    // An expression must exist as a portrait of the person who speaks the line.
+    for (const x of t.lines as Record<string, unknown>[]) if (x.expression !== undefined) {
+      const speaker = (input.npcs as NpcDef[]).find(n => n.id === x.speaker);
+      check(typeof x.expression === 'string' && !!speaker?.portraits?.[x.expression], `talk ${t.id}: 표정 ${String(x.expression)}`);
+    }
     for (const key of ['clue', 'requiresClue'] as const) if (t[key] !== undefined) check(clueIds.has(String(t[key])), `talk ${t.id}.${key}`);
     if (t.flag !== undefined) { check(safeId(t.flag), `talk ${t.id}.flag`); flags.add(t.flag); }
     if (t.requiresFlag !== undefined) check(safeId(t.requiresFlag), `talk ${t.id}.requiresFlag`);

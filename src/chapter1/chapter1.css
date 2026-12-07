@@ -48,6 +48,10 @@
 .c1-talk .dialogue-panel{background:linear-gradient(110deg,#191723f7,#211a26f4);border-color:#bd9b665c}
 .c1-talk .dialogue-text{font-size:clamp(16px,1.4vw,21px);line-height:1.8}
 .c1-talk .choices{max-width:760px}
+.c1-portrait{position:absolute;right:1%;bottom:calc(100% - 64px);height:min(44vh,400px);width:auto;pointer-events:none;filter:drop-shadow(0 8px 14px #000a);animation:c1-portrait-in .25s ease-out}
+.c1-talk .dialogue-panel{position:relative;z-index:1}
+@keyframes c1-portrait-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.c1-portrait{animation:none}}
 .c1-notes{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 10px;padding:0}
 .c1-notes li{padding:7px 12px;background:#efe1c3;color:#3b2621;font-size:13px;border-left:4px solid #7a3043;animation:c1-paper-in .35s ease-out}
 

@@ -5,6 +5,8 @@ import { dungeon, questions } from '../src/prologue/content.ts';
 import { sideRooms, surfaces, closedGates, physics } from '../src/prologue/sideScroll.ts';
 import { emptyInk, strokeAcross, strikeRoom, readRealm, roomEnvironment, projectInk, wordCoverage, validStroke, validInk, inkUI } from '../src/prologue/strikes.ts';
 import type { InkRoom } from '../src/prologue/strikes.ts';
+import strikeData from '../src/content/prologue/strikes.json' with {type:'json'};
+import { asLegacyGeometry } from './altarHelpers.ts';
 import { initialEnvironment } from '../src/prologue/environment.ts';
 type Store=ReturnType<typeof createPrologueStore>;
 function setup(){const values=new Map<string,string>();const storage={getItem:(k:string)=>values.get(k)??null,setItem:(k:string,v:string)=>{values.set(k,v);}};return{values,storage,s:createPrologueStore(storage)};}
@@ -34,7 +36,7 @@ test('the same light entity drives both rules; erasing the locking action preser
  const unsupported=readRealm('chapel',strokeAcross('chapel','c_support'));assert.equal(unsupported.bridgePresent,true);assert.equal(unsupported.bridgeSolid,false);assert.equal(unsupported.lightOn,true);
 });
 test('a long stroke can suppress several words; valid alternatives alter the observer and subject differently',()=>{
- const ink={a:{x:410,y:254},b:{x:910,y:254}};assert.ok(validStroke(ink,'chapel'));assert.equal(readRealm('chapel',ink).bridgeSolid,false);
+ const o=strikeData.legacyOffsets.chapel,ink={a:{x:410+o.x,y:254+o.y},b:{x:910+o.x,y:254+o.y}};assert.ok(validStroke(ink,'chapel'));assert.equal(readRealm('chapel',ink).bridgeSolid,false);
  const companion=readRealm('betrayal',strokeAcross('betrayal','companion')),action=readRealm('betrayal',strokeAcross('betrayal','blocks'));
  assert.equal(companion.wallSolid,false);assert.equal(action.wallSolid,false);assert.equal(companion.companionPresent,false);assert.equal(action.companionPresent,true);assert.notEqual(companion.reaction,action.reaction);
  const self=readRealm('altar',strokeAcross('altar','a_self1'));assert.equal(self.selfPresent,false);assert.equal(self.mood,'faded');
@@ -55,8 +57,8 @@ test('remote, cross-room, nonfinite and narration-time edits never change persis
 });
 test('removing the chapel bridge restores the nearest safe edge and can be undone from that edge',()=>{
  const {s}=setup();enter(s);chapel(s);
- const result=s.getState().editStroke('chapel',strokeAcross('chapel','c_light1'),{x:1140,y:576});assert.equal(result,inkUI.safe);
- const x=s.getState().progress.dungeon.position.x;assert.ok(x>=960&&x<=1310);assert.ok(surfaces('chapel',roomEnvironment('chapel',s.getState().progress.ink,s.getState().progress.environment,s.getState().progress.corridor,s.getState().progress.chapel)).some(r=>x>=r.x&&x<=r.x+r.w));cue(s);assert.equal(s.getState().progress.environment.door,'open');
+ const result=s.getState().editStroke('chapel',strokeAcross('chapel','c_light1'),{x:1000,y:561});assert.equal(result,inkUI.safe);
+ const x=s.getState().progress.dungeon.position.x;assert.ok(x>=552&&x<=1000);assert.ok(surfaces('chapel',roomEnvironment('chapel',s.getState().progress.ink,s.getState().progress.environment,s.getState().progress.corridor,s.getState().progress.chapel)).some(r=>x>=r.x&&x<=r.x+r.w));cue(s);assert.equal(s.getState().progress.environment.door,'open');
  s.getState().editStroke('chapel',null,s.getState().progress.dungeon.position);assert.equal(readRealm('chapel',s.getState().progress.ink.chapel).bridgeSolid,true);
 });
 test('retired altar strike and core routes cannot bypass the boss encounter',()=>{
@@ -74,7 +76,7 @@ test('known old saves translate their puzzle outcomes; invalid ink and unknown v
 });
 test('the two bridges share collision heights with their artwork; solved rooms have continuous walkable ground',()=>{
  const ink=emptyInk();ink.betrayal=strokeAcross('betrayal','blocks');ink.chapel=strokeAcross('chapel','locks');const base={...projectInk(ink,initialEnvironment()),seal:'broken'};
- for(const room of sideRooms){const env=roomEnvironment(room.id,ink,base),ground=surfaces(room.id,env).filter(r=>r.y===physics.groundY).sort((a,b)=>a.x-b.x);let end=ground[0].x;for(const r of ground){assert.ok(r.x<=end,room.id);end=r.x+r.w;}assert.equal(closedGates(room.id,env).length,0);if(room.bridge)assert.ok(room.bridge.w>physics.speed*2*physics.jumpSpeed/physics.gravity+physics.bodyWidth);}
+ for(const room of sideRooms){const env=roomEnvironment(room.id,ink,base),ground=surfaces(room.id,env).filter(r=>r.y===room.groundY).sort((a,b)=>a.x-b.x);let end=ground[0].x;for(const r of ground){assert.ok(r.x<=end,room.id);end=r.x+r.w;}assert.equal(closedGates(room.id,env).length,0);if(room.bridge)assert.ok(room.bridge.w>physics.speed*2*physics.jumpSpeed/physics.gravity+physics.bodyWidth);}
  for(const id of ['betrayal','chapel','altar'] as InkRoom[])assert.equal(validStroke(strikeRoom(id).park,id),true);
 });
 
@@ -90,12 +92,12 @@ test('corridor wrong words, remote inputs and retired strikethrough do not mutat
 });
 test('the text door gates travel, is reversible and remains passable after recalling the bridge from the far side',()=>{
  const {s}=setup();enter(s);const room=dungeon.rooms[0],point=room.objects.find(o=>o.id==='trust_bridge')!,door=room.objects.find(o=>o.id==='betrayal_door')!;
- touch(s,'to_chapel');assert.equal(s.getState().progress.cue,null);s.getState().editCorridor('bridge','companion',point);s.getState().touch('trust_bridge',null,true,{x:1050,y:576});const x=s.getState().progress.dungeon.position.x;assert.ok(x<900||x>1240);
+ touch(s,'to_chapel');assert.equal(s.getState().progress.cue,null);s.getState().editCorridor('bridge','companion',point);s.getState().touch('trust_bridge',null,true,{x:1050,y:396});const x=s.getState().progress.dungeon.position.x;assert.ok(x<330||x>900);
  s.getState().editCorridor('door','betrayal',door);cue(s);s.getState().editCorridor('door',null,door);touch(s,'to_chapel');assert.equal(s.getState().progress.cue,null);
  s.getState().editCorridor('door','betrayal',door);touch(s,'to_chapel');assert.equal(s.getState().progress.cue?.id,'corridor_exit');cue(s);assert.equal(s.getState().progress.dungeon.roomId,'chapel');
 });
 test('strike-3 save migration keeps solved rooms and archive saves separate; malformed corridor saves are preserved',()=>{
- const {s,values,storage}=setup();enter(s);chapel(s);const old=JSON.parse(values.get(PROLOGUE_SAVE_KEY)!);old.contentVersion='first-act-strike-3';delete old.state.corridor;old.state.ink.betrayal=strokeAcross('betrayal','blocks');old.state.environment.bridge='open';old.state.environment.wall='crossed';values.set(PROLOGUE_SAVE_KEY,JSON.stringify(old));values.set('saibi.original.prologue.v1','archive');
+ const {s,values,storage}=setup();enter(s);chapel(s);const old=asLegacyGeometry(JSON.parse(values.get(PROLOGUE_SAVE_KEY)!));old.contentVersion='first-act-strike-3';delete old.state.corridor;old.state.ink.betrayal=strokeAcross('betrayal','blocks');old.state.environment.bridge='open';old.state.environment.wall='crossed';values.set(PROLOGUE_SAVE_KEY,JSON.stringify(old));values.set('saibi.original.prologue.v1','archive');
  const loaded=createPrologueStore(storage);assert.equal(loaded.getState().error,null);assert.deepEqual(loaded.getState().progress.corridor,{bridgeWord:'companion',doorWord:'betrayal'});assert.equal(loaded.getState().progress.dungeon.roomId,'chapel');assert.equal(values.get('saibi.original.prologue.v1'),'archive');
  loaded.getState().retrySave();const broken=JSON.parse(values.get(PROLOGUE_SAVE_KEY)!);broken.state.corridor.bridgeWord='sun';values.set(PROLOGUE_SAVE_KEY,JSON.stringify(broken));const keep=values.get(PROLOGUE_SAVE_KEY);const rejected=createPrologueStore(storage);assert.ok(rejected.getState().error);rejected.getState().retrySave();assert.equal(values.get(PROLOGUE_SAVE_KEY),keep);
 });
@@ -125,20 +127,31 @@ test('chapel rejects corrupt ownership and mismatched world state without overwr
 test('chapel memory platforms are reachable in darkness in both directions; stairs reach the elevated exit',()=>{
  const ink={...emptyInk(),chapel:strokeAcross('chapel','c_light1')};
  const env=roomEnvironment('chapel',ink,initialEnvironment(),undefined,{collected:false,inserted:false});
- const books=surfaces('chapel',env).filter(r=>r.x<1620).sort((a,b)=>a.x-b.x);
- assert.equal(books.length,4);assert.equal(closedGates('chapel',env).length,0);
- function canJump(a:typeof books[number],b:typeof books[number]){const rise=a.y-b.y,disc=physics.jumpSpeed**2-2*physics.gravity*rise;assert.ok(disc>=0,'rise fits jump');const travel=physics.speed*(physics.jumpSpeed+Math.sqrt(disc))/physics.gravity;const gap=Math.max(0,b.x-(a.x+a.w),a.x-(b.x+b.w));assert.ok(gap+physics.bodyWidth+8<travel,'landing has body clearance');}
- for(let i=1;i<books.length;i++){canJump(books[i-1],books[i]);canJump(books[i],books[i-1]);}
- const solved=roomEnvironment('chapel',ink,initialEnvironment(),undefined,{collected:true,inserted:true}),path=surfaces('chapel',solved).sort((a,b)=>a.x-b.x);
- for(let i=1;i<path.length;i++)canJump(path[i-1],path[i]);
- assert.equal(path.at(-1)!.y,220);assert.ok(!surfaces('chapel',env).some(r=>r.x===1620));
+ const room=sideRooms.find(r=>r.id==='chapel')!,exit=dungeon.rooms[1].objects.find(o=>o.id==='to_altar')!,memory=dungeon.rooms[1].objects.find(o=>o.id==='chapel_memory')!;
+ const books=surfaces('chapel',env).sort((a,b)=>a.y===b.y?a.x-b.x:b.y-a.y);assert.equal(closedGates('chapel',env).length,0);
+ function canJump(a:typeof books[number],b:typeof books[number]){const rise=a.y-b.y,disc=physics.jumpSpeed**2-2*physics.gravity*rise;if(disc<0)return false;const travel=physics.speed*(physics.jumpSpeed+Math.sqrt(disc))/physics.gravity;const gap=Math.max(0,b.x-(a.x+a.w),a.x-(b.x+b.w));return gap+physics.bodyWidth+8<travel;}
+ const reach=(from:typeof books[number],list:typeof books)=>{const seen=new Set([from]);for(let grew=true;grew;){grew=false;for(const a of [...seen])for(const b of list)if(!seen.has(b)&&(canJump(a,b)||b.y>a.y&&Math.max(0,b.x-(a.x+a.w),a.x-(b.x+b.w))<physics.speed)){seen.add(b);grew=true;}}return seen;};
+ const floor=books.find(r=>r.y===room.groundY)!,on=(set:Set<typeof books[number]>,p:{x:number;y:number})=>[...set].some(r=>p.x>=r.x&&p.x<=r.x+r.w&&Math.abs(r.y-physics.bodyHeight/2-p.y)<1);
+ const dark=reach(floor,books);assert.ok(on(dark,memory),'memory reachable in darkness');assert.ok(!on(dark,exit),'exit needs the stairs');
+ const memoryBook=books.find(r=>on(new Set([r]),memory))!;assert.ok(reach(memoryBook,books).has(floor),'and back');
+ const solved=roomEnvironment('chapel',ink,initialEnvironment(),undefined,{collected:true,inserted:true}),path=surfaces('chapel',solved);
+ assert.ok(on(reach(path.find(r=>r.y===room.groundY)!,path),exit),'stairs reach the elevated exit');
 });
 test('corridor-4 migration preserves story and corridor while restarting only the changed chapel puzzle',()=>{
- const {s,values}=setup();enter(s);chapel(s);const old=JSON.parse(values.get(PROLOGUE_SAVE_KEY)!);old.contentVersion='first-act-corridor-4';delete old.state.chapel;delete old.state.environment.chapelPath;
- const restored=decodePrologue(JSON.stringify(old));assert.deepEqual(restored.chapel,{collected:false,inserted:false});assert.deepEqual(restored.corridor,s.getState().progress.corridor);assert.deepEqual(restored.keywords,s.getState().progress.keywords);assert.equal(restored.nodeId,old.state.nodeId);assert.deepEqual(restored.dungeon.position,{x:180,y:576});
+ const {s,values}=setup();enter(s);chapel(s);const old=asLegacyGeometry(JSON.parse(values.get(PROLOGUE_SAVE_KEY)!));old.contentVersion='first-act-corridor-4';delete old.state.chapel;delete old.state.environment.chapelPath;
+ const restored=decodePrologue(JSON.stringify(old));assert.deepEqual(restored.chapel,{collected:false,inserted:false});assert.deepEqual(restored.corridor,s.getState().progress.corridor);assert.deepEqual(restored.keywords,s.getState().progress.keywords);assert.equal(restored.nodeId,old.state.nodeId);assert.deepEqual(restored.dungeon.position,dungeon.rooms[1].start);
 });
 
 test('erasing the path as well as light cannot unlock exit until the path sentence works again',()=>{
- const {s}=setup();enter(s);chapel(s);s.getState().editStroke('chapel',{a:{x:410,y:240},b:{x:1040,y:240}},strikeRoom('chapel').anchor);cue(s);touch(s,'chapel_memory');touch(s,'chapel_slot');assert.equal(s.getState().progress.chapel.inserted,true);assert.equal(s.getState().progress.environment.chapelPath,'broken');assert.equal(s.getState().progress.cue,null);touch(s,'to_altar');assert.equal(s.getState().progress.cue,null);
+ const {s}=setup();enter(s);chapel(s);const o=strikeData.legacyOffsets.chapel;s.getState().editStroke('chapel',{a:{x:410+o.x,y:240+o.y},b:{x:1040+o.x,y:240+o.y}},strikeRoom('chapel').anchor);cue(s);touch(s,'chapel_memory');touch(s,'chapel_slot');assert.equal(s.getState().progress.chapel.inserted,true);assert.equal(s.getState().progress.environment.chapelPath,'broken');assert.equal(s.getState().progress.cue,null);touch(s,'to_altar');assert.equal(s.getState().progress.cue,null);
  s.getState().editStroke('chapel',strikeRoom('chapel').park,strikeRoom('chapel').anchor);assert.equal(s.getState().progress.environment.chapelPath,'stairs');assert.equal(s.getState().progress.cue?.id,'chapel_stairs');
+});
+test('altar-7 saves from the scrolling rooms keep progress, move ink with its sentence and restart at the single-screen room entrance',()=>{
+ const {s,values}=setup();enter(s);chapel(s);erase(s,'c_light1');cue(s);touch(s,'chapel_memory');
+ const current=structuredClone(s.getState().progress),old=asLegacyGeometry(JSON.parse(values.get(PROLOGUE_SAVE_KEY)!));old.contentVersion='first-act-altar-7';old.state.dungeon.position={x:2400,y:576};
+ const restored=decodePrologue(JSON.stringify(old));
+ assert.deepEqual(restored.ink,current.ink);assert.deepEqual(restored.chapel,current.chapel);assert.deepEqual(restored.environment,current.environment);assert.deepEqual(restored.keywords,current.keywords);
+ const env=roomEnvironment('chapel',restored.ink,restored.environment,restored.corridor,restored.chapel);
+ assert.ok(surfaces('chapel',env).some(r=>restored.dungeon.position.x>=r.x&&restored.dungeon.position.x<=r.x+r.w&&r.y-physics.bodyHeight/2===restored.dungeon.position.y));
+ old.contentVersion='first-act-altar-8';assert.throws(()=>decodePrologue(JSON.stringify(old)),'new saves keep strict room bounds');
 });

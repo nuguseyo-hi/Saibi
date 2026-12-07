@@ -31,7 +31,11 @@
       "role": "은퇴한 서기",
       "color": "#6d5a48",
       "accent": "#c9c1b0",
-      "accusable": true
+      "accusable": true,
+      "sprite": "/assets/chapter1/standing/evan.webp",
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/evan-neutral.webp"
+      }
     },
     {
       "id": "martha",
@@ -39,7 +43,12 @@
       "role": "빵집 주인",
       "color": "#9a5b4c",
       "accent": "#f0d9b5",
-      "accusable": false
+      "accusable": false,
+      "sprite": "/assets/chapter1/standing/martha.webp",
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/martha-neutral.webp",
+        "laugh": "/assets/chapter1/portraits/martha-laugh.webp"
+      }
     },
     {
       "id": "children",
@@ -48,7 +57,11 @@
       "color": "#7f8f4f",
       "accent": "#f2e3b0",
       "accusable": false,
-      "small": true
+      "small": true,
+      "sprite": "/assets/chapter1/standing/children.webp",
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/children-neutral.webp"
+      }
     },
     {
       "id": "bram",
@@ -56,7 +69,11 @@
       "role": "잡화점 주인",
       "color": "#4f5d4a",
       "accent": "#d2b67f",
-      "accusable": true
+      "accusable": true,
+      "sprite": "/assets/chapter1/standing/bram.webp",
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/bram-neutral.webp"
+      }
     },
     {
       "id": "hos",
@@ -64,7 +81,11 @@
       "role": "우편 마부",
       "color": "#7a4a5e",
       "accent": "#e0c08a",
-      "accusable": true
+      "accusable": true,
+      "sprite": "/assets/chapter1/standing/hos.webp",
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/hos-neutral.webp"
+      }
     },
     {
       "id": "gren",
@@ -72,7 +93,11 @@
       "role": "대장장이",
       "color": "#5a4a44",
       "accent": "#e0b48a",
-      "accusable": true
+      "accusable": true,
+      "sprite": "/assets/chapter1/standing/gren.webp",
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/gren-neutral.webp"
+      }
     },
     {
       "id": "kyle",
@@ -80,7 +105,11 @@
       "role": "마을 경비병",
       "color": "#44506a",
       "accent": "#d8c3a0",
-      "accusable": true
+      "accusable": true,
+      "sprite": "/assets/chapter1/standing/kyle.webp",
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/kyle-neutral.webp"
+      }
     },
     {
       "id": "ida",
@@ -88,7 +117,11 @@
       "role": "견습 약초사",
       "color": "#5f7a54",
       "accent": "#efd9b4",
-      "accusable": false
+      "accusable": false,
+      "sprite": "/assets/chapter1/standing/ida.webp",
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/ida-neutral.webp"
+      }
     },
     {
       "id": "lio",
@@ -96,7 +129,11 @@
       "role": "떠돌이 음유시인",
       "color": "#8a4f6e",
       "accent": "#f0d29b",
-      "accusable": true
+      "accusable": true,
+      "sprite": "/assets/chapter1/standing/lio.webp",
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/lio-neutral.webp"
+      }
     },
     {
       "id": "orna",
@@ -104,21 +141,34 @@
       "role": "교회지기",
       "color": "#4d4458",
       "accent": "#e9e0d0",
-      "accusable": false
+      "accusable": false,
+      "sprite": "/assets/chapter1/standing/orna.webp",
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/orna-neutral.webp"
+      }
     }
   ],
   "objects": [
     {
       "id": "board",
-      "name": "광장 게시판"
+      "name": "광장 게시판",
+      "sprite": "/assets/chapter1/objects/board.webp",
+      "height": 300,
+      "lift": 0
     },
     {
       "id": "window",
-      "name": "오두막 창문"
+      "name": "오두막 창문",
+      "sprite": "/assets/chapter1/objects/window.webp",
+      "height": 300,
+      "lift": 170
     },
     {
       "id": "confessional",
-      "name": "고해실"
+      "name": "고해실",
+      "sprite": "/assets/chapter1/objects/confessional.webp",
+      "height": 360,
+      "lift": 0
     }
   ],
   "locations": [
@@ -468,7 +518,8 @@
       "lines": [
         {
           "speaker": "martha",
-          "text": "어머, 새 신부님이시구려! 빵 하나 들고 가요. 교회가 다시 열린다니 마을이 다 들떴어."
+          "text": "어머, 새 신부님이시구려! 빵 하나 들고 가요. 교회가 다시 열린다니 마을이 다 들떴어.",
+          "expression": "laugh"
         }
       ]
     },

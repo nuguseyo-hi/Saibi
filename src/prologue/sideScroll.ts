@@ -6,7 +6,8 @@ import type { EnvironmentState } from './environment.ts';
 import type { Point, Rect } from '../dungeon/model.ts';
 import type { DungeonObject } from '../dungeon/model.ts';
 export interface SideGate extends Rect {key:StateKey;open:string;label:string}
-export interface SideRoom {id:string;platforms:Rect[];bridge?:Rect;gates:SideGate[]}
+export interface SidePlatform extends Rect {paint?:boolean}
+export interface SideRoom {id:string;groundY:number;platforms:SidePlatform[];bridge?:Rect;gates:SideGate[]}
 export interface DirectSlot {objectId:string;ruleId:string;mode:'word'|'toggle';insert:string;remove:string;keywordId?:string;verb:string;restore:string}
 function check(value:unknown,message:string):asserts value {if(!value)throw new Error(`횡스크롤 데이터 오류: ${message}`);}
 const rect=(r:Rect)=>[r.x,r.y,r.w,r.h].every(Number.isFinite)&&r.w>0&&r.h>0;
@@ -15,6 +16,8 @@ check(raw.rooms.length===dungeon.rooms.length&&new Set(raw.rooms.map(r=>r.id)).s
 for(const room of raw.rooms){
  const source=dungeon.rooms.find(r=>r.id===room.id);check(source,'room');
  for(const p of [...room.platforms,...room.gates,...('bridge' in room&&room.bridge?[room.bridge]:[])])check(rect(p)&&p.x>=0&&p.x+p.w<=source.width&&p.y>=0&&p.y+p.h<=source.height,'geometry');
+ for(const p of room.platforms)check(!('paint' in p)||typeof p.paint==='boolean','platform paint');
+ check(Number.isFinite(room.groundY)&&room.platforms[0]?.y===room.groundY&&room.platforms.every(p=>p.y<=room.groundY),'ground');
  for(const gate of room.gates)check(Object.hasOwn(STATE_VALUES,gate.key)&&STATE_VALUES[gate.key as StateKey].includes(gate.open),'gate state');
 }
 check(new Set(raw.slots.map(s=>s.objectId)).size===raw.slots.length,'slot IDs');
@@ -52,11 +55,17 @@ export function slotOption(slot:DirectSlot,e:EnvironmentState,word:string|null,r
  if(word!==slot.keywordId)throw new Error(messages.wrongWord);
  return slot.insert;
 }
+/** Surfaces the room art does not already draw (extra steps, gates) get a paper overlay. */
+export const paintedSurface=(id:string,r:Rect)=>sideRoom(id).platforms.some(p=>p.paint&&p.x===r.x&&p.y===r.y&&p.w===r.w);
+/** Raised paper platforms (above the room's ground line) catch descending feet only; they never block heads or walking underneath. Gates stay solid. */
+export function canLandOnSidePlatform(id:string,previousBottom:number,velocityY:number,top:number):boolean {
+ return top>=sideRoom(id).groundY||velocityY>=0&&previousBottom<=top+2;
+}
 /** Respawn/checkpoint on a real surface, never inside a gate or over a missing bridge. */
 export function safeSidePosition(point:Point,id:string,e:EnvironmentState):Point {
  const room=dungeon.rooms.find(r=>r.id===id)!;
  const fits=(p:Point)=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=80&&p.x<=room.width-80&&!closedGates(id,e).some(g=>p.x+physics.bodyWidth/2>g.x&&p.x-physics.bodyWidth/2<g.x+g.w&&p.y+physics.bodyHeight/2>g.y&&p.y-physics.bodyHeight/2<g.y+g.h);
  const candidates=surfaces(id,e).filter(r=>point.x>=r.x+physics.bodyWidth/2&&point.x<=r.x+r.w-physics.bodyWidth/2&&r.y>=point.y+physics.bodyHeight/2-12).sort((a,b)=>a.y-b.y);
  for(const ground of candidates){const p={x:point.x,y:ground.y-physics.bodyHeight/2};if(fits(p))return p;}
- return {x:room.start.x,y:physics.groundY-physics.bodyHeight/2};
+ return {...room.start};
 }

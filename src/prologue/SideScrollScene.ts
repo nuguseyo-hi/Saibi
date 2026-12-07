@@ -2,7 +2,8 @@ import {ChapelLayer} from './ChapelLayer';
 import Phaser from 'phaser';
 import type { DungeonObject, Point } from '../dungeon/model';
 import { dungeon, reverseMemory } from './content';
-import { physics as config, sideRoom, surfaces, closedGates, safeSidePosition, puppetArt, slots } from './sideScroll';
+import { physics as config, sideRoom, surfaces, closedGates, safeSidePosition, puppetArt, slots, paintedSurface, canLandOnSidePlatform } from './sideScroll';
+import { chapel as chapelData } from './chapel';
 import { CorridorLayer } from './CorridorLayer';
 import type { CorridorSlot } from './corridor';
 import { StrikeLayer } from './StrikeLayer';
@@ -16,6 +17,7 @@ export interface SideBridge {
  edit:(stroke:InkStroke|null,position:Point)=>void;preview:(realm:Realm|undefined)=>void;
  checkpoint:(p:Point)=>void;fall:()=>void;ready:()=>void;
 }
+const STEP_UP=40;
 /** Physics and live staging only. Ink coverage and persistent effects belong to the domain/store. */
 export class SideScrollScene extends Phaser.Scene {
  private bridge:SideBridge;
@@ -28,7 +30,7 @@ export class SideScrollScene extends Phaser.Scene {
  private chapelLayer?:ChapelLayer;private lastCue='';
  constructor(bridge:SideBridge){super('PrologueSideScroll');this.bridge=bridge;}
  preload(){
-  this.load.image('side-skull','/assets/prologue/skull-bone.svg');this.load.image('side-vessel','/assets/prologue/vessel.svg');this.load.image('side-inquisitor','/assets/prologue/inquisitor.svg');
+  this.load.image('side-skull','/assets/prologue/skull-bone.svg');this.load.image('side-vessel','/assets/prologue/dungeon-v2/robe-side.webp');this.load.image('side-inquisitor','/assets/prologue/dungeon-v2/blond-front.webp');
   this.load.image('side-paper',dungeon.art.paper);this.load.image('side-door',dungeon.art.door);this.load.image('side-hand','/assets/prologue/hand.svg');
   for(const room of dungeon.rooms)this.load.image(`side-bg-${room.id}`,room.backgroundImage!);
  }
@@ -38,27 +40,23 @@ export class SideScrollScene extends Phaser.Scene {
   this.roomId=room.id;this.envKey='';this.nearId='';this.folding=false;this.oldCanceled=[];this.companions=[];this.lastCue='';
   this.inkLayer=undefined;this.corridorLayer=undefined;this.chapelLayer=undefined;
   this.physics.world.setBounds(62,70,room.width-124,850);
-  this.add.image(640,360,`side-bg-${room.id}`).setDisplaySize(1280,720).setScrollFactor(0).setAlpha(.7);
+  this.add.image(640,360,`side-bg-${room.id}`).setDisplaySize(1280,720).setScrollFactor(0);
   this.shade=this.add.rectangle(640,360,1280,720,0x100d21,1).setScrollFactor(0).setDepth(1);
   this.terrainArt=this.add.container(0,0).setDepth(2);this.terrain=this.physics.add.staticGroup();
-  for(const o of this.roomId==='betrayal'?[]:this.objects()){
-   if(o.kind==='door'||o.id==='final_threshold')this.add.image(o.x,this.roomId==='chapel'?o.y-60:510,'side-door').setDisplaySize(110,210).setAlpha(.8).setDepth(3);
-   if(this.roomId!=='chapel'||o.kind==='door')this.add.text(o.x,this.roomId==='chapel'?o.y-125:440,o.title,{fontFamily:'Memory Serif, serif',fontSize:'21px',color:'#ead5ab',align:'center',wordWrap:{width:220},backgroundColor:'#251b29',padding:{x:12,y:9}}).setOrigin(.5).setDepth(4);
-  }
 
-  this.subjectShadow=this.add.image(1150,478,'side-inquisitor').setDisplaySize(125,212).setTint(0x120e20).setAlpha(.7).setScrollFactor(0).setDepth(6);
-  this.subject=this.add.image(1138,470,'side-inquisitor').setDisplaySize(120,204).setScrollFactor(0).setDepth(7);
+  this.subjectShadow=this.add.image(1150,478,'side-inquisitor').setDisplaySize(76,212).setTint(0x120e20).setAlpha(.7).setScrollFactor(0).setDepth(6);
+  this.subject=this.add.image(1138,470,'side-inquisitor').setDisplaySize(73,204).setScrollFactor(0).setDepth(7);
   this.strings=this.add.graphics().setScrollFactor(0).setDepth(6);
   this.truth=this.add.text(680,410,reverseMemory,{fontFamily:'Memory Serif, serif',fontSize:'29px',color:'#efe2c3',backgroundColor:'#2c2437',padding:{x:16,y:10}}).setOrigin(.5).setScrollFactor(0).setDepth(6).setVisible(false);
   this.actor=this.add.rectangle(180,570,config.bodyWidth,config.bodyHeight,0xffffff,0).setDepth(8);this.physics.add.existing(this.actor);
-  const body=this.body();body.setCollideWorldBounds(true);body.setGravityY(config.gravity);body.setMaxVelocity(300,700);this.physics.add.collider(this.actor,this.terrain);
+  const body=this.body();body.setCollideWorldBounds(true);body.setGravityY(config.gravity);body.setMaxVelocity(300,700);this.physics.add.collider(this.actor,this.terrain,undefined,(_actor,platform)=>{const r=platform as Phaser.GameObjects.Rectangle;if(r.getData('gate'))return true;const top=(r.body as Phaser.Physics.Arcade.StaticBody).top,b=this.body();return canLandOnSidePlatform(this.roomId,b.prev.y+b.height,b.velocity.y,top);});
   this.puppet=this.add.image(180,570,'side-vessel').setDisplaySize(puppetArt.width,puppetArt.height).setOrigin(.5,puppetArt.footY/puppetArt.sourceHeight).setDepth(9);
   this.keys=this.input.keyboard!.addKeys('A,D,LEFT,RIGHT,SPACE,E') as Record<string,Phaser.Input.Keyboard.Key>;
-  this.cameras.main.setBounds(0,0,room.width,720);this.cameras.main.startFollow(this.actor,true,1,1);this.cameras.main.setDeadzone(300,720);
+  this.cameras.main.setBounds(0,0,room.width,720);
   if(room.id==='betrayal'){this.corridorLayer=new CorridorLayer(this,{read:this.bridge.read,position:()=>this.position(),paused:this.bridge.paused,reduced:this.bridge.reduced,insert:this.bridge.corridor});this.subject.setVisible(false);this.subjectShadow.setVisible(false);this.strings.setVisible(false);}
   else this.inkLayer=new StrikeLayer(this,room.id,{read:this.bridge.read,position:()=>this.position(),suspended:this.bridge.paused,commit:s=>this.bridge.edit(s,this.position()),preview:this.bridge.preview});
   if(room.id==='chapel'){this.subject.setVisible(false);this.subjectShadow.setVisible(false);this.strings.setVisible(false);this.truth.setVisible(false);this.chapelLayer=new ChapelLayer(this,this.bridge.read,()=>this.view().realm,id=>{if(!this.bridge.paused()){const o=this.objects().find(o=>o.id===id);if(o)this.bridge.interact(o,this.position());}},this.bridge.reduced);}
-  this.refresh();this.teleport(safeSidePosition(p.dungeon.position,room.id,roomEnvironment(room.id,p.ink,p.environment,p.corridor,p.chapel)));this.positionKey=this.savedKey();if(room.id==='betrayal')this.cameras.main.setScroll(Math.max(0,p.dungeon.position.x-490),0);this.bridge.ready();
+  this.refresh();this.teleport(safeSidePosition(p.dungeon.position,room.id,roomEnvironment(room.id,p.ink,p.environment,p.corridor,p.chapel)));this.positionKey=this.savedKey();this.bridge.ready();
  }
  private body(){return this.actor.body as Phaser.Physics.Arcade.Body;}
  private savedKey(){const d=this.bridge.read().dungeon;return `${d.roomId}:${d.position.x}:${d.position.y}`;}
@@ -82,8 +80,9 @@ export class SideScrollScene extends Phaser.Scene {
   const {p,realm,env}=this.view();this.envKey=JSON.stringify([env,realm.canceled,p.cue?.id,p.corridor,p.chapel]);
   this.terrain.clear(true,true);this.terrainArt.removeAll(true);
   const addSurface=(r:{x:number;y:number;w:number;h:number},gate=false)=>{
-   this.terrain.add(this.add.rectangle(r.x+r.w/2,r.y+r.h/2,r.w,r.h,0xffffff,0));
-   if(this.roomId==='betrayal'&&r.x===900&&r.w===340)return;
+   const solid=this.add.rectangle(r.x+r.w/2,r.y+r.h/2,r.w,r.h,0xffffff,0).setData('gate',gate);this.terrain.add(solid);
+   if(!gate&&r.y<sideRoom(this.roomId).groundY){const c=(solid.body as Phaser.Physics.Arcade.StaticBody).checkCollision;c.left=false;c.right=false;c.down=false;}
+   if(!gate&&!paintedSurface(this.roomId,r))return;
    const g=this.add.graphics();g.fillStyle(gate?0x693449:0xd6c39d,1);
    g.fillPoints([{x:r.x,y:r.y},{x:r.x+r.w,y:r.y},{x:r.x+r.w-5,y:r.y+r.h-5},{x:r.x+r.w*.7,y:r.y+r.h-14},{x:r.x+r.w*.4,y:r.y+r.h},{x:r.x+5,y:r.y+r.h-9}],true);
    if(this.roomId==='chapel'&&!this.bridge.reduced()) {g.setAlpha(0);this.tweens.add({targets:g,alpha:1,duration:300});}
@@ -92,19 +91,17 @@ export class SideScrollScene extends Phaser.Scene {
   };
   for(const r of surfaces(this.roomId,env))addSurface(r);
   for(const gate of closedGates(this.roomId,env)){
-   addSurface(gate,true);this.terrainArt.add(this.add.text(gate.x+gate.w/2,gate.y+18,[...gate.label].join('\n'),{fontFamily:'Memory Serif, serif',fontSize:'26px',color:'#f2ddbc'}).setOrigin(.5,0));
+   addSurface(gate,true);this.terrainArt.add(this.add.text(gate.x+gate.w/2,gate.y+18,[...gate.label].join('\n'),{fontFamily:'Memory Serif, serif',fontSize:'20px',lineSpacing:-4,color:'#f2ddbc'}).setOrigin(.5,0));
   }
-  const bridge=sideRoom(this.roomId).bridge;
-  if(this.roomId!=='betrayal'&&bridge&&!realm.bridgeSolid){
-   const ghost=this.add.rectangle(bridge.x+bridge.w/2,bridge.y+25,bridge.w,22,0xccb997,realm.bridgePresent?.28:.07).setAngle(realm.bridgePresent?8:0);this.terrainArt.add(ghost);
-   const seams=this.add.graphics();seams.lineStyle(2,0xc0a784,.5);seams.lineBetween(bridge.x,bridge.y-20,bridge.x+24,bridge.y+45);seams.lineBetween(bridge.x+bridge.w,bridge.y-20,bridge.x+bridge.w-24,bridge.y+45);this.terrainArt.add(seams);
-  }
-  if(this.roomId==='betrayal'){this.shade.setAlpha(.6);return;}
+  if(this.roomId==='betrayal'){this.shade.setAlpha(.18);return;}
   if(this.roomId==='chapel'){
-   if(realm.lightOn){const light=this.add.graphics();light.fillStyle(0xeccc7a,.17);light.fillTriangle(740,90,580,620,1390,620);light.fillStyle(0xffdf8d,.9);light.fillCircle(740,95,17);this.terrainArt.add(light);}
-
+   const live=surfaces('chapel',env),bridgeRect=sideRoom('chapel').bridge!,path=live.some(r=>r.y===bridgeRect.y&&r.x===bridgeRect.x),stairs=live.some(r=>chapelData.stairs.some(s=>s.x===r.x&&s.y===r.y));
+   if(realm.lightOn){const light=this.add.graphics();light.fillStyle(0xeccc7a,.13);light.fillTriangle(100,130,40,605,760,605);light.fillStyle(0xffdf8d,.5);light.fillCircle(100,130,24);this.terrainArt.add(light);}
+   // The backdrop always shows the floor and paper stairs; what is not yet real is veiled.
+   if(!path)this.terrainArt.add(this.veil([{x:300,y:612},{x:345,y:603},{x:420,y:598},{x:560,y:606},{x:700,y:597},{x:860,y:607},{x:1010,y:596},{x:1218,y:604},{x:1218,y:720},{x:300,y:720}],.86));
+   if(!stairs)this.terrainArt.add(this.veil([{x:758,y:612},{x:758,y:566},{x:850,y:520},{x:950,y:420},{x:1100,y:302},{x:1104,y:612}],.74));
+   this.shade.setAlpha(realm.lightOn?.08:.62);return;
   }
-  if(this.roomId==='chapel'){this.shade.setAlpha(realm.lightOn?.24:.78);return;}
   this.shade.setAlpha(realm.lightOn?.24:.78);this.truth.setVisible(this.roomId==='chapel'&&!realm.lightOn);
   for(const companion of this.companions)companion.setAlpha(realm.companionPresent?.75:.08).setTint(realm.companionPresent?0xe0c88a:0x595063);
   this.subject.setAlpha(realm.selfPresent?1:.12).setTint(realm.mood==='rewritten'?0xd7a1ba:realm.mood==='doubt'?0xaaa3bd:0xffffff).setAngle(!realm.selfPresent?18:realm.bound?-9:0);
@@ -123,6 +120,11 @@ export class SideScrollScene extends Phaser.Scene {
    else this.tweens.add({targets:hand,y:250,duration:650,hold:400,yoyo:true,ease:'Cubic.easeInOut',onComplete:()=>hand.destroy()});
   }
   this.lastCue=cue;
+ }
+ private veil(points:Point[],alpha:number){
+  const g=this.add.graphics();g.fillStyle(0x0b0912,alpha);g.fillPoints(points,true);g.lineStyle(2,0x8d7a92,.35);g.strokePoints(points,true);
+  if(!this.bridge.reduced()){g.setAlpha(0);this.tweens.add({targets:g,alpha:1,duration:260});}
+  return g;
  }
  collapse(done:()=>void){
   if(this.folding)return;this.folding=true;this.physics.world.pause();this.body().setVelocity(0);if(this.bridge.reduced()){done();return;}
@@ -143,6 +145,8 @@ export class SideScrollScene extends Phaser.Scene {
   this.physics.world.resume();
   const left=this.keys.A.isDown||this.keys.LEFT.isDown,right=this.keys.D.isDown||this.keys.RIGHT.isDown,axis=Number(right)-Number(left);
   body.setVelocityX(axis*config.speed);if(axis)this.facing=axis;
+  // Paper stairs are a run of shallow one-way steps: walking into one climbs it, like a staircase.
+  if(body.blocked.down&&axis){const front=this.actor.x+axis*config.bodyWidth/2,step=surfaces(this.roomId,env).find(r=>body.bottom-r.y>1&&body.bottom-r.y<=STEP_UP&&front>=r.x&&front<=r.x+r.w);if(step){body.reset(this.actor.x+axis*3,step.y-config.bodyHeight/2);body.setVelocityX(axis*config.speed);}}
   if(body.blocked.down)this.lastGrounded=time;if(Phaser.Input.Keyboard.JustDown(this.keys.SPACE))this.jumpQueued=time;
   if(this.jumpQueued>0&&time-this.jumpQueued<120&&time-this.lastGrounded<100){body.setVelocityY(-config.jumpSpeed);this.jumpQueued=0;this.lastGrounded=-1000;}
   if(this.actor.y>805){this.bridge.fall();const next=this.bridge.read();this.teleport(safeSidePosition(next.dungeon.position,this.roomId,roomEnvironment(this.roomId,next.ink,next.environment,next.corridor,next.chapel)));return;}

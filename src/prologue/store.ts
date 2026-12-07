@@ -16,7 +16,7 @@ import { scenario, meta, dungeon, keywords, questions, rules, identityEvent, alt
 import { applyRule, initialEnvironment, exitAvailable } from './environment.ts';
 import type { EnvironmentState } from './environment.ts';
 import { safeSidePosition, surfaces, physics, slots, stageObject } from './sideScroll.ts';
-import { emptyInk, validInk, validStroke, projectInk, roomEnvironment, readRealm, canReachInk, migrateInk, inkUI, strikeRoom } from './strikes.ts';
+import { emptyInk, validInk, validStroke, projectInk, roomEnvironment, readRealm, canReachInk, migrateInk, migrateLegacyInk, inkUI, strikeRoom } from './strikes.ts';
 import type { InkState, InkStroke, InkRoom } from './strikes.ts';
 import { corridor, emptyCorridor, validCorridor } from './corridor.ts';
 import type { CorridorState, CorridorSlot } from './corridor.ts';
@@ -32,11 +32,15 @@ const initial=():PrologueState=>({phase:'story',nodeId:scenario.startNodeId,guar
 const unique=(v:unknown,allowed:string[]):v is string[]=>Array.isArray(v)&&new Set(v).size===v.length&&v.every(x=>typeof x==='string'&&allowed.includes(x));
 const validName=(name:unknown):name is string=>typeof name==='string'&&[...name.trim()].length>=1&&[...name.trim()].length<=20&&!/[\u0000-\u001f\u007f]/u.test(name);
 export function decodePrologue(raw:string):PrologueState {
- const e:unknown=JSON.parse(raw);if(!record(e)||e.version!==1||!['first-act-1','first-act-side-2','first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7'].includes(String(e.contentVersion))||!record(e.state))throw new Error('호환되지 않는 프롤로그 저장입니다.');
+ const e:unknown=JSON.parse(raw);if(!record(e)||e.version!==1||!['first-act-1','first-act-side-2','first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))||!record(e.state))throw new Error('호환되지 않는 프롤로그 저장입니다.');
  const s=e.state;
- const inkCurrent=e.contentVersion==='first-act-altar-7';
+ // first-act-altar-8 moved every dungeon room onto a single 1280px screen. Older positions and stroke
+ // coordinates are translated (ink) or reset to the room start (position): a known, lossless-for-progress migration.
+ const legacyGeometry=e.contentVersion!=='first-act-altar-8';
+ if(legacyGeometry&&record(s.ink)&&['first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7'].includes(String(e.contentVersion)))s.ink=migrateLegacyInk(s.ink);
+ const inkCurrent=['first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion));
  const bossCurrent=inkCurrent||e.contentVersion==='first-act-altar-6';
- if(inkCurrent&&!validAltarInk(s.altarStrokes))throw new Error('잘못된 제단 취소선 저장');
+ if(inkCurrent&&!legacyGeometry&&!validAltarInk(s.altarStrokes))throw new Error('잘못된 제단 취소선 저장');
  const current=bossCurrent||e.contentVersion==='first-act-chapel-5';
  if(bossCurrent&&(!validAltar(s.altar)||(s.altarCue!==null&&(!record(s.altarCue)||!Object.hasOwn(altarBoss.narration,String(s.altarCue.id))||!Number.isInteger(s.altarCue.index)||Number(s.altarCue.index)<0||Number(s.altarCue.index)>=altarBoss.narration[s.altarCue.id as keyof typeof altarBoss.narration].length))))throw new Error('잘못된 제단 보스 저장');
  if(!current&&record(s.environment))s.environment.chapelPath='light';
@@ -45,7 +49,7 @@ export function decodePrologue(raw:string):PrologueState {
  if(!unique(s.questions,questions.map(q=>q.id))||!unique(s.keywords,keywords.map(k=>k.id))||!unique(s.visited,['church','square','road']))throw new Error('잘못된 기억');
  if(!record(s.environment)||Object.keys(s.environment).length!==Object.keys(STATE_VALUES).length)throw new Error('잘못된 환경');
  for(const [key,values]of Object.entries(STATE_VALUES))if(!values.includes(String(s.environment[key])))throw new Error('잘못된 환경 상태');
- const d=s.dungeon;if(!record(d)||d.id!==dungeon.id||!record(d.position)||!dungeon.rooms.some(r=>r.id===d.roomId&&validPosition(d.position as unknown as Point,r))||!Number.isInteger(d.stability)||Number(d.stability)<0||Number(d.stability)>3||!Number.isFinite(d.lastHitAt))throw new Error('잘못된 던전');
+ const d=s.dungeon;if(!record(d)||d.id!==dungeon.id||!record(d.position)||!dungeon.rooms.some(r=>r.id===d.roomId&&(legacyGeometry?Number.isFinite((d.position as Point).x)&&Number.isFinite((d.position as Point).y):validPosition(d.position as unknown as Point,r)))||!Number.isInteger(d.stability)||Number(d.stability)<0||Number(d.stability)>3||!Number.isFinite(d.lastHitAt))throw new Error('잘못된 던전');
  if(d.status!=='exploring'||d.outcomeId!==null||!Array.isArray(d.fragments)||d.fragments.length||!Array.isArray(d.inspected)||d.inspected.length||!record(d.puzzles)||Object.keys(d.puzzles).length)throw new Error('잘못된 던전 체크포인트');
  const allowedEvents=['guard_max','guard_zero','transfer','seal_broken','identity_unsealed','memory_seen','identity_committed','corridor_intro','corridor_hint','corridor_door','corridor_sun','corridor_exit','chapel_intro','chapel_dark','chapel_sun','chapel_stairs','chapel_exit',...rules.flatMap(r=>r.options.map(o=>o.resultId))];
  if(!unique(s.events,allowedEvents)||typeof s.name!=='string'||(s.name!==''&&!validName(s.name))||!['vessel','inquisitor'].includes(String(s.playableId))||typeof s.completed!=='boolean'||![0,1].includes(Number(s.resistance))||typeof s.resistance!=='number'||typeof s.sealFlipped!=='boolean'||typeof s.sealAttempted!=='boolean')throw new Error('잘못된 인물 상태');
@@ -56,18 +60,18 @@ export function decodePrologue(raw:string):PrologueState {
  if(!Array.isArray(s.log)||!s.log.length||!s.log.every(l=>record(l)&&['narrator','player','inquisitor'].includes(String(l.speaker))&&typeof l.text==='string')||!Number.isSafeInteger(s.revision)||Number(s.revision)<1)throw new Error('잘못된 로그');
  if(s.editResult!==null){if(!record(s.editResult)||s.editResult.sessionId!=='first-identity'||![identityEvent.id,altarIdentityEvent.id].includes(String(s.editResult.eventId)))throw new Error('잘못된 편집');const expected=commitDraft(s.editResult.eventId===altarIdentityEvent.id?altarIdentityEvent:identityEvent,s.editResult.selections,'first-identity').result;if(JSON.stringify(expected)!==JSON.stringify(s.editResult)||expected.selections.identity!=='apostle')throw new Error('편집 불일치');}
  if((s.environment.identity==='rewritten')!==(s.editResult!==null)||(s.completed||bossCurrent&&(s.altar as AltarBossState).possessed)!==(s.playableId==='inquisitor')||(s.completed&&(!s.editResult||!validName(s.name)))||(s.phase==='core'&&!['unsealed','placed'].includes(String(s.environment.identity)))||(['dungeon','core'].includes(String(s.phase))&&s.guard!==0)||(['village','church'].includes(String(s.phase))&&!s.completed))throw new Error('인과관계 불일치');
- if(['first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7'].includes(String(e.contentVersion))&&!validInk(s.ink))throw new Error('잘못된 취소선 저장');
- if(['first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7'].includes(String(e.contentVersion))&&(!validCorridor(s.corridor)||(s.ink as InkState).betrayal!==null))throw new Error('잘못된 회랑 저장');
+ if(['first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))&&!validInk(s.ink))throw new Error('잘못된 취소선 저장');
+ if(['first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))&&(!validCorridor(s.corridor)||(s.ink as InkState).betrayal!==null))throw new Error('잘못된 회랑 저장');
  const decoded=s as unknown as PrologueState;
- if(!['first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7'].includes(String(e.contentVersion))){
+ if(!['first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))){
   decoded.ink=migrateInk(decoded.environment,decoded.dungeon.roomId);
-  decoded.environment=projectInk(decoded.ink,decoded.environment,['first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7'].includes(String(e.contentVersion))?decoded.corridor:undefined,current?decoded.chapel:undefined);decoded.doorOpensAt=null;
+  decoded.environment=projectInk(decoded.ink,decoded.environment,['first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))?decoded.corridor:undefined,current?decoded.chapel:undefined);decoded.doorOpensAt=null;
   if(e.contentVersion==='first-act-1')decoded.dungeon.position={...dungeon.rooms.find(r=>r.id===decoded.dungeon.roomId)!.start};
  }else{
-  const projected=projectInk(decoded.ink,decoded.environment,['first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7'].includes(String(e.contentVersion))?decoded.corridor:undefined,current?decoded.chapel:undefined);
+  const projected=projectInk(decoded.ink,decoded.environment,['first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))?decoded.corridor:undefined,current?decoded.chapel:undefined);
   if((current?['wall','bridge','door','punctuation','negation','chapelPath']:['wall','bridge','punctuation','negation']).some(key=>projected[key as keyof EnvironmentState]!==decoded.environment[key as keyof EnvironmentState]))throw new Error('취소선과 환경 상태 불일치');
  }
- if(['first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7'].includes(String(e.contentVersion))){
+ if(['first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))){
   if(!validCorridor(decoded.corridor))throw new Error('잘못된 회랑 저장');
  }else{
   const past=decoded.dungeon.roomId!=='betrayal'||decoded.environment.memory==='seen';
@@ -76,11 +80,12 @@ export function decodePrologue(raw:string):PrologueState {
   if(decoded.guard===0){decoded.keywords=[...new Set([...decoded.keywords,'companion','betrayal'])];decoded.events=[...new Set([...decoded.events,'corridor_intro','corridor_hint'])];}
   decoded.environment=projectInk(decoded.ink,decoded.environment,decoded.corridor);
  }
- if(!current){const past=decoded.dungeon.roomId==='altar'||decoded.completed;decoded.chapel={collected:past,inserted:past};decoded.ink.chapel=null;decoded.environment=projectInk(decoded.ink,decoded.environment,decoded.corridor,decoded.chapel);if(decoded.dungeon.roomId==='chapel')decoded.dungeon.position={x:180,y:576};if(decoded.cue?.id==='seal')decoded.cue={id:'chapel_intro',index:0};}
- if(!bossCurrent){const done=!!decoded.editResult;decoded.altar=done?{light1Off:true,light2Off:true,reason1:true,reason2:true,torn:true,inserted:true,possessed:true}:emptyAltar();decoded.altarCue=done?null:{id:'intro',index:0};if(done)decoded.playableId='inquisitor';if(!done&&decoded.dungeon.roomId==='altar'){decoded.phase='dungeon';decoded.cue=null;decoded.environment.identity='sealed';decoded.resistance=0;decoded.ink.altar=null;decoded.dungeon.position={x:180,y:576};}}
+ if(!current){const past=decoded.dungeon.roomId==='altar'||decoded.completed;decoded.chapel={collected:past,inserted:past};decoded.ink.chapel=null;decoded.environment=projectInk(decoded.ink,decoded.environment,decoded.corridor,decoded.chapel);if(decoded.dungeon.roomId==='chapel')decoded.dungeon.position={...dungeon.rooms.find(r=>r.id===decoded.dungeon.roomId)!.start};if(decoded.cue?.id==='seal')decoded.cue={id:'chapel_intro',index:0};}
+ if(!bossCurrent){const done=!!decoded.editResult;decoded.altar=done?{light1Off:true,light2Off:true,reason1:true,reason2:true,torn:true,inserted:true,possessed:true}:emptyAltar();decoded.altarCue=done?null:{id:'intro',index:0};if(done)decoded.playableId='inquisitor';if(!done&&decoded.dungeon.roomId==='altar'){decoded.phase='dungeon';decoded.cue=null;decoded.environment.identity='sealed';decoded.resistance=0;decoded.ink.altar=null;decoded.dungeon.position={...dungeon.rooms.find(r=>r.id===decoded.dungeon.roomId)!.start};}}
  if(bossCurrent&&(decoded.altar.possessed!==(decoded.editResult!==null)||decoded.environment.identity!==(decoded.altar.possessed?'rewritten':decoded.altar.inserted?'placed':decoded.altar.torn?'unsealed':'sealed')))throw new Error('제단 정체성 불일치');
- if(!inkCurrent)decoded.altarStrokes={light1:decoded.altar.light1Off?altarInkAcross('light1'):altarInkPark('light1'),light2:decoded.altar.light2Off?altarInkAcross('light2'):altarInkPark('light2')};
+ if(!inkCurrent||legacyGeometry)decoded.altarStrokes={light1:decoded.altar.light1Off?altarInkAcross('light1'):altarInkPark('light1'),light2:decoded.altar.light2Off?altarInkAcross('light2'):altarInkPark('light2')};
  if(decoded.altar.light1Off!==altarInkOff('light1',decoded.altarStrokes.light1)||decoded.altar.light2Off!==altarInkOff('light2',decoded.altarStrokes.light2))throw new Error('제단 취소선과 조명 불일치');
+ if(legacyGeometry)decoded.dungeon.position={...dungeon.rooms.find(r=>r.id===decoded.dungeon.roomId)!.start};
  decoded.dungeon.position=safeRealmPosition(decoded,decoded.dungeon.position,decoded.dungeon.roomId);
  return decoded;
 }
@@ -106,7 +111,7 @@ export function createPrologueStore(storage?:StorageLike) {
   touch:(id:string,word:string|null,remove:boolean,p:Point)=>string|null;fall:()=>void;checkpoint:(p:Point)=>void;travel:(id:string,p:Point)=>void;inspect:(id:string,p:Point)=>boolean;commitRule:(id:string,option:string)=>void;settle:()=>void;hit:(id:string,p:Point,now:number)=>void;retry:()=>void;
   beginResistance:(keyword:string)=>void;beginSeal:()=>void;flip:()=>void;help:()=>void;cueNext:()=>void;core:()=>void;confirmCore:(draft:EditDraft)=>void;cancelCore:()=>void;visit:(id:string)=>void;church:()=>void;village:()=>void;retrySave:()=>void;
  }>()((set,get)=>{
-  const persist=(p:PrologueState)=>{let error:string|null=null;try{storage?.setItem(PROLOGUE_SAVE_KEY,JSON.stringify({version:1,contentVersion:'first-act-altar-7',state:p}));}catch{error='자동 저장에 실패했습니다. 새로고침 전에 저장을 재시도하세요.';}set({progress:p,hasSave:true,error,actionError:null});};
+  const persist=(p:PrologueState)=>{let error:string|null=null;try{storage?.setItem(PROLOGUE_SAVE_KEY,JSON.stringify({version:1,contentVersion:'first-act-altar-8',state:p}));}catch{error='자동 저장에 실패했습니다. 새로고침 전에 저장을 재시도하세요.';}set({progress:p,hasSave:true,error,actionError:null});};
   const change=(p:PrologueState)=>persist({...p,revision:get().progress.revision+1});
   const move=(p:PrologueState,id:string)=>{
    const m=meta[id],n=getDialogue(scenario,id),next={...p,phase:'story' as PrologueState['phase'],nodeId:id,cue:null,log:[...p.log,{speaker:n.speaker,text:n.text}]};
@@ -153,7 +158,7 @@ export function createPrologueStore(storage?:StorageLike) {
    altarHit:(position,elapsed,now)=>{const p=get().progress;if(p.phase!=='dungeon'||p.dungeon.roomId!=='altar'||p.cue||p.altarCue||p.dungeon.stability===0||!Number.isFinite(now)||!Number.isFinite(elapsed)||elapsed<0||now-p.dungeon.lastHitAt<1000||!altarDamage(p.altar,position,elapsed))return;change({...p,dungeon:{...p.dungeon,stability:Math.max(0,p.dungeon.stability-1),lastHitAt:now}});},
    editCorridor:(slot,word,position)=>{
     const p=get().progress,id=slot==='bridge'?'trust_bridge':'betrayal_door';
-    const reachBack=word===null&&slot==='bridge'&&p.phase==='dungeon'&&!p.cue&&p.dungeon.stability>0&&validPosition(position,dungeon.rooms[0])&&position.x>=880&&position.x<=1270&&Math.abs(position.y-576)<150;
+    const reachBack=word===null&&slot==='bridge'&&(!!near('betrayal_memory',position)||!!near('betrayal_door',position));
     if(!['bridge','door'].includes(slot)||p.dungeon.roomId!=='betrayal'||!near(id,position)&&!reachBack)return corridor.ui.near;
     if(word!==null&&!p.keywords.includes(word))return corridor.ui.missing;
     const key=slot==='bridge'?'bridgeWord':'doorWord',expected=slot==='bridge'?'companion':'betrayal';
@@ -263,12 +268,12 @@ export function createPrologueStore(storage?:StorageLike) {
     if(c.id.startsWith('chapel_')){
      const next:PrologueState={...p,cue:null,events:event(p.events,c.id)};
      if(c.id==='chapel_sun'){next.ink={...p.ink,chapel:structuredClone(strikeRoom('chapel').park)};next.environment=projectInk(next.ink,p.environment,p.corridor,p.chapel);next.dungeon={...p.dungeon,position:safeRealmPosition(next,p.dungeon.position,'chapel')};}
-     if(c.id==='chapel_exit'){next.environment={...p.environment,seal:'broken'};next.dungeon={...p.dungeon,roomId:'altar',position:{x:180,y:576}};}
+     if(c.id==='chapel_exit'){next.environment={...p.environment,seal:'broken'};next.dungeon={...p.dungeon,roomId:'altar',position:{...dungeon.rooms.find(r=>r.id==='altar')!.start}};}
      change(next);return;
     }
     if(c.id.startsWith('corridor_')){
      const next:PrologueState={...p,cue:null,events:event(p.events,c.id)};
-     if(c.id==='corridor_exit'){next.dungeon={...p.dungeon,roomId:'chapel',position:{x:180,y:576}};next.environment={...p.environment,memory:'seen'};if(!p.events.includes('chapel_intro'))next.cue={id:'chapel_intro',index:0};}
+     if(c.id==='corridor_exit'){next.dungeon={...p.dungeon,roomId:'chapel',position:{...dungeon.rooms.find(r=>r.id==='chapel')!.start}};next.environment={...p.environment,memory:'seen'};if(!p.events.includes('chapel_intro'))next.cue={id:'chapel_intro',index:0};}
      change(next);return;
     }
     if(c.id==='memory')change({...p,cue:null,environment:{...p.environment,memory:'seen'},events:event(p.events,'memory_seen')});

@@ -37,10 +37,10 @@ test('regression evidence: cancelling before the Phaser listener suppresses jump
 });
 test('corridor entrance is flat; unfolded bridge supports the physics feet and artwork baseline at the same height',()=>{
  const room=sideRoom('betrayal'),e={...initialEnvironment(),bridge:'open'};
- assert.ok(room.platforms.every(p=>p.y===physics.groundY),'no mandatory jump before first word puzzle');
+ assert.ok(room.platforms.every(p=>p.y===room.groundY),'no mandatory jump before first word puzzle');
  const bridge=room.bridge!;
  for(const x of [bridge.x+physics.bodyWidth,bridge.x+bridge.w/2,bridge.x+bridge.w-physics.bodyWidth]){
-  const p=safeSidePosition({x,y:570},room.id,e);const feet=p.y+physics.bodyHeight/2;
+  const p=safeSidePosition({x,y:room.groundY-physics.bodyHeight/2},room.id,e);const feet=p.y+physics.bodyHeight/2;
   assert.equal(feet,bridge.y);assert.equal(p.x,x);
   const origin=puppetArt.footY/puppetArt.sourceHeight;
   const imageTop=feet-puppetArt.height*origin;

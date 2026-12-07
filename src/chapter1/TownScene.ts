@@ -1,16 +1,19 @@
 import Phaser from 'phaser';
-import type { LocationDef, NpcDef, Placement } from './content';
+import type { LocationDef, NpcDef, ObjectDef, Placement } from './content';
 
 export const EXIT_ID = '__exit';
 export interface TownBridge {
   location: LocationDef; occupants: Placement[];
   npc: (id: string) => NpcDef | undefined;
+  object: (id: string) => ObjectDef | undefined;
   /** Display name: real name once met, otherwise the role or object name. */
   label: (id: string) => string;
   paused: () => boolean; reduced: () => boolean;
   near: (id: string | null) => void; interact: (id: string) => void; exit: () => void; ready: () => void;
 }
 const GROUND = 600, SPEED = 200, REACH = 120, EXIT_X = 110;
+/** Town figures are converted at one shared scale, so one display scale keeps their heights true to each other. */
+const FIGURE_SCALE = .6, PLAYER_HEIGHT = 285;
 /** Deterministic pseudo-random so the paper set looks the same on every visit. */
 const rand = (seed: number) => { const x = Math.sin(seed * 9301 + 49297) * 233280; return x - Math.floor(x); };
 const hex = (c: string) => Number.parseInt(c.slice(1), 16);
@@ -24,7 +27,13 @@ export class TownScene extends Phaser.Scene {
   private prompt!: Phaser.GameObjects.Text;
   private nearId = ''; private facing = 1; private wasPaused = false;
   constructor(bridge: TownBridge) { super('ChapterTown'); this.bridge = bridge; }
-  preload() { this.load.image('town-player', '/assets/prologue/priest.svg'); }
+  preload() {
+    this.load.image('town-player', '/assets/prologue/dungeon-v2/blond-side.webp');
+    for (const o of this.bridge.occupants) {
+      const sprite = this.bridge.npc(o.id)?.sprite ?? this.bridge.object(o.id)?.sprite;
+      if (sprite) this.load.image(`town-${o.id}`, sprite);
+    }
+  }
   create() {
     const { location } = this.bridge, width = location.width;
     this.cameras.main.setBounds(0, 0, width, 720);
@@ -37,7 +46,8 @@ export class TownScene extends Phaser.Scene {
     floor.lineStyle(2, 0x6b5440, .5); floor.lineBetween(0, GROUND + 2, width, GROUND + 2);
     this.drawExit();
     for (const o of this.bridge.occupants) this.drawOccupant(o);
-    this.player = this.add.image(260, GROUND + 8, 'town-player').setOrigin(.5, 1).setDisplaySize(118, 200).setDepth(8);
+    const player = this.add.image(260, GROUND + 6, 'town-player').setOrigin(.5, 1).setDepth(8);
+    this.player = player.setScale(PLAYER_HEIGHT / player.height);
     this.prompt = this.add.text(0, 0, 'E', { fontFamily: 'Memory Serif, serif', fontSize: '22px', color: '#2c2028', backgroundColor: '#efe1c3', padding: { x: 10, y: 4 } })
       .setOrigin(.5).setDepth(20).setVisible(false);
     this.keys = this.input.keyboard!.addKeys('A,D,LEFT,RIGHT,E') as Record<string, Phaser.Input.Keyboard.Key>;
@@ -52,7 +62,18 @@ export class TownScene extends Phaser.Scene {
   }
   /** Paper-cut silhouettes: robe, head, offset shadow. Placeholder until real character art. */
   private drawOccupant(o: Placement) {
-    const npc = this.bridge.npc(o.id), c = this.add.container(o.x, GROUND).setDepth(6);
+    const npc = this.bridge.npc(o.id), object = this.bridge.object(o.id), c = this.add.container(o.x, GROUND).setDepth(6);
+    if (npc?.sprite || object?.sprite) {
+      const shadow = this.add.ellipse(0, 2, 120, 18, 0x120c14, .35);
+      const image = this.add.image(0, -(object?.lift ?? 0), `town-${o.id}`).setOrigin(.5, 1);
+      image.setScale(npc ? FIGURE_SCALE : object!.height! / image.height);
+      c.add(object?.lift ? [image] : [shadow, image]);
+      if (npc && !this.bridge.reduced()) this.tweens.add({ targets: image, scaleY: image.scaleY * 1.012, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const top = GROUND - (object?.lift ?? 0) - image.displayHeight;
+      this.labels.set(o.id, this.add.text(o.x, top - 24, this.bridge.label(o.id),
+        { fontFamily: 'Memory Serif, serif', fontSize: '18px', color: '#2c2028', backgroundColor: '#efe1c3', padding: { x: 9, y: 4 } }).setOrigin(.5).setDepth(7));
+      return;
+    }
     if (npc) {
       const figures = npc.small ? [{ dx: -34, s: .62 }, { dx: 34, s: .58 }] : [{ dx: 0, s: 1 }];
       for (const [i, f] of figures.entries()) {
