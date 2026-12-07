@@ -1,0 +1,64 @@
+/* Chapter 1 · Seruth. Temporary paper-collage look until final art arrives. */
+.c1-app{position:relative;min-height:calc(100svh - 64px);color:#ebdfc4}
+.c1-backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.c1-eyebrow{font-size:12px;letter-spacing:.32em;color:#c9b07c}
+.c1-alert{margin:14px 0;padding:10px 14px;background:#3b1f2be6;border:1px solid #b5626a;color:#f4d2c4;font-size:14px}
+
+/* Day: one paper sheet pinned over the village. */
+.c1-day{position:relative;min-height:calc(100svh - 64px);padding:6vh 6%;display:flex;justify-content:flex-end;overflow:hidden}
+.c1-day>.c1-backdrop{filter:brightness(.7) saturate(1.1)}
+.c1-day-panel{position:relative;width:min(720px,100%);align-self:flex-start;padding:34px 38px 30px;background:linear-gradient(#efe1c3f2,#e6d3aff0);color:#3a2e27;border:1px solid #b79b6c;box-shadow:10px 12px #0b071866;clip-path:polygon(0 1%,98% 0,100% 4%,99% 99%,70% 100%,1% 98%)}
+.c1-day-panel .c1-eyebrow{color:#7d5b34}
+.c1-day-panel h1{font-size:30px;margin:12px 0 18px;color:#3b2621}
+.c1-intro p{line-height:1.9;margin:16px 0 26px}
+.c1-actions{display:flex;align-items:center;gap:8px;font-size:13px;color:#6d5640}
+.c1-actions i{width:14px;height:14px;transform:rotate(45deg);border:1px solid #8a6a45;background:transparent}
+.c1-actions i.left{background:#7a3043}
+.c1-actions span{margin-left:8px}
+.c1-locations{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:22px 0}
+.c1-locations button{padding:16px 12px;text-align:left;border:1px solid #8c7055;background:#f3e8cf;color:#3e2f27;font-size:16px}
+.c1-locations button:hover:not(:disabled){background:#783e43;color:#f3e3c2}
+.c1-locations small{display:block;margin-top:8px;font-size:12px;opacity:.75}
+.c1-finding{border-top:1px dashed #9d815b;padding-top:16px;margin-top:6px;animation:c1-paper-in .35s ease-out}
+.c1-finding h2{font-size:18px;margin:0 0 8px;color:#5b2f34}
+.c1-finding p{line-height:1.85;font-size:15px;margin:8px 0}
+.c1-clue-gain{padding:12px 14px;background:#d9c7a1;border-left:4px solid #7a3043}
+.c1-day-foot{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:22px;flex-wrap:wrap}
+.c1-day-foot>button:first-child{border-bottom:1px solid #8c7055;padding:8px 0;color:#4a362c}
+.c1-note{display:block;margin-top:10px;font-size:12px;color:#7c6852}
+.c1-restart{position:fixed;left:20px;bottom:42px;z-index:40;display:flex;gap:12px;align-items:center;font-size:12px;color:#d6c4a0;background:#19141dcc;padding:6px 10px}
+.c1-restart button{text-decoration:underline;color:#e3c99b}
+.c1-save{bottom:8px}
+
+/* Night: a lattice window with a kneeling silhouette, dialogue below. */
+.c1-night{position:relative;height:calc(100svh - 64px);min-height:640px;overflow:hidden}
+.c1-night>.c1-backdrop{filter:brightness(.45) sepia(.25)}
+.c1-lattice{position:absolute;left:50%;top:14%;width:min(420px,34vw);aspect-ratio:3/4;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 70%,#e8b86b33,transparent 70%),#120e16e6;border:10px solid #3a2a22;box-shadow:0 0 60px #e6b05b22,inset 0 0 40px #000}
+.c1-lattice:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent 0 26px,#3a2a22 26px 31px),repeating-linear-gradient(-45deg,transparent 0 26px,#3a2a22 26px 31px);z-index:2}
+.c1-silhouette{position:absolute;left:24%;right:24%;bottom:0;height:72%;background:#050408;border-radius:46% 46% 12% 12%/38% 38% 8% 8%;filter:blur(2px)}
+
+.c1-dialogue{position:absolute;left:5%;right:5%;bottom:12px;width:auto;max-width:none;padding:0}
+.c1-reply{margin:0 auto 12px;max-width:900px;padding:14px 20px;background:#1d1824f0;border:1px dashed #b49060;line-height:1.8;font-size:16px;animation:c1-paper-in .35s ease-out}
+.c1-reply b{display:block;font-size:12px;letter-spacing:.2em;color:#d8b779;margin-bottom:4px}
+.c1-present{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 auto 12px;max-width:900px}
+.c1-present>span{font-size:12px;letter-spacing:.2em;color:#cdb282}
+.c1-present button{padding:10px 16px;background:#efe1c3;color:#3b2621;border:1px solid #8c7055;clip-path:polygon(0 4%,97% 0,100% 92%,3% 100%)}
+.c1-present button:hover{background:#783e43;color:#f3e3c2}
+.c1-present em{font-style:normal;font-size:14px;color:#b9a888}
+.c1-end-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:0 auto 12px;max-width:900px}
+.c1-infiltrate{padding:14px 22px;border:1px solid #c8a468;background:#1b1528;color:#e9d2a0}
+.c1-infiltrate:not(:disabled):hover{background:#3d2050;box-shadow:0 0 30px #b78ae055}
+.c1-end-actions small{flex-basis:100%;font-size:13px;color:#cbb994}
+
+.c1-dungeon-stub{min-height:calc(100svh - 64px);display:grid;place-items:center;background:radial-gradient(#2a2138,#0c0a12)}
+
+@keyframes c1-paper-in{from{opacity:0;transform:translateY(8px) rotate(-.6deg)}to{opacity:1;transform:none}}
+@media(max-width:850px){
+ .c1-day{padding:20px 4%}.c1-day-panel{padding:22px 20px}.c1-day-panel h1{font-size:24px}
+ .c1-lattice{width:56vw;top:12%}.c1-night .pro-guard{width:260px}
+ .c1-restart{bottom:60px}
+}
+.c1-night .pro-guard{display:block;top:3%;left:50%;right:auto;width:min(420px,32vw);transform:translateX(-50%);padding:0;background:none;border:0;filter:drop-shadow(0 4px 6px #000c);z-index:6}
+/* The prologue's own save note is redundant once chapter 1 keeps its own. */
+.phase-village>.pro-save:not(.c1-save){display:none}
+@media(max-width:850px){.c1-night .pro-guard{width:260px}}
