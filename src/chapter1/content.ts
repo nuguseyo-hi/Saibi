@@ -3,55 +3,122 @@ import { parseScenario, getNode } from '../domain/scenario.ts';
 import type { Scenario } from '../domain/scenario.ts';
 import { nonempty, record, safeId } from '../domain/validation.ts';
 
-export interface ClueDef { id: string; name: string; text: string; present: { reply: string; guardDelta: number } }
-export interface FindingDef { id: string; fromDay: number; clueId: string | null; text: string }
-export interface LocationDef { id: string; name: string; findings: FindingDef[] }
-export interface Chapter1Rules { actionsPerDay: number; guardStart: number; infiltrateAt: number; failGuard: number; attemptsPerNight: number }
+export interface NpcDef { id: string; name: string; role: string; color: string; accent: string; accusable: boolean; small?: boolean }
+export interface ObjectDef { id: string; name: string }
+export interface Placement { id: string; x: number }
+export interface LocationDef { id: string; name: string; style: string; width: number; blurb: string; hiddenUntilFlag?: string; map: { x: number; y: number }; slots: (Placement[] | null)[] }
+export interface TalkLine { speaker: string; text: string }
+export interface TalkChoice { id: string; text: string; affinity: number; reply: string }
+export interface TalkDef {
+  id: string; who: string; minAffinity: number; affinity: number; lines: TalkLine[];
+  clue?: string; flag?: string; requiresClue?: string; requiresFlag?: string; fromDay?: number; untilDay?: number; choices?: TalkChoice[];
+}
+export interface ClueDef { id: string; name: string; text: string; present?: { reply: string; guardDelta: number } }
+export interface Chapter1Rules {
+  slots: string[]; guardStart: number; infiltrateAt: number; failGuard: number; attemptsPerNight: number; dailyChatAffinity: number; affinityMax: number;
+}
+export interface AccuseDef { confessor: string; requiresAll: string[]; requiresAny: string[]; correctGuard: number; wrongGuard: number; correct: string[]; wrong: string }
 export type NodeMode = 'dialogue' | 'present' | 'end';
 export interface Chapter1Content {
-  contentVersion: string; title: string; characterId: string; rules: Chapter1Rules;
-  clues: ClueDef[]; locations: LocationDef[]; nights: { day: number; startNodeId: string }[]; repeatNightStartNodeId: string;
-  nodeModes: Record<string, NodeMode>; choiceGuard: Record<string, number>; scenario: Scenario;
+  contentVersion: string; title: string; characterId: string; confessorName: string; rules: Chapter1Rules;
+  npcs: NpcDef[]; objects: ObjectDef[]; locations: LocationDef[]; talks: TalkDef[]; idle: Record<string, string>;
+  clues: ClueDef[]; accuse: AccuseDef; nights: { day: number; startNodeId: string }[]; repeatNightStartNodeId: string;
+  nodeModes: Record<string, NodeMode>; nodeClues: Record<string, string>; choiceGuard: Record<string, number>; scenario: Scenario;
 }
 
 function check(condition: unknown, where: string): asserts condition {
   if (!condition) throw new Error(`제1장 데이터 오류: ${where}`);
 }
 const int = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+const color = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+const uniqueIds = (items: unknown[], where: string, seen = new Set<string>()) => {
+  for (const item of items) { check(record(item) && safeId(item.id) && !seen.has(item.id), `${where} id`); seen.add(item.id as string); }
+  return seen;
+};
 
 /** Validates the chapter 1 JSON at runtime; type assertions alone are never trusted. */
 export function parseChapter1(input: unknown): Chapter1Content {
   check(record(input), 'root');
-  check(nonempty(input.contentVersion) && nonempty(input.title) && safeId(input.characterId), 'meta');
+  check(nonempty(input.contentVersion) && nonempty(input.title) && safeId(input.characterId) && nonempty(input.confessorName), 'meta');
   const scenario = parseScenario(input.scenario);
   check(scenario.characters.some(c => c.id === input.characterId), 'characterId');
+  check(record(input.scenario) && input.scenario.contentVersion === input.contentVersion, 'scenario.contentVersion');
   const r = input.rules;
-  check(record(r) && int(r.actionsPerDay, 1, 10) && int(r.guardStart, 0, 100) && int(r.infiltrateAt, 0, 100)
-    && int(r.failGuard, 0, 100) && int(r.attemptsPerNight, 1, 10) && r.guardStart > r.infiltrateAt, 'rules');
+  check(record(r) && Array.isArray(r.slots) && r.slots.length >= 1 && r.slots.every(nonempty) && int(r.guardStart, 0, 100) && int(r.infiltrateAt, 0, 100)
+    && int(r.failGuard, 0, 100) && int(r.attemptsPerNight, 1, 10) && int(r.dailyChatAffinity, 0, 100) && int(r.affinityMax, 1, 1000) && r.guardStart > r.infiltrateAt, 'rules');
+  const slotCount = r.slots.length;
+
+  check(Array.isArray(input.npcs) && input.npcs.length > 0 && Array.isArray(input.objects), 'npcs/objects');
+  const npcIds = uniqueIds(input.npcs, 'npc');
+  for (const n of input.npcs) check(record(n) && nonempty(n.name) && nonempty(n.role) && color(n.color) && color(n.accent) && typeof n.accusable === 'boolean', `npc ${String((n as Record<string, unknown>).id)}`);
+  const entityIds = uniqueIds(input.objects, 'object', new Set(npcIds));
+  for (const o of input.objects) check(record(o) && nonempty(o.name), 'object name');
+  for (const reserved of ['narrator', 'player', String(input.characterId)]) check(!entityIds.has(reserved), `예약된 ID: ${reserved}`);
 
   check(Array.isArray(input.clues) && input.clues.length > 0, 'clues');
-  const clueIds = new Set<string>();
+  const clueIds = uniqueIds(input.clues, 'clue');
   for (const c of input.clues) {
-    check(record(c) && safeId(c.id) && !clueIds.has(c.id) && nonempty(c.name) && nonempty(c.text), 'clue');
-    check(record(c.present) && nonempty(c.present.reply) && int(c.present.guardDelta, -100, 100), `clue ${c.id}.present`);
-    clueIds.add(c.id);
+    check(record(c) && nonempty(c.name) && nonempty(c.text), `clue ${String((c as Record<string, unknown>).id)}`);
+    if (c.present !== undefined) check(record(c.present) && nonempty(c.present.reply) && int(c.present.guardDelta, -100, 100), `clue ${c.id}.present`);
   }
 
   check(Array.isArray(input.locations) && input.locations.length > 0, 'locations');
-  const locationIds = new Set<string>(), findingIds = new Set<string>(), awarded = new Set<string>();
+  const flags = new Set<string>();
+  uniqueIds(input.locations, 'location');
+  const placed = new Set<string>();
   for (const l of input.locations) {
-    check(record(l) && safeId(l.id) && !locationIds.has(l.id) && nonempty(l.name) && Array.isArray(l.findings) && l.findings.length > 0, 'location');
-    locationIds.add(l.id);
-    for (const f of l.findings) {
-      check(record(f) && safeId(f.id) && !findingIds.has(f.id) && int(f.fromDay, 1, 999) && nonempty(f.text), `finding in ${l.id}`);
-      check(f.clueId === null || (typeof f.clueId === 'string' && clueIds.has(f.clueId) && !awarded.has(f.clueId)), `finding ${f.id}.clueId`);
-      if (typeof f.clueId === 'string') awarded.add(f.clueId);
-      findingIds.add(f.id);
+    check(record(l) && nonempty(l.name) && nonempty(l.style) && nonempty(l.blurb) && int(l.width, 600, 6000), `location ${String((l as Record<string, unknown>).id)}`);
+    check(l.hiddenUntilFlag === undefined || safeId(l.hiddenUntilFlag), `location ${l.id}.hiddenUntilFlag`);
+    check(record(l.map) && int(l.map.x, 5, 95) && int(l.map.y, 5, 95), `location ${l.id}.map`);
+    check(Array.isArray(l.slots) && l.slots.length === slotCount && l.slots.some(s => s !== null), `location ${l.id}.slots`);
+    for (const slot of l.slots) {
+      if (slot === null) continue;
+      check(Array.isArray(slot), `location ${l.id} slot`);
+      const here = new Set<string>();
+      for (const p of slot) {
+        check(record(p) && entityIds.has(String(p.id)) && !here.has(String(p.id)) && int(p.x, 200, (l.width as number) - 100), `location ${l.id} placement`);
+        here.add(String(p.id)); placed.add(String(p.id));
+      }
     }
+  }
+
+  check(Array.isArray(input.talks), 'talks');
+  uniqueIds(input.talks, 'talk');
+  const awarded = new Set<string>();
+  for (const t of input.talks) {
+    check(record(t) && entityIds.has(String(t.who)) && int(t.minAffinity, 0, r.affinityMax as number) && int(t.affinity, 0, 100), `talk ${String((t as Record<string, unknown>).id)}`);
+    check(Array.isArray(t.lines) && t.lines.length > 0 && t.lines.every(x => record(x) && nonempty(x.text) && (['narrator', 'player'].includes(String(x.speaker)) || npcIds.has(String(x.speaker)))), `talk ${t.id}.lines`);
+    for (const key of ['clue', 'requiresClue'] as const) if (t[key] !== undefined) check(clueIds.has(String(t[key])), `talk ${t.id}.${key}`);
+    if (t.flag !== undefined) { check(safeId(t.flag), `talk ${t.id}.flag`); flags.add(t.flag); }
+    if (t.requiresFlag !== undefined) check(safeId(t.requiresFlag), `talk ${t.id}.requiresFlag`);
+    if (t.fromDay !== undefined) check(int(t.fromDay, 1, 999), `talk ${t.id}.fromDay`);
+    if (t.untilDay !== undefined) check(int(t.untilDay, 1, 999) && (t.fromDay === undefined || (t.fromDay as number) <= t.untilDay), `talk ${t.id}.untilDay`);
+    if (t.choices !== undefined) {
+      check(Array.isArray(t.choices) && t.choices.length >= 2, `talk ${t.id}.choices`);
+      uniqueIds(t.choices, `talk ${t.id} choice`);
+      for (const c of t.choices) check(record(c) && nonempty(c.text) && nonempty(c.reply) && int(c.affinity, -100, 100), `talk ${t.id} choice`);
+    }
+    if (typeof t.clue === 'string') { check(!awarded.has(t.clue), `clue ${t.clue} 중복 획득`); awarded.add(t.clue); }
+    check(placed.has(String(t.who)), `talk ${t.id}: 어디에도 등장하지 않는 대상`);
+  }
+  check(record(input.idle), 'idle');
+  for (const id of entityIds) check(nonempty(input.idle[id]), `idle.${id}`);
+  for (const l of input.locations as LocationDef[]) if (l.hiddenUntilFlag) check(flags.has(l.hiddenUntilFlag), `location ${l.id}: 열리는 경로 없음`);
+
+  const nodeIds = new Set(scenario.nodes.map(n => n.id));
+  check(record(input.nodeClues), 'nodeClues');
+  for (const [id, clue] of Object.entries(input.nodeClues)) {
+    check(nodeIds.has(id) && clueIds.has(String(clue)) && !awarded.has(String(clue)), `nodeClues.${id}`);
+    awarded.add(String(clue));
   }
   for (const id of clueIds) check(awarded.has(id), `clue ${id} 획득 경로 없음`);
 
-  const nodeIds = new Set(scenario.nodes.map(n => n.id));
+  const a = input.accuse;
+  check(record(a) && npcIds.has(String(a.confessor)) && Array.isArray(a.requiresAll) && Array.isArray(a.requiresAny)
+    && [...a.requiresAll, ...a.requiresAny].every(x => clueIds.has(String(x))) && int(a.correctGuard, -100, 100) && int(a.wrongGuard, 0, 100)
+    && Array.isArray(a.correct) && a.correct.length > 0 && a.correct.every(nonempty) && nonempty(a.wrong), 'accuse');
+  check((input.npcs as NpcDef[]).find(n => n.id === a.confessor)!.accusable && (input.npcs as NpcDef[]).filter(n => n.accusable).length >= 2, 'accuse candidates');
+
   check(record(input.nodeModes), 'nodeModes');
   for (const [id, mode] of Object.entries(input.nodeModes)) {
     check(nodeIds.has(id) && ['dialogue', 'present', 'end'].includes(String(mode)), `nodeModes.${id}`);
@@ -71,11 +138,7 @@ export function parseChapter1(input: unknown): Chapter1Content {
   }
 
   check(Array.isArray(input.nights) && input.nights.length > 0, 'nights');
-  const days = new Set<number>();
-  for (const [i, night] of input.nights.entries()) {
-    check(record(night) && night.day === i + 1 && !days.has(night.day) && nodeIds.has(String(night.startNodeId)), `nights[${i}]`);
-    days.add(night.day);
-  }
+  for (const [i, night] of input.nights.entries()) check(record(night) && night.day === i + 1 && nodeIds.has(String(night.startNodeId)), `nights[${i}]`);
   check(nodeIds.has(String(input.repeatNightStartNodeId)), 'repeatNightStartNodeId');
   // Each night must always finish at an end node: no dialogue loops, no branch nodes.
   const walk = (id: string, path: Set<string>): void => {
@@ -86,7 +149,6 @@ export function parseChapter1(input: unknown): Chapter1Content {
     for (const to of [n.next, ...(n.choices ?? []).map(x => x.next)]) if (to) walk(to, next);
   };
   for (const start of [...input.nights.map(n => String(n.startNodeId)), String(input.repeatNightStartNodeId)]) walk(start, new Set());
-  check(input.scenario && record(input.scenario) && input.scenario.contentVersion === input.contentVersion, 'scenario.contentVersion');
   return { ...(input as unknown as Chapter1Content), scenario };
 }
 

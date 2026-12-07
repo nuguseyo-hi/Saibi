@@ -1,92 +1,629 @@
 {
-  "contentVersion": "chapter1-skeleton-1",
+  "contentVersion": "chapter1-town-2",
   "title": "제1장 · 세루스",
   "characterId": "theodor",
+  "confessorName": "익명의 고해자",
   "rules": {
-    "actionsPerDay": 3,
+    "slots": [
+      "아침",
+      "점심",
+      "저녁"
+    ],
     "guardStart": 80,
     "infiltrateAt": 20,
     "failGuard": 10,
-    "attemptsPerNight": 2
+    "attemptsPerNight": 2,
+    "dailyChatAffinity": 5,
+    "affinityMax": 100
+  },
+  "npcs": [
+    {
+      "id": "librarian",
+      "name": "노엘",
+      "role": "도서관 사서",
+      "color": "#5b6f8f",
+      "accent": "#d9c59a",
+      "accusable": true
+    },
+    {
+      "id": "evan",
+      "name": "에반",
+      "role": "은퇴한 서기",
+      "color": "#6d5a48",
+      "accent": "#c9c1b0",
+      "accusable": true
+    },
+    {
+      "id": "martha",
+      "name": "마르타",
+      "role": "빵집 주인",
+      "color": "#9a5b4c",
+      "accent": "#f0d9b5",
+      "accusable": false
+    },
+    {
+      "id": "children",
+      "name": "밀로와 리나",
+      "role": "마을 아이들",
+      "color": "#7f8f4f",
+      "accent": "#f2e3b0",
+      "accusable": false,
+      "small": true
+    },
+    {
+      "id": "bram",
+      "name": "브람",
+      "role": "잡화점 주인",
+      "color": "#4f5d4a",
+      "accent": "#d2b67f",
+      "accusable": true
+    },
+    {
+      "id": "hos",
+      "name": "호스",
+      "role": "우편 마부",
+      "color": "#7a4a5e",
+      "accent": "#e0c08a",
+      "accusable": true
+    }
+  ],
+  "objects": [
+    {
+      "id": "board",
+      "name": "광장 게시판"
+    },
+    {
+      "id": "window",
+      "name": "오두막 창문"
+    }
+  ],
+  "locations": [
+    {
+      "id": "library",
+      "name": "마을 도서관",
+      "style": "library",
+      "width": 1800,
+      "blurb": "먼지와 종이 냄새. 마을에 하나뿐인 작은 서고.",
+      "slots": [
+        [
+          {
+            "id": "librarian",
+            "x": 980
+          }
+        ],
+        [
+          {
+            "id": "librarian",
+            "x": 980
+          },
+          {
+            "id": "evan",
+            "x": 1460
+          }
+        ],
+        null
+      ],
+      "map": {
+        "x": 30,
+        "y": 30
+      }
+    },
+    {
+      "id": "square",
+      "name": "마을 광장",
+      "style": "square",
+      "width": 1800,
+      "blurb": "빵 냄새와 소문이 모이는 곳.",
+      "slots": [
+        [
+          {
+            "id": "martha",
+            "x": 760
+          },
+          {
+            "id": "board",
+            "x": 1320
+          }
+        ],
+        [
+          {
+            "id": "children",
+            "x": 640
+          },
+          {
+            "id": "board",
+            "x": 1320
+          }
+        ],
+        [
+          {
+            "id": "board",
+            "x": 1320
+          }
+        ]
+      ],
+      "map": {
+        "x": 52,
+        "y": 52
+      }
+    },
+    {
+      "id": "shop",
+      "name": "잡화점",
+      "style": "shop",
+      "width": 1500,
+      "blurb": "없는 게 없다고 주인은 우긴다.",
+      "slots": [
+        [
+          {
+            "id": "bram",
+            "x": 1020
+          }
+        ],
+        [
+          {
+            "id": "bram",
+            "x": 1020
+          }
+        ],
+        null
+      ],
+      "map": {
+        "x": 74,
+        "y": 36
+      }
+    },
+    {
+      "id": "tavern",
+      "name": "선술집 ‘기운 등불’",
+      "style": "tavern",
+      "width": 1700,
+      "blurb": "저녁에만 문을 연다. 길손들이 머문다.",
+      "slots": [
+        null,
+        null,
+        [
+          {
+            "id": "hos",
+            "x": 880
+          },
+          {
+            "id": "martha",
+            "x": 1400
+          }
+        ]
+      ],
+      "map": {
+        "x": 70,
+        "y": 72
+      }
+    },
+    {
+      "id": "cottage",
+      "name": "외곽의 오두막",
+      "style": "cottage",
+      "width": 1400,
+      "blurb": "숲 가장자리의 작은 집. 사서가 산다고 한다.",
+      "hiddenUntilFlag": "knows_cottage",
+      "slots": [
+        [
+          {
+            "id": "window",
+            "x": 880
+          }
+        ],
+        [
+          {
+            "id": "window",
+            "x": 880
+          }
+        ],
+        [
+          {
+            "id": "window",
+            "x": 880
+          }
+        ]
+      ],
+      "map": {
+        "x": 18,
+        "y": 74
+      }
+    }
+  ],
+  "talks": [
+    {
+      "id": "lib_meet",
+      "who": "librarian",
+      "minAffinity": 0,
+      "affinity": 10,
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "높은 서가 사이, 마른 남자가 책 등을 손끝으로 고르고 있다."
+        },
+        {
+          "speaker": "librarian",
+          "text": "어서 오세요. 이 마을에 책을 빌리러 오는 분은 드문데…… 아, 새로 오신 신부님이시군요."
+        },
+        {
+          "speaker": "librarian",
+          "text": "노엘입니다. 여기 사서예요. 찾으시는 책이 있으면 말씀하세요."
+        }
+      ],
+      "choices": [
+        {
+          "id": "recommend",
+          "text": "추천해 줄 책이 있나요?",
+          "affinity": 5,
+          "reply": "답이 적힌 책보다는…… 질문이 많은 책을 권하고 싶네요. 요즘은요."
+        },
+        {
+          "id": "past",
+          "text": "사서 일은 오래 하셨나요?",
+          "affinity": 0,
+          "reply": "얼마 안 됐습니다. 그 전에는, 그냥…… 떠돌았죠."
+        }
+      ]
+    },
+    {
+      "id": "lib_ink",
+      "who": "librarian",
+      "minAffinity": 15,
+      "affinity": 10,
+      "clue": "librarian_ink",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "그는 장부에 대출 기록을 옮겨 적고 있다. 손가락 마디마다 검은 잉크가 배어 있다."
+        },
+        {
+          "speaker": "librarian",
+          "text": "아, 이거요? 잉크는 아무리 씻어도 안 지워지더군요. 소맷자락까지 다 배어 버렸어요."
+        }
+      ]
+    },
+    {
+      "id": "lib_tower",
+      "who": "librarian",
+      "minAffinity": 30,
+      "affinity": 5,
+      "requiresClue": "notice",
+      "lines": [
+        {
+          "speaker": "player",
+          "text": "광장에 백색 마탑 소식지가 붙어 있더군요. 실종된 수석이라던가."
+        },
+        {
+          "speaker": "narrator",
+          "text": "책을 꽂던 손이 멈춘다. 아주 잠깐."
+        },
+        {
+          "speaker": "librarian",
+          "text": "……마탑 일은 잘 모릅니다. 저 같은 사람하고는 상관없는 곳이니까요."
+        }
+      ]
+    },
+    {
+      "id": "lib_answer",
+      "who": "librarian",
+      "minAffinity": 45,
+      "affinity": 10,
+      "clue": "no_answer",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "문 닫을 시간. 그는 빈 서가 앞에 오래 서 있다."
+        },
+        {
+          "speaker": "librarian",
+          "text": "신부님. 가끔 그런 생각을 해요. 정답이 없는 하루는, 대체 어떻게 살아야 하는 걸까요."
+        },
+        {
+          "speaker": "librarian",
+          "text": "……이상한 말을 했네요. 잊어 주세요."
+        }
+      ]
+    },
+    {
+      "id": "evan_meet",
+      "who": "evan",
+      "minAffinity": 0,
+      "affinity": 10,
+      "lines": [
+        {
+          "speaker": "evan",
+          "text": "허허, 신부님도 책을 읽으시나. 나는 영주 서기로 사십 년을 살았소. 이제 남은 건 시간뿐이지."
+        }
+      ]
+    },
+    {
+      "id": "evan_script",
+      "who": "evan",
+      "minAffinity": 10,
+      "affinity": 10,
+      "clue": "mage_script",
+      "lines": [
+        {
+          "speaker": "evan",
+          "text": "그 노엘 군 말이오. 대출 카드에 쓰는 글씨가 마탑식 서체야. 획을 끊는 법이 딱 마탑 학자들 버릇이지."
+        },
+        {
+          "speaker": "evan",
+          "text": "시골 사서가 그걸 어디서 배웠을꼬. 물어보면 웃기만 하더군."
+        }
+      ]
+    },
+    {
+      "id": "martha_meet",
+      "who": "martha",
+      "minAffinity": 0,
+      "affinity": 10,
+      "lines": [
+        {
+          "speaker": "martha",
+          "text": "어머, 새 신부님이시구려! 빵 하나 들고 가요. 교회가 다시 열린다니 마을이 다 들떴어."
+        }
+      ]
+    },
+    {
+      "id": "martha_cottage",
+      "who": "martha",
+      "minAffinity": 10,
+      "affinity": 10,
+      "flag": "knows_cottage",
+      "lines": [
+        {
+          "speaker": "martha",
+          "text": "도서관 노엘? 착한 청년이지. 외곽 오두막에 혼자 살아. 숲 가장자리, 그 작은 집."
+        },
+        {
+          "speaker": "martha",
+          "text": "근데 밤마다 불이 늦게까지 켜져 있더라고. 뭘 그렇게 읽는지 몰라."
+        }
+      ]
+    },
+    {
+      "id": "children_meet",
+      "who": "children",
+      "minAffinity": 0,
+      "affinity": 10,
+      "clue": "children",
+      "lines": [
+        {
+          "speaker": "children",
+          "text": "신부님! 도서관 선생님이 우리한테 글자랑 불 켜는 주문 가르쳐 줘요!"
+        },
+        {
+          "speaker": "children",
+          "text": "근데 선생님은 쉬운 질문에도 한참 생각하다가 얼버무려요. 그래도 같이 고민해 주는 건 좋아요."
+        }
+      ]
+    },
+    {
+      "id": "bram_meet",
+      "who": "bram",
+      "minAffinity": 0,
+      "affinity": 10,
+      "lines": [
+        {
+          "speaker": "bram",
+          "text": "뭘 찾으쇼. 여긴 없는 게 없소. 없으면 주문하면 되고."
+        }
+      ]
+    },
+    {
+      "id": "bram_primer",
+      "who": "bram",
+      "minAffinity": 10,
+      "affinity": 10,
+      "clue": "primer",
+      "lines": [
+        {
+          "speaker": "bram",
+          "text": "주문이라니까 생각나는데, 도서관 사서 양반이 별걸 다 주문했소. 백색 마탑 1학년 기초 교본."
+        },
+        {
+          "speaker": "bram",
+          "text": "애들 가르치려나 했는데, 밑줄을 빼곡히 쳐 놨더라고. 자기가 공부하는 것처럼."
+        }
+      ]
+    },
+    {
+      "id": "hos_wait",
+      "who": "hos",
+      "minAffinity": 0,
+      "affinity": 5,
+      "untilDay": 1,
+      "lines": [
+        {
+          "speaker": "hos",
+          "text": "편지 배달 일이 고되오. 내일은 수도에서 우편이 한 짐 올 거요. 받는 사람을 못 찾는 편지가 꼭 있지."
+        }
+      ]
+    },
+    {
+      "id": "hos_letter",
+      "who": "hos",
+      "minAffinity": 0,
+      "affinity": 10,
+      "fromDay": 2,
+      "clue": "letter",
+      "flag": "knows_cottage",
+      "lines": [
+        {
+          "speaker": "hos",
+          "text": "신부님, 이거 좀 봐 주쇼. 백색 마탑 봉인이 찍힌 편지인데, 받는 이가 ‘테오도르’요."
+        },
+        {
+          "speaker": "hos",
+          "text": "주소가 외곽 오두막이야. 거긴 도서관 사서 양반 집 아닌가? 이름이 다르니 원."
+        },
+        {
+          "speaker": "narrator",
+          "text": "당신이 전해 주겠다고 하자, 마부는 반가운 얼굴로 봉투를 넘긴다."
+        }
+      ]
+    },
+    {
+      "id": "board_notice",
+      "who": "board",
+      "minAffinity": 0,
+      "affinity": 0,
+      "clue": "notice",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "구인 공고와 장날 안내 사이, 빛바랜 백색 마탑 소식지 한 장."
+        },
+        {
+          "speaker": "narrator",
+          "text": "‘전설의 수석, 실종 3년째.’ 흐려진 초상화의 얼굴이…… 어딘가에서 본 듯하다."
+        }
+      ]
+    },
+    {
+      "id": "window_tally",
+      "who": "window",
+      "minAffinity": 0,
+      "affinity": 0,
+      "clue": "tally",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "주인은 집에 없다. 창 너머로 책상과 벽이 보인다."
+        },
+        {
+          "speaker": "narrator",
+          "text": "벽에 손톱으로 그은 눈금이 빼곡하다. 정확히 백 개. 마지막 한 줄만 유난히 깊게 패어 있다."
+        }
+      ]
+    }
+  ],
+  "idle": {
+    "librarian": "오늘도 서가 정리입니다. 천천히 둘러보세요.",
+    "evan": "책은 사람보다 오래 살지. 그게 위안이오.",
+    "martha": "빵이 식기 전에 또 와요, 신부님.",
+    "children": "신부님, 내일 또 놀아요!",
+    "bram": "살 거 아니면 구경만 하쇼.",
+    "hos": "오늘 길은 조용했소.",
+    "board": "새로 붙은 공고는 없다.",
+    "window": "창 너머는 조용하다."
   },
   "clues": [
     {
       "id": "notice",
       "name": "마탑 소식지",
-      "text": "‘전설의 수석, 실종 3년째.’ 광장 게시판 귀퉁이에 빛바랜 백색 마탑 소식지가 붙어 있다. 초상화 속 얼굴이 낯익다.",
-      "present": { "reply": "……그런 소식지가 아직도 붙어 있었습니까. 사람을 잘못 보셨겠지요. 저는 그저 아이들에게 불 켜는 주문이나 가르치는 사람입니다.", "guardDelta": -10 }
+      "text": "‘전설의 수석, 실종 3년째.’ 빛바랜 초상화의 얼굴이 낯익다.",
+      "present": {
+        "reply": "……그런 소식지가 아직도 붙어 있었습니까. 사람을 잘못 보셨겠지요.",
+        "guardDelta": -10
+      }
     },
     {
       "id": "children",
       "name": "아이들의 증언",
-      "text": "“선생님은 쉬운 질문에도 한참 생각하다가 얼버무려요. 그래도 같이 고민해 주는 건 좋아요.”",
-      "present": { "reply": "아이들이 그런 말을…… 네. 저는 가끔, 아주 쉬운 것도 모릅니다. 모른다는 걸 들킬까 봐 오래 생각하는 척을 하지요.", "guardDelta": -10 }
+      "text": "도서관 선생님은 쉬운 질문에도 한참 생각하다가 얼버무린다.",
+      "present": {
+        "reply": "저는 가끔, 아주 쉬운 것도 모릅니다. 모른다는 걸 들킬까 봐 오래 생각하는 척을 하지요.",
+        "guardDelta": -10
+      }
     },
     {
       "id": "primer",
-      "name": "기초 교본 주문서",
-      "text": "잡화점 장부에 그의 이름으로 『백색 마탑 1학년 기초 교본』 주문이 적혀 있다. 수석 입학자가 읽을 책은 아니다.",
-      "present": { "reply": "그 책을 보셨군요. 처음부터 다시 배우고 있습니다. 한 번도…… 제 힘으로 배운 적이 없었으니까요.", "guardDelta": -15 }
+      "name": "기초 교본 주문",
+      "text": "사서가 백색 마탑 1학년 기초 교본을 주문해, 밑줄을 빼곡히 쳐 가며 공부하고 있다.",
+      "present": {
+        "reply": "처음부터 다시 배우고 있습니다. 한 번도…… 제 힘으로 배운 적이 없었으니까요.",
+        "guardDelta": -15
+      }
     },
     {
       "id": "tally",
       "name": "벽의 눈금 백 개",
-      "text": "오두막 창 너머 벽에 손톱으로 그은 눈금이 빼곡하다. 정확히 백 개. 마지막 한 줄만 유난히 깊게 패어 있다.",
-      "present": { "reply": "……백 번이었습니다. 질문할 수 있는 횟수가요. 저는 그걸 다 써 버렸습니다. 마지막 한 번까지.", "guardDelta": -20 }
+      "text": "외곽 오두막의 벽에 그어진 눈금 백 개. 마지막 한 줄만 유난히 깊다.",
+      "present": {
+        "reply": "……백 번이었습니다. 질문할 수 있는 횟수가요. 저는 그걸 다 써 버렸습니다. 마지막 한 번까지.",
+        "guardDelta": -20
+      }
     },
     {
       "id": "letter",
       "name": "마탑의 소환장",
-      "text": "우편 마차가 두고 간 봉투에 백색 마탑의 봉인. ‘수석 논문의 재현 실험에 참석할 것.’ 받는 이의 이름은 테오도르.",
-      "present": { "reply": "재현 실험…… 저는 그 논문을 재현할 수 없습니다. 제가 쓴 게 아니니까요. 신부님, 이제 정말로 들키는 겁니다.", "guardDelta": -15 }
+      "text": "외곽 오두막의 ‘테오도르’ 앞으로 온 백색 마탑의 편지. 수석 논문의 재현 실험에 참석하라.",
+      "present": {
+        "reply": "재현 실험…… 저는 그 논문을 재현할 수 없습니다. 제가 쓴 게 아니니까요. 이제 정말로 들키는 겁니다.",
+        "guardDelta": -15
+      }
+    },
+    {
+      "id": "ink_sleeve",
+      "name": "잉크 밴 소맷자락",
+      "text": "고해자의 소맷자락에 검은 잉크가 배어 있고, 오래된 종이 냄새가 났다."
+    },
+    {
+      "id": "librarian_ink",
+      "name": "사서의 잉크 자국",
+      "text": "사서 노엘의 손가락과 소맷자락에 지워지지 않는 잉크가 배어 있다."
+    },
+    {
+      "id": "mage_script",
+      "name": "마탑식 서체",
+      "text": "노엘이 대출 카드에 쓰는 글씨는 마탑 학자들의 서체다."
+    },
+    {
+      "id": "no_answer",
+      "name": "정답 없는 하루",
+      "text": "노엘은 ‘정답이 없는 하루를 어떻게 살아야 하느냐’고 중얼거렸다."
     }
   ],
-  "locations": [
-    {
-      "id": "square",
-      "name": "마을 광장",
-      "findings": [
-        { "id": "square_notice", "fromDay": 1, "clueId": "notice", "text": "주민들이 게시판 앞에 모여 있다. 그 귀퉁이에서 오래된 마탑 소식지를 발견했다." }
-      ]
-    },
-    {
-      "id": "school",
-      "name": "공터의 작은 교실",
-      "findings": [
-        { "id": "school_children", "fromDay": 1, "clueId": "children", "text": "수업이 끝난 공터에서 아이들이 선생님 이야기를 한다." }
-      ]
-    },
-    {
-      "id": "shop",
-      "name": "잡화점",
-      "findings": [
-        { "id": "shop_primer", "fromDay": 1, "clueId": "primer", "text": "주인이 장부를 펼쳐 보이며 투덜댄다. “마법사 양반이 이런 애들 책을 왜 사는지.”" }
-      ]
-    },
-    {
-      "id": "cottage",
-      "name": "외곽의 오두막",
-      "findings": [
-        { "id": "cottage_tally", "fromDay": 1, "clueId": "tally", "text": "주인은 집에 없다. 창 너머로 벽이 보인다." }
-      ]
-    },
-    {
-      "id": "post",
-      "name": "마을 입구 · 우편 마차",
-      "findings": [
-        { "id": "post_letter", "fromDay": 2, "clueId": "letter", "text": "멈춰 선 우편 마차. 마부가 수신인을 찾지 못한 봉투를 흔든다. 당신이 전해 주겠다고 하자 순순히 내준다." }
-      ]
-    }
-  ],
+  "accuse": {
+    "confessor": "librarian",
+    "requiresAll": [
+      "ink_sleeve"
+    ],
+    "requiresAny": [
+      "librarian_ink",
+      "mage_script",
+      "letter",
+      "no_answer"
+    ],
+    "correctGuard": -10,
+    "wrongGuard": 15,
+    "correct": [
+      "격자창 너머의 숨이 멎는다.",
+      "……역시, 들키는군요. 그 물건이 마지막으로 했던 대답대로.",
+      "네. 노엘은 가명입니다. 제 이름은 테오도르. 백색 마탑의…… 수석이었던 사람입니다."
+    ],
+    "wrong": "격자창 너머에서 짧은 웃음이 새어 나온다. “……아니요. 그분이 아닙니다.” 고해자의 목소리가 한층 굳는다."
+  },
   "nights": [
-    { "day": 1, "startNodeId": "n1_0" },
-    { "day": 2, "startNodeId": "n2_0" },
-    { "day": 3, "startNodeId": "n3_0" }
+    {
+      "day": 1,
+      "startNodeId": "n1_0"
+    },
+    {
+      "day": 2,
+      "startNodeId": "n2_0"
+    },
+    {
+      "day": 3,
+      "startNodeId": "n3_0"
+    }
   ],
   "repeatNightStartNodeId": "nr_0",
   "nodeModes": {
-    "n1_present": "present", "n2_present": "present", "n3_present": "present", "nr_present": "present",
-    "n1_end": "end", "n2_end": "end", "n3_end": "end", "nr_end": "end"
+    "n1_present": "present",
+    "n2_present": "present",
+    "n3_present": "present",
+    "nr_present": "present",
+    "n1_end": "end",
+    "n2_end": "end",
+    "n3_end": "end",
+    "nr_end": "end"
+  },
+  "nodeClues": {
+    "n1_0": "ink_sleeve"
   },
   "choiceGuard": {
     "n1_1:forgive": -5,
@@ -96,7 +633,7 @@
   },
   "scenario": {
     "id": "chapter1-seruth",
-    "contentVersion": "chapter1-skeleton-1",
+    "contentVersion": "chapter1-town-2",
     "title": "제1장",
     "subtitle": "세루스",
     "chapter": "제1장",
@@ -104,37 +641,157 @@
     "background": "church",
     "startNodeId": "n1_0",
     "characters": [
-      { "id": "theodor", "name": "테오도르", "description": "세루스 외곽에서 아이들에게 마법을 가르치는 남자", "standing": "theodor" }
+      {
+        "id": "theodor",
+        "name": "테오도르",
+        "description": "밤마다 고해실을 찾는 익명의 남자",
+        "standing": "theodor"
+      }
     ],
     "nodes": [
-      { "id": "n1_0", "speaker": "narrator", "text": "밤. 고해실의 격자창 너머로 누군가 무릎을 꿇는다. 잉크 냄새가 밴 소맷자락이 보인다.", "next": "n1_1" },
-      { "id": "n1_1", "speaker": "theodor", "characterId": "theodor", "text": "신부님…… 저는 남의 것을 제 것이라 말했습니다. 그게 죄라면, 용서받을 수 있겠습니까?", "choices": [
-        { "id": "forgive", "text": "신께서는 고백하는 자를 외면하지 않습니다.", "next": "n1_2" },
-        { "id": "press", "text": "무엇을 훔쳤는지부터 말씀하십시오.", "next": "n1_2" }
-      ] },
-      { "id": "n1_2", "speaker": "theodor", "characterId": "theodor", "text": "……오늘은 여기까지만 하겠습니다. 언젠가는 전부 말씀드릴 수 있기를.", "next": "n1_present" },
-      { "id": "n1_present", "speaker": "narrator", "text": "오늘 알아낸 것을 그에게 넌지시 꺼낼 수 있다.", "next": "n1_end" },
-      { "id": "n1_end", "speaker": "narrator", "text": "발소리가 멀어진다. 첫 번째 고해가 끝났다.", "ending": "night_end" },
-
-      { "id": "n2_0", "speaker": "narrator", "text": "다음 밤. 그는 어제보다 일찍 와 있었다.", "next": "n2_1" },
-      { "id": "n2_1", "speaker": "theodor", "characterId": "theodor", "text": "신부님은 무엇이든 답을 주는 물건이 있다면, 쓰시겠습니까?", "next": "n2_2" },
-      { "id": "n2_2", "speaker": "theodor", "characterId": "theodor", "text": "저는 썼습니다. 그게 제 재능이 아니라는 걸 알면서도요.", "choices": [
-        { "id": "listen", "text": "계속 말씀하십시오. 듣고 있습니다.", "next": "n2_3" },
-        { "id": "judge", "text": "그것은 기만입니다.", "next": "n2_3" }
-      ] },
-      { "id": "n2_3", "speaker": "theodor", "characterId": "theodor", "text": "아포크리시스. 대답이라는 뜻이었습니다. 이제는 아무 대답도 하지 않지요.", "next": "n2_present" },
-      { "id": "n2_present", "speaker": "narrator", "text": "그가 숨기는 것의 윤곽이 보인다. 알아낸 것을 꺼낼 수 있다.", "next": "n2_end" },
-      { "id": "n2_end", "speaker": "narrator", "text": "그는 오래 망설이다 일어섰다. 두 번째 고해가 끝났다.", "ending": "night_end" },
-
-      { "id": "n3_0", "speaker": "narrator", "text": "세 번째 밤. 격자창 너머의 숨소리가 떨린다.", "next": "n3_1" },
-      { "id": "n3_1", "speaker": "theodor", "characterId": "theodor", "text": "들키는 게 무서운 줄 알았습니다. 그런데 아니었어요. 답이 없는 내일이…… 그게 무섭습니다.", "next": "n3_present" },
-      { "id": "n3_present", "speaker": "narrator", "text": "그의 마음이 문틈처럼 열려 있다. 알아낸 것을 꺼낼 수 있다.", "next": "n3_end" },
-      { "id": "n3_end", "speaker": "narrator", "text": "그는 아직 일어서지 않았다. 고해를 마칠 수도, 그의 마음에 손을 댈 수도 있다.", "ending": "night_end" },
-
-      { "id": "nr_0", "speaker": "narrator", "text": "또 다른 밤. 그는 오늘도 고해실을 찾았다.", "next": "nr_1" },
-      { "id": "nr_1", "speaker": "theodor", "characterId": "theodor", "text": "신부님, 오늘도 들어 주시겠습니까.", "next": "nr_present" },
-      { "id": "nr_present", "speaker": "narrator", "text": "알아낸 것을 그에게 꺼낼 수 있다.", "next": "nr_end" },
-      { "id": "nr_end", "speaker": "narrator", "text": "고해실에 다시 정적이 내려앉는다.", "ending": "night_end" }
+      {
+        "id": "n1_0",
+        "speaker": "narrator",
+        "text": "밤. 고해실의 격자창 너머로 누군가 무릎을 꿇는다. 검은 잉크가 밴 소맷자락, 오래된 종이 냄새.",
+        "next": "n1_1"
+      },
+      {
+        "id": "n1_1",
+        "speaker": "theodor",
+        "characterId": "theodor",
+        "text": "신부님…… 저는 남의 것을 제 것이라 말했습니다. 그게 죄라면, 용서받을 수 있겠습니까?",
+        "choices": [
+          {
+            "id": "forgive",
+            "text": "신께서는 고백하는 자를 외면하지 않습니다.",
+            "next": "n1_2"
+          },
+          {
+            "id": "press",
+            "text": "무엇을 훔쳤는지부터 말씀하십시오.",
+            "next": "n1_2"
+          }
+        ]
+      },
+      {
+        "id": "n1_2",
+        "speaker": "theodor",
+        "characterId": "theodor",
+        "text": "……오늘은 여기까지만 하겠습니다. 이름은, 묻지 말아 주세요.",
+        "next": "n1_present"
+      },
+      {
+        "id": "n1_present",
+        "speaker": "narrator",
+        "text": "낮에 알아낸 것을 그에게 넌지시 꺼낼 수 있다.",
+        "next": "n1_end"
+      },
+      {
+        "id": "n1_end",
+        "speaker": "narrator",
+        "text": "발소리가 멀어진다. 첫 번째 고해가 끝났다.",
+        "ending": "night_end"
+      },
+      {
+        "id": "n2_0",
+        "speaker": "narrator",
+        "text": "다음 밤. 그는 어제보다 일찍 와 있었다.",
+        "next": "n2_1"
+      },
+      {
+        "id": "n2_1",
+        "speaker": "theodor",
+        "characterId": "theodor",
+        "text": "신부님은 무엇이든 답을 주는 물건이 있다면, 쓰시겠습니까?",
+        "next": "n2_2"
+      },
+      {
+        "id": "n2_2",
+        "speaker": "theodor",
+        "characterId": "theodor",
+        "text": "저는 썼습니다. 그게 제 재능이 아니라는 걸 알면서도요.",
+        "choices": [
+          {
+            "id": "listen",
+            "text": "계속 말씀하십시오. 듣고 있습니다.",
+            "next": "n2_3"
+          },
+          {
+            "id": "judge",
+            "text": "그것은 기만입니다.",
+            "next": "n2_3"
+          }
+        ]
+      },
+      {
+        "id": "n2_3",
+        "speaker": "theodor",
+        "characterId": "theodor",
+        "text": "아포크리시스. 대답이라는 뜻이었습니다. 이제는 아무 대답도 하지 않지요.",
+        "next": "n2_present"
+      },
+      {
+        "id": "n2_present",
+        "speaker": "narrator",
+        "text": "그가 숨기는 것의 윤곽이 보인다. 알아낸 것을 꺼낼 수 있다.",
+        "next": "n2_end"
+      },
+      {
+        "id": "n2_end",
+        "speaker": "narrator",
+        "text": "그는 오래 망설이다 일어섰다. 두 번째 고해가 끝났다.",
+        "ending": "night_end"
+      },
+      {
+        "id": "n3_0",
+        "speaker": "narrator",
+        "text": "세 번째 밤. 격자창 너머의 숨소리가 떨린다.",
+        "next": "n3_1"
+      },
+      {
+        "id": "n3_1",
+        "speaker": "theodor",
+        "characterId": "theodor",
+        "text": "들키는 게 무서운 줄 알았습니다. 그런데 아니었어요. 정답이 없는 하루를 어떻게 살아야 할지…… 그게 무섭습니다.",
+        "next": "n3_present"
+      },
+      {
+        "id": "n3_present",
+        "speaker": "narrator",
+        "text": "그의 마음이 문틈처럼 열려 있다. 알아낸 것을 꺼낼 수 있다.",
+        "next": "n3_end"
+      },
+      {
+        "id": "n3_end",
+        "speaker": "narrator",
+        "text": "그는 아직 일어서지 않았다.",
+        "ending": "night_end"
+      },
+      {
+        "id": "nr_0",
+        "speaker": "narrator",
+        "text": "또 다른 밤. 그는 오늘도 고해실을 찾았다.",
+        "next": "nr_1"
+      },
+      {
+        "id": "nr_1",
+        "speaker": "theodor",
+        "characterId": "theodor",
+        "text": "신부님, 오늘도 들어 주시겠습니까.",
+        "next": "nr_present"
+      },
+      {
+        "id": "nr_present",
+        "speaker": "narrator",
+        "text": "알아낸 것을 그에게 꺼낼 수 있다.",
+        "next": "nr_end"
+      },
+      {
+        "id": "nr_end",
+        "speaker": "narrator",
+        "text": "고해실에 다시 정적이 내려앉는다.",
+        "ending": "night_end"
+      }
     ]
   }
 }

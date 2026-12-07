@@ -3,12 +3,14 @@ import { getDialogue } from '../domain/scenario.ts';
 import { record } from '../domain/validation.ts';
 import type { StorageLike } from '../services/storage.ts';
 import { chapter1 } from './content.ts';
-import type { Chapter1Content } from './content.ts';
-import { advance, beginNight, choose, endNight, failInfiltration, findingById, infiltrate, initialChapter1, nodeMode, present, visit } from './rules.ts';
-import type { Chapter1State } from './rules.ts';
+import type { Chapter1Content, TalkLine } from './content.ts';
+import * as rules from './rules.ts';
+import type { Chapter1State, InteractionResult } from './rules.ts';
 
 export const CHAPTER1_SAVE_KEY = 'saibi.chapter1.v1';
 const SAVE_VERSION = 1;
+/** Versions this build knows about but cannot convert (the 20-minute skeleton release). */
+const RETIRED_VERSIONS = ['chapter1-skeleton-1'];
 
 export const validChapterName = (name: unknown): name is string =>
   typeof name === 'string' && [...name.trim()].length >= 1 && [...name.trim()].length <= 20 && !/[\u0000-\u001f\u007f]/u.test(name);
@@ -16,53 +18,72 @@ export const validChapterName = (name: unknown): name is string =>
 function bad(where: string): never { throw new Error(`잘못된 제1장 저장: ${where}`); }
 const uniqueOf = (v: unknown, allowed: Set<string>): v is string[] =>
   Array.isArray(v) && new Set(v).size === v.length && v.every(x => typeof x === 'string' && allowed.has(x));
+const sameSet = (a: string[], b: Set<string>) => a.length === b.size && a.every(x => b.has(x));
 
 /** Reads a save strictly. Anything unknown or inconsistent throws; the caller keeps the original untouched. */
 export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chapter1State {
   const e: unknown = JSON.parse(raw);
+  if (record(e) && RETIRED_VERSIONS.includes(String(e.contentVersion))) bad('이전 버전(뼈대)의 제1장 저장이라 이어갈 수 없습니다');
   if (!record(e) || e.version !== SAVE_VERSION || e.contentVersion !== c.contentVersion || !record(e.state)) bad('버전');
   const s = e.state;
-  const keys = ['phase', 'day', 'actionsLeft', 'guard', 'findings', 'clues', 'presented', 'nodeId', 'attempts', 'lastFindingId', 'log', 'name', 'revision'];
+  const keys = ['phase', 'day', 'slot', 'locationId', 'guard', 'affinity', 'talked', 'chatted', 'pendingTalk', 'clues', 'presented', 'flags',
+    'identified', 'accusedTonight', 'nodeId', 'attempts', 'log', 'name', 'revision'];
   if (Object.keys(s).length !== keys.length || !keys.every(k => Object.hasOwn(s, k))) bad('필드');
-  if (!['day', 'night', 'dungeon'].includes(String(s.phase))) bad('phase');
+  if (!['map', 'location', 'night', 'dungeon'].includes(String(s.phase))) bad('phase');
   if (!Number.isSafeInteger(s.day) || Number(s.day) < 1) bad('day');
-  if (!Number.isInteger(s.actionsLeft) || Number(s.actionsLeft) < 0 || Number(s.actionsLeft) > c.rules.actionsPerDay) bad('actionsLeft');
+  if (!Number.isInteger(s.slot) || Number(s.slot) < 0 || Number(s.slot) > c.rules.slots.length) bad('slot');
   if (!Number.isInteger(s.guard) || Number(s.guard) < 0 || Number(s.guard) > 100) bad('guard');
   if (!Number.isInteger(s.attempts) || Number(s.attempts) < 0 || Number(s.attempts) > c.rules.attemptsPerNight) bad('attempts');
+  if (typeof s.identified !== 'boolean' || typeof s.accusedTonight !== 'boolean') bad('지목');
   if (!validChapterName(s.name) || s.name !== s.name.trim()) bad('name');
   if (!Number.isSafeInteger(s.revision) || Number(s.revision) < 1) bad('revision');
+  if (!record(s.affinity) || !sameSet(Object.keys(s.affinity), new Set(c.npcs.map(n => n.id)))
+    || !Object.values(s.affinity).every(v => Number.isInteger(v) && Number(v) >= 0 && Number(v) <= c.rules.affinityMax)) bad('affinity');
 
-  const findings = c.locations.flatMap(l => l.findings);
-  if (!uniqueOf(s.findings, new Set(findings.map(f => f.id)))) bad('findings');
-  const seen = s.findings.map(id => findingById(c, id)!);
-  if (seen.some(f => f.fromDay > Number(s.day))) bad('findings 날짜');
-  // Clues are derived from findings; a mismatch means the save was edited or corrupted.
-  const derived = seen.flatMap(f => (f.clueId ? [f.clueId] : []));
-  if (!uniqueOf(s.clues, new Set(derived)) || s.clues.length !== derived.length) bad('clues');
-  if (!uniqueOf(s.presented, new Set(s.clues as string[]))) bad('presented');
-  if (s.lastFindingId !== null && !(typeof s.lastFindingId === 'string' && s.findings.includes(s.lastFindingId))) bad('lastFindingId');
+  if (!uniqueOf(s.talked, new Set(c.talks.map(t => t.id)))) bad('talked');
+  const talked = s.talked.map(id => c.talks.find(t => t.id === id)!);
+  if (talked.some(t => t.fromDay !== undefined && t.fromDay > Number(s.day))) bad('talked 날짜');
+  if (!uniqueOf(s.chatted, new Set(c.npcs.map(n => n.id)))) bad('chatted');
+  // Clues and flags are derived from what was heard; a mismatch means an edited or corrupted save.
+  const talkClues = new Set(talked.flatMap(t => (t.clue ? [t.clue] : [])));
+  const allowedClues = new Set([...talkClues, ...Object.values(c.nodeClues)]);
+  if (!uniqueOf(s.clues, allowedClues) || [...talkClues].some(x => !(s.clues as string[]).includes(x))) bad('clues');
+  if (!sameSet(s.flags as string[] ?? [], new Set(talked.flatMap(t => (t.flag ? [t.flag] : [])))) || !uniqueOf(s.flags, new Set(s.flags as string[]))) bad('flags');
+  if (!uniqueOf(s.presented, new Set((s.clues as string[]).filter(id => c.clues.find(x => x.id === id)?.present)))) bad('presented');
+  if (s.identified && !c.accuse.requiresAll.every(x => (s.clues as string[]).includes(x))) bad('지목 근거');
 
-  const nodeIds = new Set(c.scenario.nodes.map(n => n.id));
-  if (s.phase === 'day') {
-    if (s.nodeId !== null || s.attempts !== 0) bad('낮 상태');
+  if (s.pendingTalk !== null && !(typeof s.pendingTalk === 'string' && s.talked.includes(s.pendingTalk) && c.talks.find(t => t.id === s.pendingTalk)?.choices && s.phase === 'location')) bad('pendingTalk');
+  const state = s as unknown as Chapter1State;
+  if (s.phase === 'map' || s.phase === 'location') {
+    if (s.nodeId !== null || s.attempts !== 0 || s.accusedTonight) bad('낮 상태');
+    if (s.phase === 'map' && s.locationId !== null) bad('지도 위치');
+    if (s.phase === 'location') {
+      const l = c.locations.find(x => x.id === s.locationId);
+      if (!l || !rules.locationVisible(state, l) || !rules.locationOpen(state, l)) bad('장소');
+    }
   } else {
-    if (typeof s.nodeId !== 'string' || !nodeIds.has(s.nodeId) || s.lastFindingId !== null) bad('밤 노드');
+    if (s.locationId !== null || typeof s.nodeId !== 'string' || !c.scenario.nodes.some(n => n.id === s.nodeId)) bad('밤 노드');
     getDialogue(c.scenario, s.nodeId);
-    if (s.phase === 'dungeon' && (nodeMode(c, s.nodeId) !== 'end' || Number(s.attempts) < 1)) bad('침투 상태');
+    if (s.phase === 'dungeon' && (rules.nodeMode(c, s.nodeId) !== 'end' || Number(s.attempts) < 1 || !s.identified)) bad('침투 상태');
   }
-  const speakers = new Set(['narrator', 'player', ...c.scenario.characters.map(x => x.id)]);
+  const speakers = new Set(['narrator', 'player', c.characterId, ...c.npcs.map(x => x.id)]);
   if (!Array.isArray(s.log) || !s.log.every(l => record(l) && speakers.has(String(l.speaker)) && typeof l.text === 'string')) bad('log');
-  return s as unknown as Chapter1State;
+  return state;
 }
 
 export interface Chapter1Store {
   progress: Chapter1State | null; hasSave: boolean; error: string | null; actionError: string | null;
   start: (name: string) => void;
-  visit: (locationId: string) => void;
+  enter: (locationId: string) => void;
+  leave: () => void;
+  /** Returns what to show; persistent effects are already applied when it returns. */
+  interact: (who: string) => InteractionResult | null;
+  answer: (choiceId: string) => TalkLine[] | null;
   beginNight: () => void;
   advance: (nodeId: string) => void;
   choose: (nodeId: string, choiceId: string) => void;
   present: (clueId: string) => void;
+  accuse: (npcId: string) => void;
   infiltrate: () => void;
   failInfiltration: () => void;
   endNight: () => void;
@@ -72,7 +93,10 @@ export interface Chapter1Store {
 export function createChapter1Store(storage?: StorageLike, c: Chapter1Content = chapter1) {
   let loaded: Chapter1State | null = null, error: string | null = null;
   try { const raw = storage?.getItem(CHAPTER1_SAVE_KEY); if (raw) loaded = decodeChapter1(raw, c); }
-  catch { error = '제1장 저장을 읽지 못했습니다. 기존 저장은 보존됩니다. 새로 시작할 때만 교체됩니다.'; }
+  catch (cause) {
+    const retired = cause instanceof Error && cause.message.includes('이전 버전');
+    error = retired ? '이전 버전의 제1장 저장은 이어갈 수 없습니다. 새로 시작할 때만 교체됩니다.' : '제1장 저장을 읽지 못했습니다. 기존 저장은 보존됩니다. 새로 시작할 때만 교체됩니다.';
+  }
   return createStore<Chapter1Store>()((set, get) => {
     const persist = (p: Chapter1State) => {
       let failure: string | null = null;
@@ -80,27 +104,41 @@ export function createChapter1Store(storage?: StorageLike, c: Chapter1Content = 
       catch { failure = '자동 저장에 실패했습니다. 새로고침 전에 저장을 재시도하세요.'; }
       set({ progress: p, hasSave: !failure || get().hasSave, error: failure, actionError: null });
     };
+    const bump = (next: Chapter1State) => persist({ ...next, revision: get().progress!.revision + 1 });
     /** Applies a rule; refused actions change nothing and are not saved. */
     const act = (rule: (s: Chapter1State) => Chapter1State | null, refusal?: string) => {
       const p = get().progress;
       const next = p ? rule(p) : null;
       if (!next) { if (refusal) set({ actionError: refusal }); return; }
-      persist({ ...next, revision: p!.revision + 1 });
+      bump(next);
     };
     return {
       progress: loaded, hasSave: !!loaded, error, actionError: null,
       start: name => {
         if (!validChapterName(name)) { set({ actionError: '이름은 공백을 제외하고 1~20자로 입력해 주세요.' }); return; }
-        persist(initialChapter1(c, name.trim()));
+        persist(rules.initialChapter1(c, name.trim()));
       },
-      visit: id => act(s => visit(c, s, id), '지금은 그곳에서 더 알아낼 것이 없습니다.'),
-      beginNight: () => act(s => beginNight(c, s)),
-      advance: id => act(s => advance(c, s, id)),
-      choose: (id, choiceId) => act(s => choose(c, s, id, choiceId)),
-      present: id => act(s => present(c, s, id), '지금은 그 이야기를 꺼낼 수 없습니다.'),
-      infiltrate: () => act(s => infiltrate(c, s), '그의 경계가 아직 높습니다.'),
-      failInfiltration: () => act(s => failInfiltration(c, s)),
-      endNight: () => act(s => endNight(c, s)),
+      enter: id => act(s => rules.enter(c, s, id), '지금은 그곳에 갈 수 없습니다.'),
+      leave: () => act(s => rules.leave(c, s)),
+      interact: who => {
+        const p = get().progress, result = p ? rules.interact(c, p, who) : null;
+        if (result?.state) bump(result.state);
+        return result;
+      },
+      answer: choiceId => {
+        const p = get().progress, result = p ? rules.answerTalk(c, p, choiceId) : null;
+        if (!result?.state) return null;
+        bump(result.state);
+        return result.lines;
+      },
+      beginNight: () => act(s => rules.beginNight(c, s)),
+      advance: id => act(s => rules.advance(c, s, id)),
+      choose: (id, choiceId) => act(s => rules.choose(c, s, id, choiceId)),
+      present: id => act(s => rules.present(c, s, id), '지금은 그 이야기를 꺼낼 수 없습니다.'),
+      accuse: id => act(s => rules.accuse(c, s, id), '지금은 그를 지목할 수 없습니다.'),
+      infiltrate: () => act(s => rules.infiltrate(c, s), '아직 그의 마음에 닿을 수 없습니다.'),
+      failInfiltration: () => act(s => rules.failInfiltration(c, s)),
+      endNight: () => act(s => rules.endNight(c, s)),
       retrySave: () => { const p = get().progress; if (p) persist(p); },
     };
   });

@@ -1,34 +1,63 @@
 /* Chapter 1 · Seruth. Temporary paper-collage look until final art arrives. */
-.c1-app{position:relative;min-height:calc(100svh - 64px);color:#ebdfc4}
+.c1-app{position:relative;min-height:calc(100svh - 64px);color:#ebdfc4;background:#16121b}
 .c1-backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .c1-eyebrow{font-size:12px;letter-spacing:.32em;color:#c9b07c}
 .c1-alert{margin:14px 0;padding:10px 14px;background:#3b1f2be6;border:1px solid #b5626a;color:#f4d2c4;font-size:14px}
-
-/* Day: one paper sheet pinned over the village. */
-.c1-day{position:relative;min-height:calc(100svh - 64px);padding:6vh 6%;display:flex;justify-content:flex-end;overflow:hidden}
-.c1-day>.c1-backdrop{filter:brightness(.7) saturate(1.1)}
-.c1-day-panel{position:relative;width:min(720px,100%);align-self:flex-start;padding:34px 38px 30px;background:linear-gradient(#efe1c3f2,#e6d3aff0);color:#3a2e27;border:1px solid #b79b6c;box-shadow:10px 12px #0b071866;clip-path:polygon(0 1%,98% 0,100% 4%,99% 99%,70% 100%,1% 98%)}
-.c1-day-panel .c1-eyebrow{color:#7d5b34}
-.c1-day-panel h1{font-size:30px;margin:12px 0 18px;color:#3b2621}
-.c1-intro p{line-height:1.9;margin:16px 0 26px}
-.c1-actions{display:flex;align-items:center;gap:8px;font-size:13px;color:#6d5640}
-.c1-actions i{width:14px;height:14px;transform:rotate(45deg);border:1px solid #8a6a45;background:transparent}
-.c1-actions i.left{background:#7a3043}
-.c1-actions span{margin-left:8px}
-.c1-locations{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:22px 0}
-.c1-locations button{padding:16px 12px;text-align:left;border:1px solid #8c7055;background:#f3e8cf;color:#3e2f27;font-size:16px}
-.c1-locations button:hover:not(:disabled){background:#783e43;color:#f3e3c2}
-.c1-locations small{display:block;margin-top:8px;font-size:12px;opacity:.75}
-.c1-finding{border-top:1px dashed #9d815b;padding-top:16px;margin-top:6px;animation:c1-paper-in .35s ease-out}
-.c1-finding h2{font-size:18px;margin:0 0 8px;color:#5b2f34}
-.c1-finding p{line-height:1.85;font-size:15px;margin:8px 0}
-.c1-clue-gain{padding:12px 14px;background:#d9c7a1;border-left:4px solid #7a3043}
-.c1-day-foot{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:22px;flex-wrap:wrap}
-.c1-day-foot>button:first-child{border-bottom:1px solid #8c7055;padding:8px 0;color:#4a362c}
-.c1-note{display:block;margin-top:10px;font-size:12px;color:#7c6852}
-.c1-restart{position:fixed;left:20px;bottom:42px;z-index:40;display:flex;gap:12px;align-items:center;font-size:12px;color:#d6c4a0;background:#19141dcc;padding:6px 10px}
+.c1-note{display:block;margin-top:10px;font-size:12px;color:#b9a888}
+.c1-restart{position:fixed;left:20px;bottom:8px;z-index:40;display:flex;gap:12px;align-items:center;font-size:12px;color:#d6c4a0;background:#19141dcc;padding:6px 10px}
 .c1-restart button{text-decoration:underline;color:#e3c99b}
 .c1-save{bottom:8px}
+.phase-village>.pro-save:not(.c1-save){display:none}
+
+/* Intro card */
+.c1-intro{min-height:calc(100svh - 64px);display:grid;place-items:center;padding:30px;background:radial-gradient(#2c2433,#120e16)}
+.c1-intro .pro-paper{max-width:640px}
+.c1-intro .c1-eyebrow{color:#7d5b34}
+
+/* Map: a paper chart with pinned places. */
+.c1-map{padding:24px 5% 70px}
+.c1-map-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.c1-map-head h1{font-size:30px;margin:8px 0 0;color:#f0dfb8}
+.c1-slots{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+.c1-slots li{padding:8px 16px;border:1px solid #8c7055;color:#a8957a;font-size:14px;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%)}
+.c1-slots li.spent{opacity:.4;text-decoration:line-through}
+.c1-slots li.now{background:#783e43;color:#f3e3c2;border-color:#c8a468}
+.c1-map-paper{position:relative;margin:18px 0;height:min(62vh,560px);background:radial-gradient(ellipse at 40% 45%,#e9dab8,#cdb68b 80%),#d8c49c;border:1px solid #b79b6c;box-shadow:10px 12px #0b071866;clip-path:polygon(0 2%,99% 0,100% 97%,2% 100%)}
+.c1-map-paper:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(32deg,transparent 0 60px,#8b6d4a14 60px 62px),radial-gradient(circle at 52% 52%,transparent 0 90px,#5d7a8a22 92px 120px,transparent 122px);pointer-events:none}
+.c1-pin{position:absolute;transform:translate(-50%,-50%);width:min(230px,26vw);padding:12px 14px;text-align:left;background:#f3e8cf;color:#3e2f27;border:1px solid #8c7055;box-shadow:4px 5px #3b2a2033;clip-path:polygon(0 4%,97% 0,100% 95%,3% 100%)}
+.c1-pin:before{content:'';position:absolute;left:50%;top:-2px;width:12px;height:12px;border-radius:50%;background:#7a3043;box-shadow:0 2px 0 #3b1a22}
+.c1-pin b{display:block;font-size:17px;font-weight:400}
+.c1-pin small{display:block;margin-top:6px;font-size:12px;line-height:1.5;opacity:.8}
+.c1-pin:hover:not(:disabled){background:#783e43;color:#f3e3c2}
+.c1-pin:disabled{filter:grayscale(.7)}
+.c1-map-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.c1-map-foot>div{display:flex;gap:18px}
+.c1-map-foot>div button{border-bottom:1px solid #8c7055;padding:8px 0;color:#e3c99b}
+
+/* Location: walking stage with a visual-novel box on top. */
+.c1-location{position:relative;padding:14px 3% 20px}
+.c1-location-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:10px}
+.c1-location-head h1{font-size:26px;margin:6px 0 0;color:#f0dfb8}
+.c1-location-head button{border-bottom:1px solid #8c7055;padding:8px 0;color:#e3c99b;font-size:14px}
+.c1-stage{position:relative;width:100%;aspect-ratio:16/9;max-height:calc(100svh - 180px);margin:auto;background:#18131b;outline:none;border:1px solid #6b5440}
+.c1-stage:focus-visible{outline:2px solid #e6b84b}
+.c1-stage canvas{display:block}
+.c1-loading{position:absolute;left:50%;top:45%;transform:translateX(-50%);color:#cdb282}
+.c1-hint{min-height:22px;margin:8px 0 0;text-align:center;font-size:13px;color:#cdb282}
+.c1-talk{position:absolute;left:5%;right:5%;bottom:30px;z-index:12}
+.c1-talk .dialogue-panel{background:linear-gradient(110deg,#191723f7,#211a26f4);border-color:#bd9b665c}
+.c1-talk .dialogue-text{font-size:clamp(16px,1.4vw,21px);line-height:1.8}
+.c1-talk .choices{max-width:760px}
+.c1-notes{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 10px;padding:0}
+.c1-notes li{padding:7px 12px;background:#efe1c3;color:#3b2621;font-size:13px;border-left:4px solid #7a3043;animation:c1-paper-in .35s ease-out}
+
+/* Notebooks */
+.c1-book ul{list-style:none;padding:0;margin:0}
+.c1-book li{padding:10px 0;border-bottom:1px dashed #b49a72}
+.c1-book li p{margin:6px 0 0;font-size:15px}
+.c1-book small{color:#7c6852}
+.c1-affinity{display:block;height:8px;margin-top:8px;background:#cdb995;border:1px solid #8c7055}
+.c1-affinity i{display:block;height:100%;background:#7a3043}
 
 /* Night: a lattice window with a kneeling silhouette, dialogue below. */
 .c1-night{position:relative;height:calc(100svh - 64px);min-height:640px;overflow:hidden}
@@ -36,14 +65,19 @@
 .c1-lattice{position:absolute;left:50%;top:14%;width:min(420px,34vw);aspect-ratio:3/4;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 70%,#e8b86b33,transparent 70%),#120e16e6;border:10px solid #3a2a22;box-shadow:0 0 60px #e6b05b22,inset 0 0 40px #000}
 .c1-lattice:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent 0 26px,#3a2a22 26px 31px),repeating-linear-gradient(-45deg,transparent 0 26px,#3a2a22 26px 31px);z-index:2}
 .c1-silhouette{position:absolute;left:24%;right:24%;bottom:0;height:72%;background:#050408;border-radius:46% 46% 12% 12%/38% 38% 8% 8%;filter:blur(2px)}
-
-.c1-dialogue{position:absolute;left:5%;right:5%;bottom:12px;width:auto;max-width:none;padding:0}
-.c1-reply{margin:0 auto 12px;max-width:900px;padding:14px 20px;background:#1d1824f0;border:1px dashed #b49060;line-height:1.8;font-size:16px;animation:c1-paper-in .35s ease-out}
-.c1-reply b{display:block;font-size:12px;letter-spacing:.2em;color:#d8b779;margin-bottom:4px}
+.is-named .c1-silhouette{background:#1d2436;box-shadow:inset 0 -30px 40px #5b6f8f55}
+.c1-confessor{position:absolute;left:50%;top:calc(14% - 34px);transform:translateX(-50%);margin:0;font-size:14px;letter-spacing:.3em;color:#d8b779;z-index:6}
+.c1-night .pro-guard{display:block;top:3%;left:auto;right:3%;width:min(380px,28vw);padding:0;background:none;border:0;filter:drop-shadow(0 4px 6px #000c);z-index:6}
+.c1-dialogue{position:absolute;left:5%;right:5%;bottom:34px;width:auto;max-width:none;padding:0}
+.c1-reply{margin:0 auto 12px;max-width:900px;max-height:24vh;overflow:auto;padding:12px 20px;background:#1d1824f0;border:1px dashed #b49060;line-height:1.75;font-size:16px;animation:c1-paper-in .35s ease-out}
+.c1-reply p{margin:4px 0}
+.c1-reply b{display:inline-block;min-width:5.5em;margin-right:10px;font-size:12px;letter-spacing:.15em;color:#d8b779;font-weight:400}
 .c1-present{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 auto 12px;max-width:900px}
 .c1-present>span{font-size:12px;letter-spacing:.2em;color:#cdb282}
 .c1-present button{padding:10px 16px;background:#efe1c3;color:#3b2621;border:1px solid #8c7055;clip-path:polygon(0 4%,97% 0,100% 92%,3% 100%)}
 .c1-present button:hover{background:#783e43;color:#f3e3c2}
+.c1-present .c1-accuse{background:#2a1f36;color:#e9d2a0;border-color:#c8a468;margin-left:auto}
+.c1-present .c1-cancel{background:transparent;color:#cdb282;border:0;text-decoration:underline}
 .c1-present em{font-style:normal;font-size:14px;color:#b9a888}
 .c1-end-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:0 auto 12px;max-width:900px}
 .c1-infiltrate{padding:14px 22px;border:1px solid #c8a468;background:#1b1528;color:#e9d2a0}
@@ -54,11 +88,7 @@
 
 @keyframes c1-paper-in{from{opacity:0;transform:translateY(8px) rotate(-.6deg)}to{opacity:1;transform:none}}
 @media(max-width:850px){
- .c1-day{padding:20px 4%}.c1-day-panel{padding:22px 20px}.c1-day-panel h1{font-size:24px}
- .c1-lattice{width:56vw;top:12%}.c1-night .pro-guard{width:260px}
- .c1-restart{bottom:60px}
+ .c1-map{padding:16px 4% 70px}.c1-map-head h1{font-size:23px}.c1-pin{width:40vw;padding:8px}.c1-pin small{display:none}
+ .c1-lattice{width:56vw;top:12%}.c1-night .pro-guard{width:240px}
+ .c1-talk{left:2%;right:2%}
 }
-.c1-night .pro-guard{display:block;top:3%;left:50%;right:auto;width:min(420px,32vw);transform:translateX(-50%);padding:0;background:none;border:0;filter:drop-shadow(0 4px 6px #000c);z-index:6}
-/* The prologue's own save note is redundant once chapter 1 keeps its own. */
-.phase-village>.pro-save:not(.c1-save){display:none}
-@media(max-width:850px){.c1-night .pro-guard{width:260px}}

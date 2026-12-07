@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import raw from '../src/content/chapter1/chapter1.json' with { type: 'json' };
 import { chapter1, parseChapter1 } from '../src/chapter1/content.ts';
-import { canInfiltrate, nodeMode } from '../src/chapter1/rules.ts';
+import { canAccuse, canInfiltrate, locationOpen, locationVisible, nodeMode, occupants } from '../src/chapter1/rules.ts';
 import { createChapter1Store, decodeChapter1, CHAPTER1_SAVE_KEY } from '../src/chapter1/store.ts';
 
 type Store = ReturnType<typeof createChapter1Store>;
@@ -12,133 +12,197 @@ function setup() {
   return { values, storage, store: createChapter1Store(storage) };
 }
 const p = (s: Store) => s.getState().progress!;
-/** Walks the confession to its present/end node, picking the given choices on the way. */
-function talkUntil(s: Store, mode: 'present' | 'end', picks: Record<string, string> = {}) {
+/** Talks to someone until they only have idle lines left (choices answered with the first option). */
+function talkOut(s: Store, who: string) {
+  for (let i = 0; i < 8; i++) {
+    const r = s.getState().interact(who);
+    assert.ok(r, `can talk to ${who}`);
+    if (r.choices) s.getState().answer(r.choices[0].id);
+    if (!r.state) return;
+  }
+}
+function visit(s: Store, location: string, people: string[]) {
+  s.getState().enter(location);
+  assert.equal(p(s).phase, 'location', `entered ${location}`);
+  for (const who of people) talkOut(s, who);
+  s.getState().leave();
+}
+function talkUntil(s: Store, mode: 'present' | 'end') {
   for (let i = 0; i < 30 && nodeMode(chapter1, p(s).nodeId!) !== mode; i++) {
-    const id = p(s).nodeId!;
-    const choices = chapter1.scenario.nodes.find(n => n.id === id && n.type !== 'branch');
-    if (choices && 'choices' in choices && choices.choices) s.getState().choose(id, picks[id] ?? choices.choices[0].id);
+    const id = p(s).nodeId!, n = chapter1.scenario.nodes.find(x => x.id === id)!;
+    if (n.type !== 'branch' && n.choices) s.getState().choose(id, n.choices[0].id);
     else s.getState().advance(id);
   }
   assert.equal(nodeMode(chapter1, p(s).nodeId!), mode);
 }
+const endDay = (s: Store) => { s.getState().beginNight(); talkUntil(s, 'end'); s.getState().endNight(); };
 
-test('content validates and every clue has a way to be found', () => {
-  assert.equal(chapter1.clues.length, 5);
-  assert.equal(chapter1.rules.actionsPerDay, 3);
+test('content validates: every clue and hidden place has a way in', () => {
+  assert.equal(chapter1.rules.slots.length, 3);
+  assert.ok(chapter1.locations.some(l => l.hiddenUntilFlag === 'knows_cottage'));
 });
 
-test('full skeleton: day actions → night confession → clues lower guard → infiltration fail/retry → next day', () => {
+test('time slots: entering uses the slot, closed places stay shut, evening ends the day', () => {
   const { store: s } = setup();
-  s.getState().start('  세라 ');
-  assert.equal(p(s).name, '세라');
-  assert.equal(p(s).guard, 80);
-  // The letter only arrives on day 2.
-  s.getState().visit('post');
-  assert.equal(p(s).actionsLeft, 3);
-  assert.ok(s.getState().actionError);
-  for (const id of ['square', 'school', 'cottage']) s.getState().visit(id);
-  assert.deepEqual(p(s).clues, ['notice', 'children', 'tally']);
-  assert.equal(p(s).actionsLeft, 0);
-  const before = structuredClone(p(s));
-  s.getState().visit('shop');
-  assert.deepEqual(p(s), before, 'no action left → nothing changes');
-
+  s.getState().start('세라');
+  assert.equal(p(s).phase, 'map');
+  const tavern = chapter1.locations.find(l => l.id === 'tavern')!, cottage = chapter1.locations.find(l => l.id === 'cottage')!;
+  assert.equal(locationOpen(p(s), tavern), false);
+  assert.equal(locationVisible(p(s), cottage), false);
+  s.getState().enter('tavern');
+  assert.equal(p(s).phase, 'map');
+  s.getState().enter('cottage');
+  assert.equal(p(s).phase, 'map', 'hidden until someone mentions it');
+  s.getState().enter('library');
+  assert.deepEqual(occupants(chapter1, p(s), 'library').map(x => x.id), ['librarian']);
+  s.getState().leave();
+  assert.equal(p(s).slot, 1);
+  s.getState().enter('library');
+  assert.deepEqual(occupants(chapter1, p(s), 'library').map(x => x.id), ['librarian', 'evan']);
+  s.getState().leave();
+  s.getState().enter('library');
+  assert.equal(p(s).phase, 'map', 'library is closed in the evening');
+  s.getState().enter('tavern');
+  s.getState().leave();
+  assert.equal(p(s).slot, 3);
+  s.getState().enter('square');
+  assert.equal(p(s).phase, 'map', 'nothing is open after the evening');
   s.getState().beginNight();
   assert.equal(p(s).phase, 'night');
-  assert.equal(p(s).nodeId, 'n1_0');
-  talkUntil(s, 'present', { n1_1: 'forgive' });
+});
+
+test('affinity: talks unlock with affinity, daily chat adds once a day, choices count', () => {
+  const { store: s } = setup();
+  s.getState().start('세라');
+  s.getState().enter('library');
+  const first = s.getState().interact('librarian')!;
+  assert.ok(first.choices);
+  assert.equal(p(s).pendingTalk, 'lib_meet');
+  const blocked = structuredClone(p(s));
+  s.getState().leave();
+  assert.ok(s.getState().interact('librarian') === null);
+  assert.deepEqual(p(s), blocked, 'a pending answer blocks leaving and talking');
+  s.getState().answer('recommend');
+  assert.equal(p(s).affinity.librarian, 15);
+  s.getState().interact('librarian');
+  assert.ok(p(s).clues.includes('librarian_ink'));
+  assert.equal(p(s).affinity.librarian, 25);
+  const idle = s.getState().interact('librarian')!;
+  assert.equal(idle.state, null, 'a real talk already counted as today\'s chat; idle talk changes nothing');
+  assert.equal(p(s).affinity.librarian, 25);
+  assert.equal(s.getState().interact('evan'), null, 'evan is not here in the morning');
+  s.getState().leave();
+  endDay(s);
+  s.getState().enter('library');
+  const chat = s.getState().interact('librarian')!;
+  assert.equal(chat.gained.affinity, 5, 'a new day allows one small chat');
+  assert.equal(p(s).affinity.librarian, 30);
+  assert.equal(s.getState().interact('librarian')!.state, null);
+});
+
+test('full day loop: village clues → anonymous confession → accusation → infiltration gate', () => {
+  const { store: s } = setup();
+  s.getState().start('세라');
+  visit(s, 'square', ['martha', 'board']);
+  assert.ok(p(s).flags.includes('knows_cottage'));
+  visit(s, 'library', ['librarian', 'evan']);
+  visit(s, 'cottage', ['window']);
+  assert.deepEqual([...p(s).clues].sort(), ['librarian_ink', 'mage_script', 'notice', 'tally'].sort());
+
+  s.getState().beginNight();
+  assert.ok(p(s).clues.includes('ink_sleeve'), 'the first night shows the inked sleeve');
+  talkUntil(s, 'present');
   assert.equal(p(s).guard, 75);
-  for (const id of ['notice', 'children', 'tally']) s.getState().present(id);
-  assert.equal(p(s).guard, 35);
-  const once = structuredClone(p(s));
+  // A wrong name costs guard and blocks another try tonight.
+  assert.ok(canAccuse(chapter1, p(s)));
+  s.getState().accuse('evan');
+  assert.equal(p(s).identified, false);
+  assert.equal(p(s).guard, 90);
+  s.getState().accuse('librarian');
+  assert.equal(p(s).identified, false, 'only one accusation per night');
   s.getState().present('notice');
-  s.getState().present('primer');
-  assert.deepEqual(p(s), once, 'a clue counts once and must be owned');
+  s.getState().present('tally');
+  s.getState().present('librarian_ink');
+  assert.equal(p(s).guard, 60, 'identity clues cannot be presented');
   talkUntil(s, 'end');
-  assert.equal(canInfiltrate(chapter1, p(s)), false);
-  s.getState().infiltrate();
-  assert.equal(p(s).phase, 'night');
   s.getState().endNight();
   assert.equal(p(s).day, 2);
-  assert.equal(p(s).phase, 'day');
-  assert.equal(p(s).actionsLeft, 3);
+  assert.equal(p(s).slot, 0);
 
-  s.getState().visit('shop');
-  s.getState().visit('post');
-  s.getState().beginNight();
-  assert.equal(p(s).nodeId, 'n2_0');
-  talkUntil(s, 'present', { n2_2: 'judge' });
-  assert.equal(p(s).guard, 40);
-  s.getState().present('primer');
-  s.getState().present('letter');
-  assert.equal(p(s).guard, 10);
-  // Presenting is only possible at the present node, not before or after.
-  talkUntil(s, 'end');
-  s.getState().infiltrate();
-  assert.equal(p(s).phase, 'dungeon');
-  assert.equal(p(s).attempts, 1);
-  s.getState().failInfiltration();
-  assert.equal(p(s).phase, 'night');
-  assert.equal(p(s).guard, 20);
-  s.getState().infiltrate();
-  s.getState().failInfiltration();
-  assert.equal(p(s).guard, 30);
-  assert.equal(p(s).attempts, 2);
-  s.getState().infiltrate();
-  assert.equal(p(s).phase, 'night', 'guard too high and attempts used up');
-  s.getState().endNight();
-  assert.equal(p(s).day, 3);
-  assert.equal(p(s).attempts, 0);
-  s.getState().beginNight();
-  assert.equal(p(s).nodeId, 'n3_0');
-  talkUntil(s, 'end');
-  s.getState().endNight();
-  s.getState().beginNight();
-  assert.equal(p(s).nodeId, 'nr_0', 'no day limit: nights after the script repeat');
-});
-
-test('night can begin early, refused actions do not save, and only end nodes finish a night', () => {
-  const { store: s, values } = setup();
-  s.getState().start('세라');
-  s.getState().visit('square');
-  s.getState().beginNight();
-  const saved = values.get(CHAPTER1_SAVE_KEY);
-  const revision = p(s).revision;
-  s.getState().endNight();
-  s.getState().visit('school');
-  s.getState().advance('n9_9');
-  assert.equal(p(s).revision, revision);
-  assert.equal(values.get(CHAPTER1_SAVE_KEY), saved);
-  talkUntil(s, 'end');
-  s.getState().advance(p(s).nodeId!);
-  assert.equal(p(s).phase, 'night');
-  s.getState().endNight();
-  assert.equal(p(s).actionsLeft, 3);
-});
-
-test('save restores at every phase and keeps a corrupt or tampered save untouched', () => {
-  const { store: s, storage, values } = setup();
-  s.getState().start('세라');
-  s.getState().visit('square');
-  assert.deepEqual(createChapter1Store(storage).getState().progress, p(s));
+  s.getState().enter('shop'); talkOut(s, 'bram'); talkOut(s, 'bram'); s.getState().leave();
+  visit(s, 'square', ['children']);
+  visit(s, 'tavern', ['hos']);
+  assert.ok(p(s).clues.includes('letter') && p(s).clues.includes('primer') && p(s).clues.includes('children'));
   s.getState().beginNight();
   talkUntil(s, 'present');
-  assert.deepEqual(createChapter1Store(storage).getState().progress, p(s));
+  s.getState().accuse('bram');
+  assert.equal(p(s).guard, 70, 'bram was met, so naming him is a (wrong) guess');
+  s.getState().endNight();
+  assert.equal(p(s).phase, 'night', 'cannot end before the end node');
+  talkUntil(s, 'end');
+  s.getState().endNight();
+  endDay(s);
+  assert.equal(p(s).day, 4);
+
+  s.getState().beginNight();
+  assert.equal(p(s).nodeId, 'nr_0', 'no day limit: nights after the script repeat');
+  talkUntil(s, 'present');
+  for (const id of ['children', 'primer', 'letter']) s.getState().present(id);
+  assert.equal(p(s).guard, 30);
+  talkUntil(s, 'end');
+  assert.equal(canInfiltrate(chapter1, p(s)), false, 'still nameless');
+  s.getState().accuse('librarian');
+  assert.equal(p(s).identified, true);
+  assert.equal(p(s).guard, 20);
+  assert.ok(p(s).log.some(l => l.speaker === 'theodor' && l.text.includes('테오도르')));
+  s.getState().infiltrate();
+  assert.equal(p(s).phase, 'dungeon');
+});
+
+test('infiltration needs a name and a low guard; failing returns to the confessional', () => {
+  const { store: s, values } = setup();
+  s.getState().start('세라');
+  const save = JSON.parse(values.get(CHAPTER1_SAVE_KEY)!);
+  Object.assign(save.state, { phase: 'night', nodeId: 'n2_end', guard: 15, clues: ['ink_sleeve'], identified: false });
+  values.set(CHAPTER1_SAVE_KEY, JSON.stringify(save));
+  const fresh = createChapter1Store({ getItem: k => values.get(k) ?? null, setItem: (k, v) => { values.set(k, v); } });
+  const q = () => fresh.getState().progress!;
+  assert.equal(canInfiltrate(chapter1, q()), false, 'nameless');
+  save.state.identified = true;
+  values.set(CHAPTER1_SAVE_KEY, JSON.stringify(save));
+  const named = createChapter1Store({ getItem: k => values.get(k) ?? null, setItem: (k, v) => { values.set(k, v); } });
+  named.getState().infiltrate();
+  assert.equal(named.getState().progress!.phase, 'dungeon');
+  named.getState().failInfiltration();
+  assert.equal(named.getState().progress!.guard, 25);
+  named.getState().infiltrate();
+  assert.equal(named.getState().progress!.phase, 'night');
+});
+
+test('save restores mid-location and mid-choice; corrupt, tampered and retired saves stay untouched', () => {
+  const { store: s, storage, values } = setup();
+  s.getState().start('세라');
+  s.getState().enter('library');
+  s.getState().interact('librarian');
+  const restored = createChapter1Store(storage).getState().progress;
+  assert.deepEqual(restored, p(s));
+  assert.equal(restored!.pendingTalk, 'lib_meet');
 
   const good = values.get(CHAPTER1_SAVE_KEY)!;
-  const tampered = JSON.parse(good);
-  tampered.state.clues.push('letter');
-  for (const broken of ['{not json', JSON.stringify(tampered), JSON.stringify({ ...JSON.parse(good), contentVersion: 'old' })]) {
+  const tampered = JSON.parse(good); tampered.state.clues.push('letter');
+  const flagged = JSON.parse(good); flagged.state.flags.push('knows_cottage');
+  const named = JSON.parse(good); named.state.identified = true;
+  const retired = JSON.stringify({ version: 1, contentVersion: 'chapter1-skeleton-1', state: {} });
+  for (const broken of ['{not json', JSON.stringify(tampered), JSON.stringify(flagged), JSON.stringify(named), retired]) {
     values.set(CHAPTER1_SAVE_KEY, broken);
     const loaded = createChapter1Store(storage);
     assert.equal(loaded.getState().progress, null);
     assert.ok(loaded.getState().error);
     assert.equal(values.get(CHAPTER1_SAVE_KEY), broken, 'reading never overwrites');
   }
-  const dungeon = JSON.parse(good);
-  dungeon.state.phase = 'dungeon';
-  assert.throws(() => decodeChapter1(JSON.stringify(dungeon)), /침투/);
+  values.set(CHAPTER1_SAVE_KEY, retired);
+  assert.match(createChapter1Store(storage).getState().error!, /이전 버전/);
+  assert.throws(() => decodeChapter1(JSON.stringify({ ...JSON.parse(good), state: { ...JSON.parse(good).state, phase: 'dungeon' } })));
 });
 
 test('invalid names are refused and a failing storage keeps play going in memory', () => {
@@ -153,17 +217,19 @@ test('invalid names are refused and a failing storage keeps play going in memory
   assert.equal(failing.getState().hasSave, false);
 });
 
-test('content parser rejects loops, stray endings and unreachable clues', () => {
+test('content parser rejects loops, unreachable clues, hidden places without a key and stray talkers', () => {
   const loop = structuredClone(raw);
   loop.scenario.nodes.find(n => n.id === 'n1_2')!.next = 'n1_0';
   assert.throws(() => parseChapter1(loop), /순환/);
-  const stray = structuredClone(raw);
-  stray.nodeModes = Object.fromEntries(Object.entries(stray.nodeModes).filter(([id]) => id !== 'n1_end')) as typeof stray.nodeModes;
-  assert.throws(() => parseChapter1(stray), /ending/);
   const orphan = structuredClone(raw);
-  orphan.locations = orphan.locations.filter(l => l.id !== 'post');
+  orphan.talks = orphan.talks.filter(t => t.id !== 'window_tally');
   assert.throws(() => parseChapter1(orphan), /획득 경로/);
-  const badGuard = structuredClone(raw) as typeof raw & { choiceGuard: Record<string, number> };
-  badGuard.choiceGuard['n1_1:missing'] = -5;
-  assert.throws(() => parseChapter1(badGuard), /choiceGuard/);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- deliberately broken copies
+  const locked: any = structuredClone(raw);
+  locked.talks = locked.talks.map((t: object) => ({ ...t, flag: undefined }));
+  assert.throws(() => parseChapter1(locked), /열리는 경로/);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- deliberately broken copies
+  const absent: any = structuredClone(raw);
+  absent.locations = absent.locations.map((l: { slots: ({ id: string }[] | null)[] }) => ({ ...l, slots: l.slots.map(slot => slot && slot.filter(x => x.id !== 'evan')) }));
+  assert.throws(() => parseChapter1(absent), /등장하지 않는/);
 });

@@ -62,7 +62,7 @@ export default function PrologueApp(){
   <header className="pro-header"><span>THE FIRST ACT <i/> {menu?'기억은 누구의 것인가':p.phase==='village'?`제1장 · ${p.name}`:'프롤로그 · 최초의 사도'}</span><nav><button aria-pressed={reduced} onClick={()=>setReduced(v=>!v)}>연출 {reduced?'약하게':'보통'}</button>{!menu&&<button onClick={title}>타이틀</button>}</nav></header>
   {menu?<section className="pro-title"><img src="/assets/prologue/theatre.svg" alt="붉은 막과 조잡한 인형극 무대"/><div><p>당신의 자리는 아직, 객석에 있습니다.</p><h1>니알라토텝의 사도</h1><p className="pro-subtitle">THE APOSTLE · PROLOGUE</p>{confirm?<div className="pro-confirm"><p>프롤로그 저장을 교체하고 새 공연을 시작할까요?<br/>기존 에밀리아 테스트 저장은 유지됩니다.</p><button onClick={()=>setConfirm(false)}>취소</button><button onClick={()=>transition(start)}>새 공연 시작</button></div>:<><button className="pro-main-button" onClick={()=>game.hasSave||game.error?setConfirm(true):transition(start)}>막을 올리다</button>{game.hasSave&&<button onClick={()=>setMenu(false)}>이어서 관람하기</button>}<button className="pro-legacy-link" onClick={()=>setLegacy(true)}>기존 에밀리아 테스트 이어하기</button></>}</div></section>:
    (p.phase==='dungeon'||p.phase==='core')?(p.dungeon.roomId==='altar'?<AltarDungeon store={store} reduced={reduced} onTitle={title}/>:<PrologueDungeon store={store} reduced={reduced} onTitle={title}/>):
-   p.phase==='village'?<Chapter1App name={p.name}/>:
+   p.phase==='village'?<Chapter1App name={p.name} reduced={reduced}/>:
    <section className={`pro-story ${m.scene==='theatre'&&theatreOpening&&p.nodeId==='myth_0'?'theatre-opening':''}`} key={m.scene}>
     {visual}
     {m.mode==='transfer'&&<p className="identity-transfer">이제 당신은, {p.name}입니다.</p>}
