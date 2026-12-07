@@ -3,5 +3,8 @@
   "source_branch": "chapter1-library",
   "content_version": "first-act-altar-7",
   "chapter1_content_version": "chapter1-town-3",
-  "visual_release": "theatre-v2-refusal-1+ruins-night-1+guard-meter-1+chapter1-town-3"
+  "visual_release": "theatre-v2-refusal-1+ruins-night-1+guard-meter-1+chapter1-town-3",
+  "commit": "b27a75f",
+  "branch": "chapter1-library",
+  "deployedAt": "2026-12-07T12:49:26.286171Z"
 }
