@@ -10,7 +10,7 @@ export interface TownBridge {
   paused: () => boolean; reduced: () => boolean;
   near: (id: string | null) => void; interact: (id: string) => void; exit: () => void; ready: () => void;
 }
-const GROUND = 600, SPEED = 330, REACH = 120, EXIT_X = 110;
+const GROUND = 600, SPEED = 200, REACH = 120, EXIT_X = 110;
 /** Deterministic pseudo-random so the paper set looks the same on every visit. */
 const rand = (seed: number) => { const x = Math.sin(seed * 9301 + 49297) * 233280; return x - Math.floor(x); };
 const hex = (c: string) => Number.parseInt(c.slice(1), 16);
@@ -70,13 +70,20 @@ export class TownScene extends Phaser.Scene {
       g.fillStyle(0x4a3527, 1); g.fillRect(-8, -230, 16, 230); g.fillRect(-110, -250, 220, 140);
       for (let i = 0; i < 5; i++) { g.fillStyle([0xeadbbb, 0xd8c7a3, 0xf1e5cc][i % 3], 1); g.fillRect(-98 + i * 40, -238 + rand(i) * 30, 34, 50 + rand(i + 9) * 30); }
       c.add(g);
+    } else if (o.id === 'confessional') {
+      const g = this.add.graphics();
+      g.fillStyle(0x120c14, .35); g.fillRect(-82, -268, 176, 268);
+      g.fillStyle(0x3a2a22, 1); g.fillRect(-90, -276, 176, 276); g.fillTriangle(-100, -276, -2, -330, 96, -276);
+      g.fillStyle(0x140f18, 1); g.fillRect(-60, -230, 116, 200);
+      g.lineStyle(4, 0x6b5440, 1); for (let i = -60; i < 56; i += 22) { g.lineBetween(i, -230, i + 40, -150); g.lineBetween(i + 40, -230, i, -150); }
+      c.add(g);
     } else if (o.id === 'window') {
       const g = this.add.graphics();
       g.fillStyle(0x1b1620, 1); g.fillRect(-90, -330, 180, 150); g.fillStyle(0xe7b75f, .25); g.fillRect(-80, -320, 160, 130);
       g.lineStyle(8, 0x5b4331, 1); g.strokeRect(-90, -330, 180, 150); g.lineBetween(0, -330, 0, -180); g.lineBetween(-90, -255, 90, -255);
       c.add(g);
     }
-    const label = this.add.text(o.x, GROUND - (npc?.small ? 150 : o.id === 'window' ? 350 : o.id === 'board' ? 270 : 230), this.bridge.label(o.id),
+    const label = this.add.text(o.x, GROUND - (npc?.small ? 150 : o.id === 'window' ? 350 : o.id === 'confessional' ? 355 : o.id === 'board' ? 270 : 230), this.bridge.label(o.id),
       { fontFamily: 'Memory Serif, serif', fontSize: '18px', color: '#2c2028', backgroundColor: '#efe1c3', padding: { x: 9, y: 4 } }).setOrigin(.5).setDepth(7);
     this.labels.set(o.id, label);
   }
@@ -100,6 +107,14 @@ export class TownScene extends Phaser.Scene {
         fill(0x2b2422, x + 40, GROUND - h + 50, 40, 50); fill(0x2b2422, x + 120, GROUND - h + 50, 40, 50);
       }
       g.fillStyle(0x9aa6a0, 1); g.fillEllipse(width * .55, GROUND - 10, 260, 50);
+    } else if (style === 'church') {
+      fill(0x241d26, 0, 0, width, 720);
+      for (let x = 160; x < width; x += 260) { g.fillStyle(0x352a33, 1); g.fillRect(x - 18, 0, 36, GROUND); }
+      g.fillStyle(0x3d3046, 1); g.fillRect(560, 90, 160, 280); g.fillTriangle(560, 90, 640, 20, 720, 90);
+      const glass = [0x7a3043, 0x3f5568, 0x8a6a3a, 0x50603f];
+      for (let i = 0; i < 12; i++) { g.fillStyle(glass[i % 4], .85); g.fillRect(572 + (i % 3) * 46, 104 + Math.floor(i / 3) * 64, 40, 58); }
+      g.fillStyle(0xe7b75f, .07); g.fillTriangle(640, 120, 420, GROUND, 860, GROUND);
+      for (let x = 260; x < width - 200; x += 230) { g.fillStyle(0x4a3527, 1); g.fillRect(x, 520, 150, 22); g.fillRect(x + 8, 470, 10, 80); }
     } else if (style === 'shop') {
       fill(0x4e3f33, 0, 0, width, 720);
       for (let x = 300; x < width - 100; x += 260) for (let row = 0; row < 3; row++) {

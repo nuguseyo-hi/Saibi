@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import raw from '../src/content/chapter1/chapter1.json' with { type: 'json' };
 import { chapter1, parseChapter1 } from '../src/chapter1/content.ts';
-import { canAccuse, canInfiltrate, locationOpen, locationVisible, nodeMode, occupants } from '../src/chapter1/rules.ts';
+import { canAccuse, canInfiltrate, chatter, locationOpen, locationVisible, nodeMode, occupants } from '../src/chapter1/rules.ts';
 import { createChapter1Store, decodeChapter1, CHAPTER1_SAVE_KEY } from '../src/chapter1/store.ts';
 
 type Store = ReturnType<typeof createChapter1Store>;
@@ -54,7 +54,7 @@ test('time slots: entering uses the slot, closed places stay shut, evening ends 
   s.getState().enter('cottage');
   assert.equal(p(s).phase, 'map', 'hidden until someone mentions it');
   s.getState().enter('library');
-  assert.deepEqual(occupants(chapter1, p(s), 'library').map(x => x.id), ['librarian']);
+  assert.deepEqual(occupants(chapter1, p(s), 'library').map(x => x.id), ['librarian', 'ida']);
   s.getState().leave();
   assert.equal(p(s).slot, 1);
   s.getState().enter('library');
@@ -232,4 +232,41 @@ test('content parser rejects loops, unreachable clues, hidden places without a k
   const absent: any = structuredClone(raw);
   absent.locations = absent.locations.map((l: { slots: ({ id: string }[] | null)[] }) => ({ ...l, slots: l.slots.map(slot => slot && slot.filter(x => x.id !== 'evan')) }));
   assert.throws(() => parseChapter1(absent), /등장하지 않는/);
+});
+
+test('everyday chatter rotates with day and time, gives no clues, and every place fits one screen', () => {
+  const { store: s } = setup();
+  s.getState().start('세라');
+  const morning = chatter(chapter1, p(s), 'martha');
+  s.getState().enter('church');
+  assert.deepEqual(occupants(chapter1, p(s), 'church').map(x => x.id), ['orna', 'confessional']);
+  talkOut(s, 'orna');
+  const clues = [...p(s).clues];
+  const said = s.getState().interact('confessional')!;
+  assert.equal(said.state, null);
+  assert.deepEqual(p(s).clues, clues, 'chatter never awards clues');
+  s.getState().leave();
+  assert.notEqual(chatter(chapter1, p(s), 'martha'), morning, 'a new time of day brings a new line');
+  assert.ok(chapter1.idle.martha.some(line => line.includes('의문의 고해실')));
+  for (const l of chapter1.locations) assert.equal(l.width, 1280, `${l.id} fits one screen`);
+});
+
+test('a chapter1-town-2 save converts on read: same progress, new people start as strangers', () => {
+  const { store: s, storage, values } = setup();
+  s.getState().start('세라');
+  s.getState().enter('library');
+  talkOut(s, 'librarian');
+  s.getState().leave();
+  const old = JSON.parse(values.get(CHAPTER1_SAVE_KEY)!);
+  old.contentVersion = 'chapter1-town-2';
+  for (const id of ['gren', 'kyle', 'ida', 'lio', 'orna']) delete old.state.affinity[id];
+  const raw = JSON.stringify(old);
+  values.set(CHAPTER1_SAVE_KEY, raw);
+  const loaded = createChapter1Store(storage);
+  assert.equal(loaded.getState().error, null);
+  assert.equal(loaded.getState().progress!.affinity.librarian, p(s).affinity.librarian);
+  assert.equal(loaded.getState().progress!.affinity.orna, 0);
+  assert.equal(values.get(CHAPTER1_SAVE_KEY), raw, 'reading alone does not rewrite the old save');
+  loaded.getState().enter('square');
+  assert.equal(JSON.parse(values.get(CHAPTER1_SAVE_KEY)!).contentVersion, chapter1.contentVersion, 'the next save uses the new version');
 });

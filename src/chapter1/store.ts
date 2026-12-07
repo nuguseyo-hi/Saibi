@@ -11,6 +11,8 @@ export const CHAPTER1_SAVE_KEY = 'saibi.chapter1.v1';
 const SAVE_VERSION = 1;
 /** Versions this build knows about but cannot convert (the 20-minute skeleton release). */
 const RETIRED_VERSIONS = ['chapter1-skeleton-1'];
+/** Older content this build converts on read (the original stays untouched until the next save). */
+const MIGRATABLE_VERSIONS = ['chapter1-town-2'];
 
 export const validChapterName = (name: unknown): name is string =>
   typeof name === 'string' && [...name.trim()].length >= 1 && [...name.trim()].length <= 20 && !/[\u0000-\u001f\u007f]/u.test(name);
@@ -24,8 +26,11 @@ const sameSet = (a: string[], b: Set<string>) => a.length === b.size && a.every(
 export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chapter1State {
   const e: unknown = JSON.parse(raw);
   if (record(e) && RETIRED_VERSIONS.includes(String(e.contentVersion))) bad('이전 버전(뼈대)의 제1장 저장이라 이어갈 수 없습니다');
-  if (!record(e) || e.version !== SAVE_VERSION || e.contentVersion !== c.contentVersion || !record(e.state)) bad('버전');
+  const migratable = record(e) && MIGRATABLE_VERSIONS.includes(String(e.contentVersion)) && record(e.state);
+  if (!record(e) || e.version !== SAVE_VERSION || (e.contentVersion !== c.contentVersion && !migratable) || !record(e.state)) bad('버전');
   const s = e.state;
+  // chapter1-town-2 → town-3: same shape; people added later start as strangers.
+  if (migratable && record(s.affinity)) for (const n of c.npcs) if (!Object.hasOwn(s.affinity, n.id)) s.affinity[n.id] = 0;
   const keys = ['phase', 'day', 'slot', 'locationId', 'guard', 'affinity', 'talked', 'chatted', 'pendingTalk', 'clues', 'presented', 'flags',
     'identified', 'accusedTonight', 'nodeId', 'attempts', 'log', 'name', 'revision'];
   if (Object.keys(s).length !== keys.length || !keys.every(k => Object.hasOwn(s, k))) bad('필드');

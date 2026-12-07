@@ -59,6 +59,11 @@ export function leave(_c: Chapter1Content, s: Chapter1State): Chapter1State | nu
   if (s.phase !== 'location' || s.pendingTalk) return null;
   return { ...s, phase: 'map', locationId: null, slot: s.slot + 1 };
 }
+/** Everyday small talk: changes with the day and the time of day, never gives clues. */
+export function chatter(c: Chapter1Content, s: Chapter1State, who: string): string {
+  const lines = c.idle[who];
+  return lines[(s.day - 1 + s.slot) % lines.length];
+}
 export function interact(c: Chapter1Content, s: Chapter1State, who: string): InteractionResult | null {
   if (s.phase !== 'location' || !s.locationId || s.pendingTalk || !occupants(c, s, s.locationId).some(p => p.id === who)) return null;
   const talk = nextTalk(c, s, who), npc = isNpc(c, who), max = c.rules.affinityMax;
@@ -70,7 +75,7 @@ export function interact(c: Chapter1Content, s: Chapter1State, who: string): Int
       pendingTalk: talk.choices ? talk.id : null, log: [...s.log, ...talk.lines] };
     return { state: next, lines: talk.lines, gained: { affinity: npc ? next.affinity[who] - s.affinity[who] : 0, clue: talk.clue, flag: talk.flag }, choices: talk.choices };
   }
-  const line: TalkLine = { speaker: npc ? who : 'narrator', text: c.idle[who] };
+  const line: TalkLine = { speaker: npc ? who : 'narrator', text: chatter(c, s, who) };
   // A short daily chat still deepens the relationship once per person per day.
   if (npc && !s.chatted.includes(who) && c.rules.dailyChatAffinity > 0) {
     const next = { ...s, chatted: [...s.chatted, who], affinity: { ...s.affinity, [who]: clamp(s.affinity[who] + c.rules.dailyChatAffinity, max) }, log: [...s.log, line] };

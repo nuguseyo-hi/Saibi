@@ -21,7 +21,7 @@ export interface AccuseDef { confessor: string; requiresAll: string[]; requiresA
 export type NodeMode = 'dialogue' | 'present' | 'end';
 export interface Chapter1Content {
   contentVersion: string; title: string; characterId: string; confessorName: string; rules: Chapter1Rules;
-  npcs: NpcDef[]; objects: ObjectDef[]; locations: LocationDef[]; talks: TalkDef[]; idle: Record<string, string>;
+  npcs: NpcDef[]; objects: ObjectDef[]; locations: LocationDef[]; talks: TalkDef[]; idle: Record<string, string[]>;
   clues: ClueDef[]; accuse: AccuseDef; nights: { day: number; startNodeId: string }[]; repeatNightStartNodeId: string;
   nodeModes: Record<string, NodeMode>; nodeClues: Record<string, string>; choiceGuard: Record<string, number>; scenario: Scenario;
 }
@@ -102,7 +102,7 @@ export function parseChapter1(input: unknown): Chapter1Content {
     check(placed.has(String(t.who)), `talk ${t.id}: 어디에도 등장하지 않는 대상`);
   }
   check(record(input.idle), 'idle');
-  for (const id of entityIds) check(nonempty(input.idle[id]), `idle.${id}`);
+  for (const id of entityIds) check(Array.isArray(input.idle[id]) && input.idle[id].length > 0 && input.idle[id].every(nonempty), `idle.${id}`);
   for (const l of input.locations as LocationDef[]) if (l.hiddenUntilFlag) check(flags.has(l.hiddenUntilFlag), `location ${l.id}: 열리는 경로 없음`);
 
   const nodeIds = new Set(scenario.nodes.map(n => n.id));
