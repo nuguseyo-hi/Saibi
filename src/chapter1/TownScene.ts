@@ -77,7 +77,7 @@ export class TownScene extends Phaser.Scene {
     if (npc) {
       const figures = npc.small ? [{ dx: -34, s: .62 }, { dx: 34, s: .58 }] : [{ dx: 0, s: 1 }];
       for (const [i, f] of figures.entries()) {
-        const g = this.add.graphics(), h = 200 * f.s, w = 90 * f.s;
+        const g = this.add.graphics(), h = 275 * f.s, w = 110 * f.s;
         g.fillStyle(0x120c14, .35); g.fillTriangle(f.dx - w / 2 + 8, 4, f.dx + 8, -h + 30 * f.s, f.dx + w / 2 + 8, 4);
         g.fillStyle(hex(npc.color), 1); g.fillTriangle(f.dx - w / 2, 0, f.dx, -h + 30 * f.s, f.dx + w / 2, 0);
         g.fillRect(f.dx - w / 4, -h * .62, w / 2, h * .62);

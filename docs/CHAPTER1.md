@@ -70,7 +70,8 @@
 ## 아트 (P2, 2026-12-07)
 
 - 원본: GitHub 릴리스 `art-p2-2026-12-07`의 ZIP(`art/p2-download` 브랜치). `python3 scripts/build-p2-art.py <압축 푼 폴더>`로 WebP 변환. 투명 여백 자르기와 균일 축소만 한다.
-- 마을 전신: `public/assets/chapter1/standing/<id>.webp`, 모두 50%로 변환 후 장면에서 0.6배(`FIGURE_SCALE`)로 그려 서로의 키 비율을 유지한다. 그림이 없는 인물(노엘)은 종이 실루엣을 그린다.
+- 마을 전신(SD 재작업, 12/9): `public/assets/chapter1/standing/<id>.webp`. 받은 그림의 축척이 제각각이라 인물별 게임 속 키(`build-p2-art.py`의 `STANDING_HEIGHT`, 어른 252–288px·아이 205px, 플레이어 인형 285px 기준)에 맞춰 변환하고 장면에서 0.6배(`FIGURE_SCALE`)로 그린다. 그림이 없는 인물(노엘)은 같은 키의 종이 실루엣을 그린다.
+- 대화 초상(12/9 교체): 프롤로그 금발 기사 초상 그림체로 다시 그린 11장. 이 스크립트는 압축에 들어 있는 폴더만 처리하므로 일부만 다시 받아도 된다.
 - 대화 초상: `portraits/<id>-<표정>.webp`. 데이터의 `npcs[].portraits`(기본 `neutral`)와 대사 줄의 선택 항목 `expression`(예: 마르타 첫 인사 `laugh`)으로 고른다. 화자가 그 표정을 갖고 있지 않으면 데이터 검증에서 거부한다.
 - 사물: `objects/<id>.webp`, 데이터의 `height`(표시 높이)·`lift`(바닥에서 띄우는 높이, 오두막 창문 170).
 - 마을 플레이어: 임시로 프롤로그 금발 인형 옆모습(`prologue/dungeon-v2/blond-side.webp`, 높이 285).
