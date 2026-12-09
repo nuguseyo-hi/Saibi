@@ -70,9 +70,10 @@
 ## 아트 (P2, 2026-12-07)
 
 - 원본: GitHub 릴리스 `art-p2-2026-12-07`의 ZIP(`art/p2-download` 브랜치). `python3 scripts/build-p2-art.py <압축 푼 폴더>`로 WebP 변환. 투명 여백 자르기와 균일 축소만 한다.
-- 마을 전신(SD 재작업, 12/9): `public/assets/chapter1/standing/<id>.webp`. 받은 그림의 축척이 제각각이라 인물별 게임 속 키(`build-p2-art.py`의 `STANDING_HEIGHT`, 어른 252–288px·아이 205px, 플레이어 인형 285px 기준)에 맞춰 변환하고 장면에서 0.6배(`FIGURE_SCALE`)로 그린다. 그림이 없는 인물(노엘)은 같은 키의 종이 실루엣을 그린다.
-- 대화 초상(12/9 교체): 프롤로그 금발 기사 초상 그림체로 다시 그린 11장. 이 스크립트는 압축에 들어 있는 폴더만 처리하므로 일부만 다시 받아도 된다.
-- 대화 초상: `portraits/<id>-<표정>.webp`. 데이터의 `npcs[].portraits`(기본 `neutral`)와 대사 줄의 선택 항목 `expression`(예: 마르타 첫 인사 `laugh`)으로 고른다. 화자가 그 표정을 갖고 있지 않으면 데이터 검증에서 거부한다.
+- 마을 전신(SD, 플레이어 머리 비율에 맞춘 판, 12/9 `thousand-masks-p2-headscale.zip`): `public/assets/chapter1/standing/<id>.webp`. 묶음 전체가 플레이어 인형과 같은 축척으로 그려져 있어 모두 같은 배율로 줄인다. 가장 큰 인물이 플레이어 키(285px)가 되고, 장면에서 0.6배(`FIGURE_SCALE`)로 그린다. 아이들은 그림대로 작다. 그림이 없는 인물(노엘)은 같은 키의 종이 실루엣을 그린다.
+- 대화 초상(12/9 교체): 프롤로그 금발 기사 초상 그림체로 다시 그린 11장(지금은 결말 등 큰 연출용으로 보관). `build-p2-art.py`는 압축에 들어 있는 폴더만 처리하므로 일부만 다시 받아도 된다.
+- 인물별 대화창(12/9, 아트 브랜치 `art/p2-download`의 `thousand-masks-character-dialogue-ui.zip`): 이름판과 가슴 위 초상이 그려진 1536×512 대화창 한 장을 인물·표정마다 `chapter1.json`의 `dialogueFrames`로 쓴다. `scripts/build-dialogue-art.py`가 자르지 않고 WebP로만 바꾼다(대사 칸 x 130–1100, y 330–480). 대화창 그림이 없는 화자(노엘 등)는 프롤로그와 같은 인쇄 대화틀과 이름 타일을 쓴다.
+- 표정 선택: 데이터의 `npcs[].dialogueFrames`(기본 `neutral`)와 대사 줄의 선택 항목 `expression`(예: 마르타 첫 인사 `laugh`)으로 대화창을 고른다. 화자가 그 표정을 갖고 있지 않으면 데이터 검증에서 거부한다.
 - 사물: `objects/<id>.webp`, 데이터의 `height`(표시 높이)·`lift`(바닥에서 띄우는 높이, 오두막 창문 170).
 - 마을 플레이어: 임시로 프롤로그 금발 인형 옆모습(`prologue/dungeon-v2/blond-side.webp`, 높이 285).
 - 프롤로그 던전: `prologue/dungeon-v2/`의 회랑·예배당·제단 배경(1672×941). 세 방을 한 화면(1280×720)으로 다시 짜 그림 속 선반·책·계단·천사 위에 실제 발판과 편집 문장을 맞췄다(자세히는 [SIDE_SCROLL_DUNGEON.md](SIDE_SCROLL_DUNGEON.md#단일-화면-방-구조-first-act-altar-8), 저장 버전 `first-act-altar-8`). 조종 인형은 로브 옆모습, 관찰 대상과 손잡기 후 조종 인형은 금발 앞·옆모습, 인형 설정은 높이 140·폭 51·원본 높이 680.

@@ -7,8 +7,9 @@ export interface NpcDef {
   id: string; name: string; role: string; color: string; accent: string; accusable: boolean; small?: boolean;
   /** Full-body town figure; without one the scene draws a paper silhouette. */
   sprite?: string;
-  /** Dialogue portraits by expression; `neutral` is the default. */
-  portraits?: Record<string, string>;
+  /** Painted dialogue boxes (name plate + bust, 1536×512) by expression; `neutral` is the default.
+   * Speakers without one use the prologue's plain dialogue frame. */
+  dialogueFrames?: Record<string, string>;
 }
 export interface ObjectDef { id: string; name: string; sprite?: string; height?: number; lift?: number }
 export interface Placement { id: string; x: number }
@@ -61,7 +62,7 @@ export function parseChapter1(input: unknown): Chapter1Content {
   const entityIds = uniqueIds(input.objects, 'object', new Set(npcIds));
   for (const n of input.npcs as Record<string, unknown>[]) {
     check(n.sprite === undefined || asset(n.sprite), `npc ${String(n.id)}.sprite`);
-    check(n.portraits === undefined || (record(n.portraits) && asset(n.portraits.neutral) && Object.values(n.portraits).every(asset)), `npc ${String(n.id)}.portraits`);
+    check(n.dialogueFrames === undefined || (record(n.dialogueFrames) && asset(n.dialogueFrames.neutral) && Object.values(n.dialogueFrames).every(asset)), `npc ${String(n.id)}.dialogueFrames`);
   }
   for (const o of input.objects) {
     check(record(o) && nonempty(o.name), 'object name');
@@ -105,7 +106,7 @@ export function parseChapter1(input: unknown): Chapter1Content {
     // An expression must exist as a portrait of the person who speaks the line.
     for (const x of t.lines as Record<string, unknown>[]) if (x.expression !== undefined) {
       const speaker = (input.npcs as NpcDef[]).find(n => n.id === x.speaker);
-      check(typeof x.expression === 'string' && !!speaker?.portraits?.[x.expression], `talk ${t.id}: 표정 ${String(x.expression)}`);
+      check(typeof x.expression === 'string' && !!speaker?.dialogueFrames?.[x.expression], `talk ${t.id}: 표정 ${String(x.expression)}`);
     }
     for (const key of ['clue', 'requiresClue'] as const) if (t[key] !== undefined) check(clueIds.has(String(t[key])), `talk ${t.id}.${key}`);
     if (t.flag !== undefined) { check(safeId(t.flag), `talk ${t.id}.flag`); flags.add(t.flag); }

@@ -45,13 +45,30 @@
 .c1-loading{position:absolute;left:50%;top:45%;transform:translateX(-50%);color:#cdb282}
 .c1-hint{min-height:22px;margin:8px 0 0;text-align:center;font-size:13px;color:#cdb282}
 .c1-talk{position:absolute;left:5%;right:5%;bottom:30px;z-index:12}
-.c1-talk .dialogue-panel{background:linear-gradient(110deg,#191723f7,#211a26f4);border-color:#bd9b665c}
-.c1-talk .dialogue-text{font-size:clamp(16px,1.4vw,21px);line-height:1.8}
 .c1-talk .choices{max-width:760px}
-.c1-portrait{position:absolute;right:1%;bottom:calc(100% - 64px);height:min(44vh,400px);width:auto;pointer-events:none;filter:drop-shadow(0 8px 14px #000a);animation:c1-portrait-in .25s ease-out}
-.c1-talk .dialogue-panel{position:relative;z-index:1}
-@keyframes c1-portrait-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.c1-portrait{animation:none}}
+/* Town dialogue uses the prologue's printed dialogue frame (theatre-v2/dialogue-frame.webp) with the same
+   name tiles; sizes are in cqw of the dialogue box itself (the prologue's are of its 1672-wide stage, panel 95.5%). */
+.c1-talk{container-type:inline-size}
+.c1-talk .dialogue-panel{position:relative;z-index:1;width:100%;aspect-ratio:2101/359;min-height:0;padding:0;border:0;box-shadow:none;backdrop-filter:none;background:url('/assets/prologue/theatre-v2/dialogue-frame.webp') 0 0/100% 100% no-repeat}
+.c1-talk .dialogue-panel:before,.c1-talk .dialogue-panel:after{display:none}
+.c1-talk .speaker{position:absolute;left:16.8%;top:12.81%;gap:0;letter-spacing:0;z-index:3}
+.c1-talk .speaker-line,.c1-talk .speaker-caption{display:none}
+.c1-talk .speaker-tiles{display:flex;gap:.52cqw;background:#0b0b0d;padding:0 .52cqw 0 0}
+.c1-talk .speaker-tiles>span{display:grid;place-items:center;width:3.05cqw;height:3.09cqw;background:#ede4cf;color:#141414;font-size:2.15cqw;line-height:1;box-shadow:inset 0 0 .3cqw #9c8f7466}
+.c1-talk .speaker-tiles>span:nth-child(even){background:#151518;color:#f2ead8;box-shadow:inset 0 0 0 1px #3a3a3e}
+.c1-talk .dialogue-text{position:absolute;left:16%;right:9.5%;top:38.5%;margin:0;min-height:0;font-size:max(13px,1.85cqw);line-height:1.6;color:#f7f2e7;text-shadow:0 .1cqw .15cqw #000c;letter-spacing:.02em}
+.c1-talk .dialogue-bottom{position:absolute;left:16%;right:8%;top:73.5%;color:#d8d1c4;font-size:max(10px,.82cqw);z-index:2}
+.c1-talk .next-button{font-size:max(12px,1.41cqw);color:#f4efe4;padding:.2cqw .4cqw;letter-spacing:.08em}
+/* Speakers with painted dialogue art (scripts/build-dialogue-art.py): the whole 1536×512 canvas is the box,
+   name plate and bust included, the head rising above the box. Text sits on the painted grey field
+   (x 130–1100, y 330–480 of the canvas); the invisible next button covers the painted ◇. */
+.c1-talk.has-frame .dialogue-panel{aspect-ratio:1536/512;background:var(--frame) 0 0/100% 100% no-repeat}
+.c1-talk.has-frame .speaker{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.c1-talk.has-frame .dialogue-text{left:9.4%;right:29.5%;top:66%;font-size:max(13px,1.72cqw)}
+.c1-talk.has-frame .dialogue-bottom{left:9.4%;right:29.5%;top:86.6%}
+.c1-talk.has-frame .next-button{color:transparent;text-shadow:none}
+.c1-talk.has-frame .c1-talk-above{position:absolute;left:9%;width:58%;bottom:15.2cqw;z-index:3}
+.c1-talk.has-frame .c1-talk-above .choices{margin:0}
 .c1-notes{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 10px;padding:0}
 .c1-notes li{padding:7px 12px;background:#efe1c3;color:#3b2621;font-size:13px;border-left:4px solid #7a3043;animation:c1-paper-in .35s ease-out}
 

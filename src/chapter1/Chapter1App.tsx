@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useStore } from 'zustand';
 import type Phaser from 'phaser';
 import { ChoiceList, DialogueBox, DialogueLog } from '../components/Dialogue';
@@ -152,7 +152,7 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
   }, [!!convo]);
   const nearLabel = near === null ? null : near === '__exit' ? '나가기' : entityLabel(p, near);
   const talker = line && chapter1.npcs.find(n => n.id === line.speaker);
-  const portrait = talker?.portraits?.[line?.expression ?? 'neutral'] ?? talker?.portraits?.neutral;
+  const frame = talker?.dialogueFrames?.[line?.expression ?? 'neutral'] ?? talker?.dialogueFrames?.neutral;
   return <section className="c1-location">
     <div className="c1-location-head">
       <div><p className="c1-eyebrow">DAY {pad(p.day)} · {slotName(p)}</p><h1>{location.name}</h1></div>
@@ -162,11 +162,12 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
     {!loaded && !loadError && <p className="c1-loading">장소를 펼치는 중…</p>}
     {loadError && <p role="alert" className="c1-alert">장소를 불러오지 못했습니다. 새로고침해 주세요.</p>}
     <p className="c1-hint">{convo ? '' : nearLabel ? `E · ${nearLabel}${near === '__exit' ? '' : ' 살펴보기 / 말 걸기'}` : 'A/D 또는 ←/→ 로 걷기 · 다가가서 E'}</p>
-    {convo && line && <div className="c1-talk">
-      {portrait && <img key={portrait} className="c1-portrait" src={portrait} alt={`${speakerName(p, line.speaker)}의 초상`} />}
-      {convo.notes.length > 0 && atEnd && <ul className="c1-notes" aria-live="polite">{convo.notes.map(n => <li key={n}>{n}</li>)}</ul>}
-      {showChoices && <ChoiceList choices={convo.choices!.map(c => ({ id: c.id, text: c.text, next: 'next' }))} choose={answer} />}
-      <DialogueBox node={lineNode(line, `talk-${convo.index}`)} speaker={speakerName(p, line.speaker)} onNext={next} disabledNext={showChoices}
+    {convo && line && <div className={`c1-talk${frame ? ' has-frame' : ''}`} style={frame ? { '--frame': `url('${frame}')` } as CSSProperties : undefined}>
+      <div className="c1-talk-above">
+        {convo.notes.length > 0 && atEnd && <ul className="c1-notes" aria-live="polite">{convo.notes.map(n => <li key={n}>{n}</li>)}</ul>}
+        {showChoices && <ChoiceList choices={convo.choices!.map(c => ({ id: c.id, text: c.text, next: 'next' }))} choose={answer} />}
+      </div>
+      <DialogueBox theatre node={lineNode(line, `talk-${convo.index}`)} speaker={speakerName(p, line.speaker)} onNext={next} disabledNext={showChoices}
         hint={showChoices ? '대답을 고르세요.' : atEnd ? '대화를 마치려면 다음 · Enter' : undefined} />
     </div>}
   </section>;

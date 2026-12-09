@@ -7,9 +7,9 @@ Each section runs only when its folder (standing, portraits, objects, background
 so a partial redraw replaces just those files.
 
 Only alpha cropping and uniform scaling are applied, never stretching or repainting.
-- Town standing figures (SD redraw, 2026-12-09): the delivered figures are not drawn to one scale, so each is
-  scaled to its in-game height (STANDING_HEIGHT, display px) divided by the scene's FIGURE_SCALE (.6).
-  Adults sit close to the player puppet (285 px) so the accused men stay hard to tell apart by silhouette.
+- Town standing figures (SD, player-matched head scale, art/p2-download 0e87572): the pack is drawn to one
+  scale against the player puppet, so every figure gets the same factor: the tallest figure becomes the player's
+  in-game height (PLAYER_HEIGHT, 285 px) after the scene's FIGURE_SCALE (.6). The children stay smaller.
 - Portraits: one shared scale (70%).
 - Objects: 50%.
 - Prologue dungeon backgrounds: kept at 1672x941.
@@ -27,8 +27,7 @@ PROLOGUE = ROOT / 'public/assets/prologue/dungeon-v2'
 PEOPLE = {'bram': 'bram', 'evan': 'evan', 'gren': 'gren', 'hos': 'hos', 'ida': 'ida', 'kyle': 'kyle',
           'marta': 'martha', 'milo-lina': 'children', 'orna': 'orna', 'rio': 'lio'}
 FIGURE_SCALE = .6
-STANDING_HEIGHT = {'bram': 288, 'gren': 284, 'kyle': 282, 'lio': 278, 'evan': 268, 'martha': 266, 'hos': 262,
-                   'ida': 262, 'orna': 252, 'children': 205}
+PLAYER_HEIGHT = 285
 
 
 def crop(path: Path) -> Image.Image:
@@ -48,9 +47,10 @@ def save(img: Image.Image, out: Path, quality=88):
 
 def main(src: Path):
     if (src / 'standing').is_dir():
-        for name, gid in PEOPLE.items():
-            img = crop(src / 'standing' / f'{name}.png')
-            save(scaled(img, STANDING_HEIGHT[gid] / FIGURE_SCALE / img.height), TOWN / 'standing' / f'{gid}.webp')
+        people = {gid: crop(src / 'standing' / f'{name}.png') for name, gid in PEOPLE.items()}
+        factor = PLAYER_HEIGHT / FIGURE_SCALE / max(img.height for img in people.values())
+        for gid, img in people.items():
+            save(scaled(img, factor), TOWN / 'standing' / f'{gid}.webp')
     if (src / 'portraits').is_dir():
         for f in sorted((src / 'portraits').glob('*.png')):
             name, expression = f.stem.rsplit('-', 1)
