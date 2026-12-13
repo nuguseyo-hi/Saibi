@@ -2,6 +2,7 @@
 .c1-app{position:relative;min-height:calc(100svh - 64px);color:#ebdfc4;background:#16121b}
 .c1-backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .c1-eyebrow{font-size:12px;letter-spacing:.32em;color:#c9b07c}
+.c1-note{margin:14px 0;padding:10px 14px;background:#2a2230e6;border-left:3px solid #c9a86a;color:#e9dcc0;font-size:14px}
 .c1-alert{margin:14px 0;padding:10px 14px;background:#3b1f2be6;border:1px solid #b5626a;color:#f4d2c4;font-size:14px}
 .c1-note{display:block;margin-top:10px;font-size:12px;color:#b9a888}
 .c1-restart{position:absolute;left:20px;bottom:8px;z-index:40;display:flex;gap:12px;align-items:center;font-size:12px;color:#d6c4a0;background:#19141dcc;padding:6px 10px}

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import raw from '../src/content/chapter1/chapter1.json' with { type: 'json' };
 import { chapter1, parseChapter1 } from '../src/chapter1/content.ts';
-import { canAccuse, canInfiltrate, chatter, locationOpen, locationVisible, nodeMode, occupants } from '../src/chapter1/rules.ts';
+import { belongsToRun, canAccuse, canInfiltrate, chatter, locationOpen, locationVisible, nodeMode, occupants } from '../src/chapter1/rules.ts';
 import { createChapter1Store, decodeChapter1, CHAPTER1_SAVE_KEY } from '../src/chapter1/store.ts';
 
 type Store = ReturnType<typeof createChapter1Store>;
@@ -44,7 +44,7 @@ test('content validates: every clue and hidden place has a way in', () => {
 
 test('time slots: entering uses the slot, closed places stay shut, evening ends the day', () => {
   const { store: s } = setup();
-  s.getState().start('세라');
+  s.getState().start('세라', 'run-a');
   assert.equal(p(s).phase, 'map');
   const tavern = chapter1.locations.find(l => l.id === 'tavern')!, cottage = chapter1.locations.find(l => l.id === 'cottage')!;
   assert.equal(locationOpen(p(s), tavern), false);
@@ -73,7 +73,7 @@ test('time slots: entering uses the slot, closed places stay shut, evening ends 
 
 test('affinity: talks unlock with affinity, daily chat adds once a day, choices count', () => {
   const { store: s } = setup();
-  s.getState().start('세라');
+  s.getState().start('세라', 'run-a');
   s.getState().enter('library');
   const first = s.getState().interact('librarian')!;
   assert.ok(first.choices);
@@ -102,7 +102,7 @@ test('affinity: talks unlock with affinity, daily chat adds once a day, choices 
 
 test('full day loop: village clues → anonymous confession → accusation → infiltration gate', () => {
   const { store: s } = setup();
-  s.getState().start('세라');
+  s.getState().start('세라', 'run-a');
   visit(s, 'square', ['martha', 'board']);
   assert.ok(p(s).flags.includes('knows_cottage'));
   visit(s, 'library', ['librarian', 'evan']);
@@ -161,7 +161,7 @@ test('full day loop: village clues → anonymous confession → accusation → i
 
 test('infiltration needs a name and a low guard; failing returns to the confessional', () => {
   const { store: s, values } = setup();
-  s.getState().start('세라');
+  s.getState().start('세라', 'run-a');
   const save = JSON.parse(values.get(CHAPTER1_SAVE_KEY)!);
   Object.assign(save.state, { phase: 'night', nodeId: 'n2_end', guard: 15, clues: ['ink_sleeve'], identified: false });
   values.set(CHAPTER1_SAVE_KEY, JSON.stringify(save));
@@ -181,7 +181,7 @@ test('infiltration needs a name and a low guard; failing returns to the confessi
 
 test('save restores mid-location and mid-choice; corrupt, tampered and retired saves stay untouched', () => {
   const { store: s, storage, values } = setup();
-  s.getState().start('세라');
+  s.getState().start('세라', 'run-a');
   s.getState().enter('library');
   s.getState().interact('librarian');
   const restored = createChapter1Store(storage).getState().progress;
@@ -207,11 +207,11 @@ test('save restores mid-location and mid-choice; corrupt, tampered and retired s
 
 test('invalid names are refused and a failing storage keeps play going in memory', () => {
   const { store: s } = setup();
-  s.getState().start('   ');
+  s.getState().start('   ', 'run-a');
   assert.equal(s.getState().progress, null);
   assert.ok(s.getState().actionError);
   const failing = createChapter1Store({ getItem: () => null, setItem: () => { throw new Error('full'); } });
-  failing.getState().start('세라');
+  failing.getState().start('세라', 'run-a');
   assert.equal(failing.getState().progress!.day, 1);
   assert.ok(failing.getState().error);
   assert.equal(failing.getState().hasSave, false);
@@ -244,7 +244,7 @@ test('content parser rejects loops, unreachable clues, hidden places without a k
 
 test('everyday chatter rotates with day and time, gives no clues, and every place fits one screen', () => {
   const { store: s } = setup();
-  s.getState().start('세라');
+  s.getState().start('세라', 'run-a');
   const morning = chatter(chapter1, p(s), 'martha');
   s.getState().enter('church');
   assert.deepEqual(occupants(chapter1, p(s), 'church').map(x => x.id), ['orna', 'confessional']);
@@ -261,7 +261,7 @@ test('everyday chatter rotates with day and time, gives no clues, and every plac
 
 test('a chapter1-town-2 save converts on read: same progress, new people start as strangers', () => {
   const { store: s, storage, values } = setup();
-  s.getState().start('세라');
+  s.getState().start('세라', 'run-a');
   s.getState().enter('library');
   talkOut(s, 'librarian');
   s.getState().leave();
@@ -277,4 +277,33 @@ test('a chapter1-town-2 save converts on read: same progress, new people start a
   assert.equal(values.get(CHAPTER1_SAVE_KEY), raw, 'reading alone does not rewrite the old save');
   loaded.getState().enter('square');
   assert.equal(JSON.parse(values.get(CHAPTER1_SAVE_KEY)!).contentVersion, chapter1.contentVersion, 'the next save uses the new version');
+});
+
+test('chapter 1 belongs to one prologue run: a new performance does not continue an earlier one', () => {
+  const { store: s, values, storage } = setup();
+  s.getState().start('이아로스', 'run-a');
+  s.getState().enter(chapter1.locations[0].id);
+  const first = p(s);
+  assert.equal(first.runId, 'run-a');
+  assert.ok(belongsToRun(first, 'run-a', '이아로스'));
+  // A new game (new run), even under the same name, and a run under another name are other stories.
+  assert.ok(!belongsToRun(first, 'run-b', '이아로스'));
+  assert.ok(!belongsToRun(first, 'run-a', '세라'));
+  assert.ok(!belongsToRun(null, 'run-a', '이아로스'));
+  // The earlier save stays on disk until the new run starts chapter 1, which replaces it.
+  const reopened = createChapter1Store(storage);
+  assert.deepEqual(reopened.getState().progress, first);
+  reopened.getState().start('세라', 'run-b');
+  const second = decodeChapter1(values.get(CHAPTER1_SAVE_KEY)!);
+  assert.equal(second.name, '세라'); assert.equal(second.runId, 'run-b'); assert.equal(second.day, 1); assert.equal(second.phase, 'map');
+});
+
+test('chapter 1 saves from before run ids belong to the legacy run', () => {
+  const { store: s, values } = setup();
+  s.getState().start('이아로스', 'legacy');
+  const old = JSON.parse(values.get(CHAPTER1_SAVE_KEY)!);
+  delete old.state.runId;
+  assert.equal(decodeChapter1(JSON.stringify(old)).runId, 'legacy');
+  old.state.runId = 'bad run id!';
+  assert.throws(() => decodeChapter1(JSON.stringify(old)));
 });

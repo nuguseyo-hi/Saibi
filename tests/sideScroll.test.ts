@@ -155,3 +155,11 @@ test('altar-7 saves from the scrolling rooms keep progress, move ink with its se
  assert.ok(surfaces('chapel',env).some(r=>restored.dungeon.position.x>=r.x&&restored.dungeon.position.x<=r.x+r.w&&r.y-physics.bodyHeight/2===restored.dungeon.position.y));
  old.contentVersion='first-act-altar-8';assert.throws(()=>decodePrologue(JSON.stringify(old)),'new saves keep strict room bounds');
 });
+test('each new performance gets its own run id; saves from before run ids are the legacy run',()=>{
+ const {s,values}=setup();s.getState().start();const first=s.getState().progress.runId;
+ s.getState().start();const second=s.getState().progress.runId;
+ assert.ok(first&&second&&first!==second,'new game, new run');
+ assert.equal(decodePrologue(values.get(PROLOGUE_SAVE_KEY)!).runId,second);
+ const old=JSON.parse(values.get(PROLOGUE_SAVE_KEY)!);delete old.state.runId;assert.equal(decodePrologue(JSON.stringify(old)).runId,'legacy');
+ old.state.runId='';assert.throws(()=>decodePrologue(JSON.stringify(old)));
+});

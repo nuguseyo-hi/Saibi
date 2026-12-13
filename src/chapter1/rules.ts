@@ -13,6 +13,8 @@ export interface Chapter1State {
   identified: boolean; accusedTonight: boolean;
   nodeId: string | null; attempts: number;
   log: Chapter1LogEntry[]; name: string; revision: number;
+  /** The prologue performance (run id) this chapter continues; a new game starts a new run. */
+  runId: string;
 }
 /** What an interaction shows. `state` is null when nothing persistent changed. */
 export interface InteractionResult { state: Chapter1State | null; lines: TalkLine[]; gained: { affinity: number; clue?: string; flag?: string }; choices?: TalkDef['choices'] }
@@ -22,10 +24,15 @@ export function nodeMode(c: Chapter1Content, id: string): NodeMode { return c.no
 export function nightStart(c: Chapter1Content, day: number): string {
   return c.nights.find(n => n.day === day)?.startNodeId ?? c.repeatNightStartNodeId;
 }
-export function initialChapter1(c: Chapter1Content, name: string): Chapter1State {
+/** Chapter 1 continues one prologue run. A save from another run (an earlier performance, or a run under another
+ * name) is not this player's story: the app shows the chapter intro, and starting replaces that save. */
+export function belongsToRun(p: Pick<Chapter1State, 'runId' | 'name'> | null, runId: string, name: string): boolean {
+  return !!p && p.runId === runId && p.name === name;
+}
+export function initialChapter1(c: Chapter1Content, name: string, runId: string): Chapter1State {
   return { phase: 'map', day: 1, slot: 0, locationId: null, guard: c.rules.guardStart, affinity: Object.fromEntries(c.npcs.map(n => [n.id, 0])),
     talked: [], chatted: [], pendingTalk: null, clues: [], presented: [], flags: [], identified: false, accusedTonight: false,
-    nodeId: null, attempts: 0, log: [], name, revision: 1 };
+    nodeId: null, attempts: 0, log: [], name, revision: 1, runId };
 }
 
 // ---- Day: map, locations, people ----

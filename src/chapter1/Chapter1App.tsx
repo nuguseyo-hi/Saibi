@@ -8,7 +8,7 @@ import { GuardMeter } from '../prologue/GuardMeter';
 import { stageInput } from '../prologue/stageInput';
 import { chapter1 } from './content';
 import type { TalkChoice, TalkLine } from './content';
-import { accusable, canAccuse, canInfiltrate, locationOpen, locationVisible, metNpcs, nodeMode, occupants, presentable } from './rules';
+import { accusable, belongsToRun, canAccuse, canInfiltrate, locationOpen, locationVisible, metNpcs, nodeMode, occupants, presentable } from './rules';
 import type { Chapter1State, InteractionResult } from './rules';
 import { createChapter1Store } from './store';
 import type { TownScene } from './TownScene';
@@ -240,8 +240,9 @@ function DungeonPlaceholder() {
   </section>;
 }
 
-export function Chapter1App({ name, reduced = false }: { name: string; reduced?: boolean }) {
-  const game = useStore(store), p = game.progress;
+export function Chapter1App({ name, runId, reduced = false }: { name: string; runId: string; reduced?: boolean }) {
+  const game = useStore(store), saved = game.progress, p = belongsToRun(saved, runId, name) ? saved : null;
+  const otherRun = !!saved && !p;
   const [book, setBook] = useState(false), [people, setPeople] = useState(false), [log, setLog] = useState(false), [confirm, setConfirm] = useState(false);
   let body;
   if (!p) body = <section className="c1-intro">
@@ -250,8 +251,9 @@ export function Chapter1App({ name, reduced = false }: { name: string; reduced?:
       <h2>{name}, 당신의 사명</h2>
       <p>나는 니알라토텝의 사도다. 이 마을 어딘가에, 답을 잃고 숨어 사는 자가 있다. 밤이면 그는 이름 없이 고해실을 찾아올 것이다.</p>
       {game.error && <p role="alert" className="c1-alert">{game.error}</p>}
+      {otherRun && <p className="c1-note">이전 공연의 제1장 기록({saved!.name})은 이번 공연과 이어지지 않습니다. 세루스에 들어서면 이번 공연의 제1장으로 교체됩니다.</p>}
       {confirm || !game.error
-        ? <button className="pro-main-button" onClick={() => { game.start(name); setConfirm(false); }}>{game.error ? '저장을 교체하고 제1장 시작' : '세루스에 들어서다'}</button>
+        ? <button className="pro-main-button" onClick={() => { game.start(name, runId); setConfirm(false); }}>{game.error ? '저장을 교체하고 제1장 시작' : '세루스에 들어서다'}</button>
         : <button onClick={() => setConfirm(true)}>제1장을 새로 시작하기</button>}
     </div>
   </section>;
@@ -262,7 +264,7 @@ export function Chapter1App({ name, reduced = false }: { name: string; reduced?:
   return <div className="c1-app">
     {body}
     {p && p.phase === 'map' && <div className="c1-restart">{confirm
-      ? <><span>제1장 진행을 지우고 첫날부터 다시 시작할까요?</span><button onClick={() => setConfirm(false)}>취소</button><button onClick={() => { game.start(p.name); setConfirm(false); }}>처음부터</button></>
+      ? <><span>제1장 진행을 지우고 첫날부터 다시 시작할까요?</span><button onClick={() => setConfirm(false)}>취소</button><button onClick={() => { game.start(p.name, runId); setConfirm(false); }}>처음부터</button></>
       : <button onClick={() => setConfirm(true)}>제1장 처음부터</button>}</div>}
     <div className={`pro-save c1-save ${game.error && p ? 'error' : ''}`} role="status">{game.error && p ? <>{game.error}<button onClick={game.retrySave}>저장 재시도</button></> : p ? '제1장 진행 자동 저장됨' : ''}</div>
     {book && p && <ClueBook close={() => setBook(false)} />}

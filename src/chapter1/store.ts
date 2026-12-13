@@ -29,10 +29,12 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
   const migratable = record(e) && MIGRATABLE_VERSIONS.includes(String(e.contentVersion)) && record(e.state);
   if (!record(e) || e.version !== SAVE_VERSION || (e.contentVersion !== c.contentVersion && !migratable) || !record(e.state)) bad('버전');
   const s = e.state;
+  // Saves from before run ids belong to the prologue's legacy run (see LEGACY_RUN_ID in the prologue store).
+  if (!Object.hasOwn(s, 'runId')) s.runId = 'legacy';
   // chapter1-town-2 → town-3: same shape; people added later start as strangers.
   if (migratable && record(s.affinity)) for (const n of c.npcs) if (!Object.hasOwn(s.affinity, n.id)) s.affinity[n.id] = 0;
   const keys = ['phase', 'day', 'slot', 'locationId', 'guard', 'affinity', 'talked', 'chatted', 'pendingTalk', 'clues', 'presented', 'flags',
-    'identified', 'accusedTonight', 'nodeId', 'attempts', 'log', 'name', 'revision'];
+    'identified', 'accusedTonight', 'nodeId', 'attempts', 'log', 'name', 'revision', 'runId'];
   if (Object.keys(s).length !== keys.length || !keys.every(k => Object.hasOwn(s, k))) bad('필드');
   if (!['map', 'location', 'night', 'dungeon'].includes(String(s.phase))) bad('phase');
   if (!Number.isSafeInteger(s.day) || Number(s.day) < 1) bad('day');
@@ -42,6 +44,7 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
   if (typeof s.identified !== 'boolean' || typeof s.accusedTonight !== 'boolean') bad('지목');
   if (!validChapterName(s.name) || s.name !== s.name.trim()) bad('name');
   if (!Number.isSafeInteger(s.revision) || Number(s.revision) < 1) bad('revision');
+  if (typeof s.runId !== 'string' || !/^[\w-]{1,64}$/.test(s.runId)) bad('runId');
   if (!record(s.affinity) || !sameSet(Object.keys(s.affinity), new Set(c.npcs.map(n => n.id)))
     || !Object.values(s.affinity).every(v => Number.isInteger(v) && Number(v) >= 0 && Number(v) <= c.rules.affinityMax)) bad('affinity');
 
@@ -78,7 +81,8 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
 
 export interface Chapter1Store {
   progress: Chapter1State | null; hasSave: boolean; error: string | null; actionError: string | null;
-  start: (name: string) => void;
+  /** Starts (or replaces) chapter 1 for this prologue run. */
+  start: (name: string, runId: string) => void;
   enter: (locationId: string) => void;
   leave: () => void;
   /** Returns what to show; persistent effects are already applied when it returns. */
@@ -119,9 +123,9 @@ export function createChapter1Store(storage?: StorageLike, c: Chapter1Content = 
     };
     return {
       progress: loaded, hasSave: !!loaded, error, actionError: null,
-      start: name => {
+      start: (name, runId) => {
         if (!validChapterName(name)) { set({ actionError: '이름은 공백을 제외하고 1~20자로 입력해 주세요.' }); return; }
-        persist(rules.initialChapter1(c, name.trim()));
+        persist(rules.initialChapter1(c, name.trim(), runId));
       },
       enter: id => act(s => rules.enter(c, s, id), '지금은 그곳에 갈 수 없습니다.'),
       leave: () => act(s => rules.leave(c, s)),

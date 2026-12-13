@@ -24,11 +24,17 @@ export const PROLOGUE_SAVE_KEY='saibi.prologue.v1';
 export interface PrologueState {
  phase:'story'|'dungeon'|'core'|'village'|'church';nodeId:string;guard:number;questions:string[];keywords:string[];
  altarStrokes:AltarInk;altar:AltarBossState;altarCue:{id:keyof typeof altarBoss.narration;index:number}|null;chapel:ChapelState;corridor:CorridorState;ink:InkState;environment:EnvironmentState;dungeon:DungeonProgress;events:string[];editResult:EditResult|null;resistance:number;
- name:string;playableId:'vessel'|'inquisitor';completed:boolean;rejectedNode:string|null;doorOpensAt:number|null;
+ name:string;
+ /** One id per performance (new game). Chapter 1 progress belongs to the run that reached it. */
+ runId:string;playableId:'vessel'|'inquisitor';completed:boolean;rejectedNode:string|null;doorOpensAt:number|null;
  cue:{id:keyof typeof narration;index:number}|null;sealFlipped:boolean;sealAttempted:boolean;
  log:{speaker:string;text:string}[];visited:string[];revision:number;
 }
-const initial=():PrologueState=>({phase:'story',nodeId:scenario.startNodeId,guard:90,questions:[],keywords:[],altarStrokes:initialAltarInk(),altar:emptyAltar(),altarCue:{id:'intro',index:0},chapel:emptyChapel(),corridor:emptyCorridor(),ink:emptyInk(),environment:projectInk(emptyInk(),initialEnvironment(),emptyCorridor()),dungeon:initialDungeon(dungeon),events:[],editResult:null,resistance:0,name:'',playableId:'vessel',completed:false,rejectedNode:null,doorOpensAt:null,cue:null,sealFlipped:false,sealAttempted:false,log:[{speaker:'narrator',text:getDialogue(scenario,scenario.startNodeId).text}],visited:[],revision:1});
+/** Saves from before run ids share this one, so an existing prologue and its chapter 1 stay paired. */
+export const LEGACY_RUN_ID='legacy';
+const newRunId=()=>globalThis.crypto?.randomUUID?.()??`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+const validRunId=(v:unknown):v is string=>typeof v==='string'&&/^[\w-]{1,64}$/.test(v);
+const initial=():PrologueState=>({runId:newRunId(),phase:'story',nodeId:scenario.startNodeId,guard:90,questions:[],keywords:[],altarStrokes:initialAltarInk(),altar:emptyAltar(),altarCue:{id:'intro',index:0},chapel:emptyChapel(),corridor:emptyCorridor(),ink:emptyInk(),environment:projectInk(emptyInk(),initialEnvironment(),emptyCorridor()),dungeon:initialDungeon(dungeon),events:[],editResult:null,resistance:0,name:'',playableId:'vessel',completed:false,rejectedNode:null,doorOpensAt:null,cue:null,sealFlipped:false,sealAttempted:false,log:[{speaker:'narrator',text:getDialogue(scenario,scenario.startNodeId).text}],visited:[],revision:1});
 const unique=(v:unknown,allowed:string[]):v is string[]=>Array.isArray(v)&&new Set(v).size===v.length&&v.every(x=>typeof x==='string'&&allowed.includes(x));
 const validName=(name:unknown):name is string=>typeof name==='string'&&[...name.trim()].length>=1&&[...name.trim()].length<=20&&!/[\u0000-\u001f\u007f]/u.test(name);
 export function decodePrologue(raw:string):PrologueState {
@@ -62,6 +68,8 @@ export function decodePrologue(raw:string):PrologueState {
  if((s.environment.identity==='rewritten')!==(s.editResult!==null)||(s.completed||bossCurrent&&(s.altar as AltarBossState).possessed)!==(s.playableId==='inquisitor')||(s.completed&&(!s.editResult||!validName(s.name)))||(s.phase==='core'&&!['unsealed','placed'].includes(String(s.environment.identity)))||(['dungeon','core'].includes(String(s.phase))&&s.guard!==0)||(['village','church'].includes(String(s.phase))&&!s.completed))throw new Error('인과관계 불일치');
  if(['first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))&&!validInk(s.ink))throw new Error('잘못된 취소선 저장');
  if(['first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))&&(!validCorridor(s.corridor)||(s.ink as InkState).betrayal!==null))throw new Error('잘못된 회랑 저장');
+ if(s.runId===undefined)s.runId=LEGACY_RUN_ID;
+ if(!validRunId(s.runId))throw new Error('잘못된 공연 번호 저장');
  const decoded=s as unknown as PrologueState;
  if(!['first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))){
   decoded.ink=migrateInk(decoded.environment,decoded.dungeon.roomId);
