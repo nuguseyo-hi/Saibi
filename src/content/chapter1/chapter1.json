@@ -160,8 +160,8 @@
       "id": "window",
       "name": "오두막 창문",
       "sprite": "/assets/chapter1/objects/window.webp",
-      "height": 300,
-      "lift": 170
+      "height": 230,
+      "lift": 128
     },
     {
       "id": "confessional",
@@ -190,7 +190,7 @@
           },
           {
             "id": "confessional",
-            "x": 980
+            "x": 1120
           }
         ],
         [
@@ -200,11 +200,12 @@
           },
           {
             "id": "confessional",
-            "x": 980
+            "x": 1120
           }
         ],
         null
-      ]
+      ],
+      "background": "/assets/chapter1/backgrounds/church.webp"
     },
     {
       "id": "library",
@@ -238,7 +239,8 @@
       "map": {
         "x": 26,
         "y": 34
-      }
+      },
+      "background": "/assets/chapter1/backgrounds/library.webp"
     },
     {
       "id": "square",
@@ -258,7 +260,7 @@
           },
           {
             "id": "board",
-            "x": 1050
+            "x": 1130
           }
         ],
         [
@@ -272,7 +274,7 @@
           },
           {
             "id": "board",
-            "x": 1050
+            "x": 1130
           }
         ],
         [
@@ -282,14 +284,15 @@
           },
           {
             "id": "board",
-            "x": 1050
+            "x": 1130
           }
         ]
       ],
       "map": {
         "x": 50,
         "y": 52
-      }
+      },
+      "background": "/assets/chapter1/backgrounds/square.webp"
     },
     {
       "id": "shop",
@@ -319,7 +322,8 @@
       "map": {
         "x": 82,
         "y": 40
-      }
+      },
+      "background": "/assets/chapter1/backgrounds/shop.webp"
     },
     {
       "id": "tavern",
@@ -352,7 +356,8 @@
       "map": {
         "x": 72,
         "y": 76
-      }
+      },
+      "background": "/assets/chapter1/backgrounds/tavern.webp"
     },
     {
       "id": "cottage",
@@ -365,26 +370,27 @@
         [
           {
             "id": "window",
-            "x": 760
+            "x": 775
           }
         ],
         [
           {
             "id": "window",
-            "x": 760
+            "x": 775
           }
         ],
         [
           {
             "id": "window",
-            "x": 760
+            "x": 775
           }
         ]
       ],
       "map": {
         "x": 18,
         "y": 76
-      }
+      },
+      "background": "/assets/chapter1/backgrounds/cottage.webp"
     }
   ],
   "talks": [
@@ -1008,7 +1014,8 @@
     "n1_1:forgive": -5,
     "n1_1:press": 5,
     "n2_2:listen": -5,
-    "n2_2:judge": 5
+    "n2_2:judge": 5,
+    "nr_1:listen": -10
   },
   "scenario": {
     "id": "chapter1-seruth",
@@ -1157,6 +1164,24 @@
         "speaker": "theodor",
         "characterId": "theodor",
         "text": "신부님, 오늘도 들어 주시겠습니까.",
+        "choices": [
+          {
+            "id": "proceed",
+            "text": "지난번에 하던 이야기부터 이어가죠.",
+            "next": "nr_present"
+          },
+          {
+            "id": "listen",
+            "text": "서두르지 않으셔도 됩니다. 오늘은 제가 듣겠습니다.",
+            "next": "nr_listened"
+          }
+        ]
+      },
+      {
+        "id": "nr_listened",
+        "speaker": "theodor",
+        "characterId": "theodor",
+        "text": "……감사합니다. 여기서는 잠시나마 정답을 찾지 않아도 되는군요.",
         "next": "nr_present"
       },
       {

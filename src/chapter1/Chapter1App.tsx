@@ -69,7 +69,7 @@ function MapScreen({ openBook, openPeople }: { openBook: () => void; openPeople:
     <div className="c1-map-paper">
       {chapter1.locations.filter(l => locationVisible(p, l)).map(l => {
         const open = locationOpen(p, l);
-        return <button key={l.id} className="c1-pin" style={{ left: `${l.map.x}%`, top: `${l.map.y}%` }} disabled={!open} onClick={() => game.enter(l.id)}>
+        return <button key={l.id} className="c1-pin" title={open ? l.blurb : undefined} style={{ left: `${l.map.x}%`, top: `${l.map.y}%` }} disabled={!open} onClick={() => game.enter(l.id)}>
           <b>{l.name}</b><small>{open ? l.blurb : evening ? '날이 저물었다' : '지금은 문이 닫혀 있다'}</small>
         </button>;
       })}
@@ -197,7 +197,7 @@ function NightScreen({ openBook, openLog }: { openBook: () => void; openLog: () 
     : p.guard > chapter1.rules.infiltrateAt ? `경계도가 ${chapter1.rules.infiltrateAt} 이하가 되어야 마음에 닿을 수 있다.`
     : p.attempts >= chapter1.rules.attemptsPerNight ? '오늘 밤은 더 시도할 수 없다.' : `경계가 충분히 풀렸다. 오늘 남은 시도 ${chapter1.rules.attemptsPerNight - p.attempts}회.`;
   return <section className={`c1-night ${p.identified ? 'is-named' : ''}`}>
-    <img className="c1-backdrop" src="/assets/backgrounds/church.svg" alt="촛불 하나가 켜진 세루스 교회의 고해실" />
+    <img className="c1-backdrop" src="/assets/chapter1/backgrounds/night.webp" alt="촛불이 켜진 세루스 교회의 고해실" />
     <div className="c1-lattice" aria-hidden="true"><span className="c1-silhouette" /></div>
     <p className="c1-confessor">{speakerName(p, chapter1.characterId)}</p>
     <GuardMeter shown={p.guard} rewriting={false} />
@@ -227,15 +227,15 @@ function NightScreen({ openBook, openLog }: { openBook: () => void; openLog: () 
   </section>;
 }
 
-/** Placeholder until the library dungeon lands (M4): the dive can only be abandoned for now. */
+/** Placeholder until the library dungeon lands (M4): returning from the preview is free. */
 function DungeonPlaceholder() {
   const game = useStore(store);
   return <section className="c1-dungeon-stub">
     <article className="pro-paper">
       <h2>백 개의 답이 꽂힌 서고</h2>
       <p>그의 마음 깊은 곳, 끝없는 서가가 어렴풋이 보인다. 아직 이곳에 들어설 수 없다.</p>
-      <small>개발 중 · 심상던전은 다음 작업(M4)에서 추가됩니다. 지금은 돌아가면 침투 실패로 처리되어 경계도가 {chapter1.rules.failGuard} 오릅니다.</small>
-      <button autoFocus onClick={game.failInfiltration}>고해실로 돌아가기</button>
+      <small>서고는 아직 열리지 않았습니다. 돌아가도 경계도와 침투 기회는 그대로입니다.</small>
+      <button autoFocus onClick={game.leavePreview}>고해실로 돌아가기</button>
     </article>
   </section>;
 }

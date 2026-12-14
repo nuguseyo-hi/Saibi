@@ -94,6 +94,7 @@ export interface Chapter1Store {
   present: (clueId: string) => void;
   accuse: (npcId: string) => void;
   infiltrate: () => void;
+  leavePreview: () => void;
   failInfiltration: () => void;
   endNight: () => void;
   retrySave: () => void;
@@ -146,6 +147,7 @@ export function createChapter1Store(storage?: StorageLike, c: Chapter1Content = 
       present: id => act(s => rules.present(c, s, id), '지금은 그 이야기를 꺼낼 수 없습니다.'),
       accuse: id => act(s => rules.accuse(c, s, id), '지금은 그를 지목할 수 없습니다.'),
       infiltrate: () => act(s => rules.infiltrate(c, s), '아직 그의 마음에 닿을 수 없습니다.'),
+      leavePreview: () => act(rules.leavePreview),
       failInfiltration: () => act(s => rules.failInfiltration(c, s)),
       endNight: () => act(s => rules.endNight(c, s)),
       retrySave: () => { const p = get().progress; if (p) persist(p); },

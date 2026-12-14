@@ -157,6 +157,17 @@ test('full day loop: village clues → anonymous confession → accusation → i
   assert.ok(p(s).log.some(l => l.speaker === 'theodor' && l.text.includes('테오도르')));
   s.getState().infiltrate();
   assert.equal(p(s).phase, 'dungeon');
+  // All five clues are spent. Even a real failure must have a recovery path.
+  s.getState().failInfiltration();
+  assert.equal(p(s).guard, 30);
+  s.getState().endNight();
+  s.getState().beginNight();
+  s.getState().advance('nr_0');
+  s.getState().choose('nr_1', 'listen');
+  s.getState().choose('nr_1', 'listen');
+  talkUntil(s, 'end');
+  assert.equal(p(s).guard, 20);
+  assert.ok(canInfiltrate(chapter1, p(s)));
 });
 
 test('infiltration needs a name and a low guard; failing returns to the confessional', () => {
@@ -173,6 +184,13 @@ test('infiltration needs a name and a low guard; failing returns to the confessi
   const named = createChapter1Store({ getItem: k => values.get(k) ?? null, setItem: (k, v) => { values.set(k, v); } });
   named.getState().infiltrate();
   assert.equal(named.getState().progress!.phase, 'dungeon');
+  const restored = createChapter1Store({ getItem: k => values.get(k) ?? null, setItem: (k,v) => { values.set(k,v); } });
+  restored.getState().leavePreview();
+  restored.getState().leavePreview();
+  const back = decodeChapter1(values.get(CHAPTER1_SAVE_KEY)!);
+  assert.equal(back.attempts, 0);
+  assert.equal(back.guard, 15);
+  assert.ok(canInfiltrate(chapter1, back));
   named.getState().failInfiltration();
   assert.equal(named.getState().progress!.guard, 25);
   named.getState().infiltrate();

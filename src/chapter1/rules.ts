@@ -154,6 +154,11 @@ export function canInfiltrate(c: Chapter1Content, s: Chapter1State): boolean {
 export function infiltrate(c: Chapter1Content, s: Chapter1State): Chapter1State | null {
   return canInfiltrate(c, s) ? { ...s, phase: 'dungeon', attempts: s.attempts + 1 } : null;
 }
+/** Leaving the unfinished preview refunds only the attempt reserved on entry. */
+export function leavePreview(s: Chapter1State): Chapter1State | null {
+  if (s.phase !== 'dungeon' || s.attempts < 1) return null;
+  return { ...s, phase: 'night', attempts: s.attempts - 1 };
+}
 /** A failed dive raises guard and returns to the same confession end; never a dead end. */
 export function failInfiltration(c: Chapter1Content, s: Chapter1State): Chapter1State | null {
   if (s.phase !== 'dungeon') return null;
