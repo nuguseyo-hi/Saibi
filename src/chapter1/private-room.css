@@ -45,3 +45,6 @@ dialog.room-dialog { margin:auto; max-height:88svh; overscroll-behavior:contain 
 .room-dialog::backdrop { background:#100a11ae; backdrop-filter:blur(4px) }
 .room-dialog button:focus-visible { outline:2px solid #884d25; outline-offset:2px }
 .room-dialog .room-affinity { float:right; color:#77372e }
+.room-gift { left:45%; top:50%; width:13%; font-size:1.2cqw; color:#fff1ce; text-shadow:0 1px 4px #000; background:#1d0d09ac; border-radius:1cqw; padding:.5cqw }
+.room-gift img { width:82%; margin:auto }
+.room-stage:has(.room-gift) .room-line { font-size:1.25cqw }

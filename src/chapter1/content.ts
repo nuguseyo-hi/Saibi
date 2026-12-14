@@ -29,7 +29,14 @@ export type NodeMode = 'dialogue' | 'present' | 'end';
 interface WordEdit { id: string; prefix: string; original: string; suffix: string; source: string; memory: string; word: string }
 export interface FinaleLine { id: string; speaker: string; text: string }
 export interface Ending { id: string; title: string; choice: string; image: string; requiresClue?: string; lines: FinaleLine[] }
+export interface Mask {
+  id: string; image: string; gift: string; item: string; note: string; lines: string[]; hidden?: boolean;
+}
 export interface Chapter1Content {
+  gallery: {
+    title: string; background: string; puppet: string; hand: string; intro: string[]; exit: string;
+    mirror: { before: string; target: string; after: string; reply: string[] }; masks: Mask[];
+  };
   finale: { title: string; background: string; lines: FinaleLine[]; endings: Ending[] };
   library: {
     title: string; entrance: string; next: string; background: string;
@@ -155,6 +162,18 @@ export function parseChapter1(input: unknown): Chapter1Content {
   check(record(finale) && nonempty(finale.title) && asset(finale.background)
     && Array.isArray(finale.endings) && finale.endings.length > 0, 'finale');
   const ids = uniqueIds(finale.endings, 'finale.endings');
+  const gallery = input.gallery;
+  const script = (lines: unknown) => Array.isArray(lines) && lines.length > 0 && lines.every(nonempty);
+  check(record(gallery) && nonempty(gallery.title) && nonempty(gallery.exit) && script(gallery.intro)
+    && [gallery.background, gallery.puppet, gallery.hand].every(asset) && record(gallery.mirror)
+    && [gallery.mirror.before, gallery.mirror.target, gallery.mirror.after].every(nonempty)
+    && script(gallery.mirror.reply) && Array.isArray(gallery.masks)
+    && gallery.masks.length === ids.size && ids.size === 4, 'gallery');
+  uniqueIds(gallery.masks, 'gallery.masks');
+  for (const mask of gallery.masks) {
+    check(ids.has(mask.id) && ['faith','longing','seeker','companion'].includes(String(mask.id)) && asset(mask.image) && asset(mask.gift) && nonempty(mask.item) && nonempty(mask.note)
+      && script(mask.lines) && (mask.id === 'companion' ? mask.hidden === true : mask.hidden === undefined), 'gallery.mask');
+  }
   const checkLines = (lines: unknown) => {
     check(Array.isArray(lines) && lines.length > 0, 'finale.lines');
     uniqueIds(lines, 'finale.lines', ids);

@@ -42,10 +42,12 @@ export function FinaleScreen({ game, reduced, onTitle, openLog }: Props) {
         <h2>{ending.title}</h2>
         <p className="finale-summary">{ending.lines.at(-1)!.text}</p>
         <small>제1장 마침　·　열람한 결말</small>
-        <ul>{c.finale.endings.map(e => <li key={e.id} aria-current={ending.id === e.id}>
+        <ul>{c.finale.endings.filter(e => cursor.seenEndingIds.includes(e.id)
+          || !c.gallery.masks.find(m => m.id === e.id)?.hidden).map(e => <li key={e.id} aria-current={ending.id === e.id}>
           {cursor.seenEndingIds.includes(e.id) ? e.title : '···'}
         </li>)}</ul>
         <div className="finale-actions">
+          <button onClick={() => game.changeStage('gallery')}>{c.gallery.title}</button>
           <button onClick={game.revisit}>다른 대답 보기</button>
           <button onClick={onTitle}>타이틀로</button>
         </div>

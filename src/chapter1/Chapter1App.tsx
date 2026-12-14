@@ -13,6 +13,7 @@ import type { Chapter1State } from './rules';
 import { createChapter1Store } from './store';
 import type { TownScene } from './TownScene';
 import './chapter1.css';
+import { MaskGallery } from './MaskGallery';
 import { FinaleScreen } from './FinaleScreen';
 import { LibraryEntrance } from './library/LibraryEntrance';
 import { PrivateRoom, RoomDialog, type RoomSettings } from './PrivateRoom';
@@ -242,6 +243,10 @@ function DayHub({ openBook, openPeople, openLog, ...settings }: RoomSettings & {
 }) {
   const game = useStore(store), p = game.progress!;
   const [map, setMap] = useState(false);
+  if (p.phase === 'afterword') return <PrivateRoom {...settings} day={p.day} slot={p.slot}
+    keepsake={chapter1.gallery.masks.find(m => m.id === p.finale!.endingId)}
+    openMap={() => game.changeStage('gallery')} beginNight={game.beginNight}
+    openBook={openBook} openPeople={openPeople} openLog={openLog} restart={() => game.start(p.name, p.runId)} />;
   if (map) return <MapScreen openBook={openBook} openPeople={openPeople} back={() => setMap(false)} />;
   return <PrivateRoom {...settings} day={p.day} slot={p.slot} openMap={() => setMap(true)}
     openBook={openBook} openPeople={openPeople} openLog={openLog} beginNight={game.beginNight}
@@ -265,7 +270,8 @@ export function Chapter1App({ name, runId, reduced, onTitle, toggleEffects }: Ro
         : <button onClick={() => setConfirm(true)}>제1장을 새로 시작하기</button>}
     </div>
   </section>;
-  else if (p.phase === 'map') body = <DayHub reduced={reduced} toggleEffects={toggleEffects} onTitle={onTitle}
+  else if (p.phase === 'gallery') body = <MaskGallery game={game} reduced={reduced} />;
+  else if (p.phase === 'map' || p.phase === 'afterword') body = <DayHub reduced={reduced} toggleEffects={toggleEffects} onTitle={onTitle}
     openBook={() => setBook(true)} openPeople={() => setPeople(true)} openLog={() => setLog(true)} />;
   else if (p.phase === 'location') body = <LocationScreen key={`${p.day}-${p.slot}-${p.locationId}`} reduced={reduced} />;
   else if (p.phase === 'night') body = <NightScreen key={p.day} openBook={() => setBook(true)} openLog={() => setLog(true)} />;

@@ -74,3 +74,40 @@ test('존재하지 않는 결말과 숨은 결말 조작 및 잘못된 대사 �
   data.finale.endings[3].requiresClue = 'unknown';
   assert.throws(() => parseChapter1(data), /finale/);
 });
+
+test('회랑과 개인실은 열람을 마친 결말에서만 오가며 결말과 로그를 보존한다', () => {
+  const { store, saved, storage } = setup(true);
+  const game = store.getState();
+  game.beginFinale(page);
+  for (const line of c.finale.lines) game.advanceFinale(line.id);
+  const choice = saved();
+  game.changeStage('gallery');
+  assert.equal(saved(), choice);
+  game.answerFinale('companion');
+  const mid = JSON.parse(saved());
+  for (const phase of ['gallery','afterword']) {
+    mid.state.phase = phase;
+    assert.throws(() => decodeChapter1(JSON.stringify(mid)), /회랑/);
+  }
+  for (const line of c.finale.endings.find(e => e.id === 'companion')!.lines) game.advanceFinale(line.id);
+  const original = decodeChapter1(saved());
+  game.changeStage('afterword');
+  assert.deepEqual(decodeChapter1(saved()), original);
+  for (const phase of ['gallery','afterword','gallery','finale'] as const) {
+    game.changeStage(phase);
+    const before = saved();
+    game.changeStage(phase);
+    if (phase !== 'finale') game.revisit();
+    assert.equal(saved(), before);
+    const restored = createChapter1Store(storage).getState().progress!;
+    assert.deepEqual(restored, { ...original, phase, revision: restored.revision });
+  }
+});
+
+test('회랑 가면이 빠지거나 중복되거나 잘못된 파일을 참조하면 거부한다', () => {
+  for (const field of [{ id:'faith' }, { id:'fake' }, { gift:'../key.png' }, { lines:[] }]) {
+    const data = structuredClone(raw);
+    Object.assign(data.gallery.masks[1], field);
+    assert.throws(() => parseChapter1(data), /gallery/);
+  }
+});

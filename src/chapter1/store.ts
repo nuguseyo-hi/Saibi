@@ -42,7 +42,7 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
   const keys = ['finale', 'phase', 'day', 'slot', 'locationId', 'guard', 'affinity', 'talked', 'chatted', 'pendingTalk', 'clues', 'presented', 'flags',
     'identified', 'accusedTonight', 'nodeId', 'attempts', 'log', 'name', 'revision', 'runId'];
   if (Object.keys(s).length !== keys.length || !keys.every(k => Object.hasOwn(s, k))) bad('필드');
-  if (typeof s.phase !== 'string' || !['map', 'location', 'night', 'dungeon', 'finale'].includes(s.phase)) bad('phase');
+  if (typeof s.phase !== 'string' || !['map', 'location', 'night', 'dungeon', 'finale', 'gallery', 'afterword'].includes(s.phase)) bad('phase');
   if (!Number.isSafeInteger(s.day) || Number(s.day) < 1) bad('day');
   if (!Number.isInteger(s.slot) || Number(s.slot) < 0 || Number(s.slot) > c.rules.slots.length) bad('slot');
   if (!Number.isInteger(s.guard) || Number(s.guard) < 0 || Number(s.guard) > 100) bad('guard');
@@ -71,6 +71,7 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
     if (!old?.choices) bad('이전 선택지');
     s.pendingTalk = { who: old.who, talkId: old.id, index: old.lines.length - 1, choiceId: null, prepaid: true };
   }
+  const post = s.phase === 'gallery' || s.phase === 'afterword';
   const state = s as unknown as Chapter1State;
   if (s.phase === 'map' || s.phase === 'location') {
     if (s.nodeId !== null || s.attempts !== 0 || s.accusedTonight) bad('낮 상태');
@@ -82,14 +83,15 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
   } else {
     if (s.locationId !== null || typeof s.nodeId !== 'string' || !c.scenario.nodes.some(n => n.id === s.nodeId)) bad('밤 노드');
     getDialogue(c.scenario, s.nodeId);
-    if ((s.phase === 'dungeon' || s.phase === 'finale') && (rules.nodeMode(c, s.nodeId) !== 'end' || Number(s.attempts) < 1 || !s.identified)) bad('침투 상태');
+    if ((s.phase === 'dungeon' || s.phase === 'finale' || post) && (rules.nodeMode(c, s.nodeId) !== 'end' || Number(s.attempts) < 1 || !s.identified)) bad('침투 상태');
   }
-  if (s.phase === 'finale') {
+  if (s.phase === 'finale' || post) {
     const f = s.finale;
     const allowed = new Set(finale.availableEndings(c, state).map(e => e.id));
     if (!record(f) || Object.keys(f).length !== 3 || !uniqueOf(f.seenEndingIds, allowed)
       || (f.endingId !== null && (typeof f.endingId !== 'string' || !allowed.has(f.endingId)))) bad('결말');
     const { line, ending } = finale.finaleView(c, state);
+    if (post && (!ending || line)) bad('회랑 진입');
     if ((f.lineId !== null && !line) || (!ending && line && f.seenEndingIds.length)
       || (ending && !line && !f.seenEndingIds.includes(ending.id))) bad('결말 위치');
   } else if (s.finale !== null) bad('결말 단계');
@@ -126,6 +128,7 @@ export interface Chapter1Store {
   present: (clueId: string) => void;
   accuse: (npcId: string) => void;
   infiltrate: () => void;
+  changeStage: (to: finale.CurtainStage) => void;
   beginFinale: (page: Page) => void;
   advanceFinale: (lineId: string) => void;
   answerFinale: (id: string) => void;
@@ -175,6 +178,7 @@ export function createChapter1Store(storage?: StorageLike, c: Chapter1Content = 
       present: id => act(s => rules.present(c, s, id), '지금은 그 이야기를 꺼낼 수 없습니다.'),
       accuse: id => act(s => rules.accuse(c, s, id), '지금은 그를 지목할 수 없습니다.'),
       infiltrate: () => act(s => rules.infiltrate(c, s), '아직 그의 마음에 닿을 수 없습니다.'),
+      changeStage: to => act(s => finale.changeStage(s, to)),
       beginFinale: page => act(s => finale.beginFinale(c, s, page)),
       advanceFinale: id => act(s => finale.advanceFinale(c, s, id)),
       answerFinale: id => act(s => finale.answerFinale(c, s, id)),

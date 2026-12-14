@@ -1,0 +1,71 @@
+.mask-hall{display:grid;place-items:center;height:calc(100svh - 64px);background:#080609;font-family:"Memory Serif",serif}
+.mh-stage{width:min(100%,calc((100svh - 64px)*16/9));aspect-ratio:16/9;position:relative;isolation:isolate;overflow:clip;container-type:inline-size;color:#ffebc8;outline:none;user-select:none}
+.mh-stage button{color:inherit;cursor:pointer;text-shadow:0 2px 5px #080608}
+.mh-stage button:disabled{cursor:default}
+.mh-stage button:focus-visible{outline:2px dotted #ffdb91;outline-offset:3px}
+.mh-stage img{pointer-events:none}
+.mh-world{position:absolute;inset:0;width:113%;background-size:100% 100%}
+.mh-world>*{position:absolute}
+.mh-echo{width:100%;height:79%;object-fit:cover;opacity:.42;mask-image:radial-gradient(ellipse,#000 18%,transparent 70%);animation:mh-in .9s}
+.mh-mask,.mh-player,.mh-actor,.mh-mirror{translate:-50% 0}
+.mh-mask{width:8%;top:29%;height:22%;touch-action:none;filter:drop-shadow(0 1cqw .4cqw #000)}
+.mh-mask:before,.mh-actor i{content:"";position:absolute;bottom:94%;left:50%;height:19cqw;width:1px;background:#debc78;z-index:-1}
+.mh-mask img,.mh-mask i{width:100%;display:block;transition:scale .25s,filter .2s}
+.mh-mask i{height:80%;border-radius:47% 47% 12% 9%;background:linear-gradient(100deg,#14101a,#403641 22%,#0e0a11 36%,#241c25 65%,#070508 74%,#362832);clip-path:polygon(14% 0,86% 0,100% 99%,63% 89%,51% 96%,34% 87%,0 100%);box-shadow:inset 0 2px 3px #81654d}
+.mh-mask span{display:block;font-size:1.35cqw;letter-spacing:.2em;margin-top:.5cqw}
+.mh-mask:is([data-near=true],:hover,:focus-visible) img,.mh-actor:hover{filter:drop-shadow(0 0 1.3cqw #ffc160)}
+.mh-mask:is([data-near=true],:hover,:focus-visible) img{scale:1.14}
+.mh-mask[aria-pressed=true] span{border-bottom:1px solid gold}
+.mh-actor{height:43%;bottom:23%;width:12%;filter:drop-shadow(.4cqw .6cqw .35cqw #070407);transition:left .65s,bottom .9s,rotate .9s}
+.mh-actor>img:first-of-type{height:100%;margin:auto}
+.mh-actor i{height:30cqw;bottom:81%;box-shadow:-2cqw 4cqw #ddba83,2cqw 4cqw #ddba83;transition:translate .85s}
+.mh-face{position:absolute;top:2%;width:46%;left:35%;rotate:-6deg;animation:mh-in .45s}
+.mh-player{height:23%;bottom:15%;pointer-events:none;filter:drop-shadow(0 .35cqw .25cqw #130d13)}
+.mh-mirror{width:7.7%;height:38%;top:34%;left:6.4%;border-radius:50%;overflow:hidden}
+.mh-mirror img:first-child{height:82%;margin:auto;transform:scaleX(-1);opacity:.75}
+.mh-mirror img+img{position:absolute;top:10%;width:65%;left:13%;animation:mh-in .9s}
+.mh-door{right:2%;top:24%;width:8%;height:55%}
+.mh-door:hover,.mh-mirror:hover{background:radial-gradient(#ffdc8855,transparent 70%)}
+.mh-head,.mh-nav{position:absolute;left:2%;width:96%;display:flex;justify-content:space-between;align-items:center;font-size:1.36cqw;text-align:center}
+.mh-head{top:2%}
+.mh-head>*{padding:.4cqw 1.3cqw;background:#10090ad9;border-block:1px solid #b5945c}
+.mh-head strong{position:absolute;left:50%;translate:-50%;letter-spacing:.24em;font-weight:400}
+.mh-nav{bottom:1%;height:11%;background:linear-gradient(90deg,transparent,#0c090b 30% 70%,transparent)}
+.mh-nav button,.mh-exit button{padding:.5cqw 1cqw;border-bottom:1px solid #ab8751}
+.mh-nav button:hover,.mh-exit button:hover,.mh-head button:hover{color:white;background:#62371eab}
+.mh-stage small{display:block;font-size:1.08cqw;margin-top:.4cqw;color:#edd6b4}
+.mh-memory,.mh-close,.mh-thread{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mh-memory{object-fit:cover;animation:mh-in .6s}
+.mh-line,.mh-exit,.mh-verse{position:absolute;left:12%;width:76%;padding:1.4cqw 2cqw;text-align:center;background:linear-gradient(90deg,#140e16e8,#140f13fa,#140e16e8);border-block:1px solid #d0a568;font-size:1.7cqw;box-shadow:0 .8cqw 3cqw #050305ae}
+.mh-line{bottom:3%}
+.mh-line b{display:block;font-size:1.1cqw;color:#d6a569;letter-spacing:.22em;margin-bottom:.5cqw}
+.mh-verse,.mh-exit{top:38%;left:21%;width:58%;font-size:2.1cqw}
+.mh-exit button{font-size:1.5cqw;margin:1.6cqw 1cqw 0}
+.mh-verse>button{position:relative;color:#ffce74;border-bottom:1px dashed}
+.mh-pen{touch-action:none;color:#ff6363!important;font-size:1.7cqw}
+.mh-verse[data-struck=true]>button:after{content:"";position:absolute;inset:48% -7% auto;height:.28cqw;background:#e43838;rotate:-6deg}
+.mh-verse[data-struck=true]>button{animation:mh-error .15s steps(3) 6}
+.mh-hand{position:absolute;width:52%;top:0;left:0;animation:mh-grab 1.45s both;pointer-events:none}
+.mh-close{animation:mh-curtain 1.25s both}
+.mh-ghost{display:none;position:absolute;width:8cqw;height:8cqw;translate:-50% -50%;pointer-events:none;background-size:contain;filter:drop-shadow(.2cqw .3cqw .2cqw #000)}
+.mh-ghost[data-line=true]{height:.28cqw;background:#e43838}
+[data-mode=faith] .mh-actor{bottom:17%;translate:-50% 15%}
+.mh-stamp{left:52%;top:57%;rotate:-12deg;color:#ffde94;background:#451512cc;border:3px double;padding:.3cqw;font-size:1.8cqw;z-index:1;pointer-events:none;animation:mh-print 3s infinite}
+.mh-script{width:9%;top:52%;left:50%;z-index:1;pointer-events:none;animation:mh-print 2.8s infinite}
+[data-mode=companion] .mh-actor i{translate:0 -100%}
+[data-mode=companion] .mh-actor{bottom:17%;animation:mh-step 1.4s}
+@keyframes mh-step{from{left:50%}30%,65%{translate:-50% -3%}50%,100%{translate:-50% 0}}
+@keyframes mh-print{0%,95%,100%{clip-path:inset(0 100% 0 0)}40%,75%{clip-path:inset(0)}}
+@keyframes mh-curtain{from{translate:0 -100%}}
+@keyframes mh-in{from{opacity:0}}
+@keyframes mh-error{50%{text-shadow:4px 0 red,-4px 0 cyan;translate:.24cqw 0}}
+@keyframes mh-grab{0%,100%{translate:-40% -120%}55%,70%{translate:0 -2%}}
+.mask-hall[data-reduced=true] *{transition:none;animation:none}
+@media(prefers-reduced-motion:reduce){.mask-hall *{transition:none;animation:none}}
+
+[data-mode=faith] .mh-body{clip-path:inset(0 0 14% 0)}
+.mh-knee{position:absolute;inset:0;height:100%;margin:auto;clip-path:inset(84% 0 0 0);transform-origin:50% 85%;rotate:87deg}
+[data-mode=faith] .mh-face{rotate:12deg}
+[data-mode=longing] .mh-actor{transform-origin:top;rotate:4deg}
+[data-mode=seeker] .mh-script{filter:drop-shadow(.4cqw .5cqw .15cqw #130907)}
+.mh-stage:has(.mh-verse) .mh-actor{opacity:.32}

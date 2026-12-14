@@ -54,3 +54,13 @@ export function revisit(s: Chapter1State): Chapter1State | null {
   if (s.phase !== 'finale' || !s.finale?.endingId || s.finale.lineId) return null;
   return { ...s, finale: { ...s.finale, endingId: null } };
 }
+
+export type CurtainStage = 'finale' | 'gallery' | 'afterword';
+
+export function changeStage(s: Chapter1State, to: CurtainStage): Chapter1State | null {
+  const f = s.finale;
+  if (!f?.endingId || f.lineId !== null || !f.seenEndingIds.includes(f.endingId)) return null;
+  const entering = to === 'gallery' && (s.phase === 'finale' || s.phase === 'afterword');
+  const leaving = s.phase === 'gallery' && (to === 'afterword' || to === 'finale');
+  return entering || leaving ? { ...s, phase: to } : null;
+}

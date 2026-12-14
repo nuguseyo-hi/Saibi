@@ -1,7 +1,7 @@
 import { getDialogue } from '../domain/scenario.ts';
 import type { Chapter1Content, LocationDef, NodeMode, Placement, TalkDef, TalkLine } from './content.ts';
 
-export type Chapter1Phase = 'map' | 'location' | 'night' | 'dungeon' | 'finale';
+export type Chapter1Phase = 'map' | 'location' | 'night' | 'dungeon' | import('./finale.ts').CurtainStage;
 export interface Chapter1LogEntry { speaker: string; text: string }
 export interface Chapter1State {
   finale: import('./finale.ts').FinaleState | null;

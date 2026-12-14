@@ -16,6 +16,40 @@
     "dailyChatAffinity": 5,
     "affinityMax": 100
   },
+  "gallery": {
+    "title": "가면의 회랑",
+    "background": "/assets/chapter1/backgrounds/masks.webp",
+    "hand": "/assets/prologue/theatre-v2/hand-l.webp",
+    "puppet": "/assets/chapter1/standing/librarian.webp",
+    "intro": ["아, 돌아오셨군요! 첫 공연은 즐거우셨나요?", "저 가엾은 학자가 이렇게나 아름다운 얼굴을 갖게 될 줄이야!", "자, 어디 한번 살펴보시겠어요? 당신께서 만들어 내신 얼굴을."],
+    "mirror": {
+      "before": "나는", "target": "스스로", "after": "이 길을 선택했다.",
+      "reply": ["어머.", "그건 아직 편집하시면 안 된답니다."]
+    },
+    "exit": "다음 배우를 맞이하시겠습니까?",
+    "masks": [
+      {
+        "id": "faith", "image": "/assets/chapter1/gallery/faith.webp", "gift": "/assets/chapter1/gallery/faith-gift.webp",
+        "item": "검은 경전", "note": "어젯밤 내가 한 말이 벌써 경전의 첫 장에 적혀 있다.",
+        "lines": ["정답을 알려 주던 책은 사라졌지만, 정답을 알려 줄 신부님이 생겼군요!", "이 얼마나 완벽한 구원인가요?"]
+      },
+      {
+        "id": "longing", "image": "/assets/chapter1/gallery/longing.webp", "gift": "/assets/chapter1/gallery/longing-gift.webp",
+        "item": "봉인된 편지", "note": "붉은 봉랍 아래, 겹쳐 쓴 내 이름이 비친다.",
+        "lines": ["이제 저 아이는 당신이 무슨 말을 하는지에는 관심이 없답니다.", "당신이 말을 걸어 준다는 사실만으로도 충분하니까요."]
+      },
+      {
+        "id": "seeker", "image": "/assets/chapter1/gallery/seeker.webp", "gift": "/assets/chapter1/gallery/seeker-gift.webp",
+        "item": "미완성 논문", "note": "마지막 줄은 비어 있다. 내 질문을 기다리는 자리다.",
+        "lines": ["스스로 생각하는 법을 되찾았다니, 참으로 기특하군요!", "물론, 무엇을 생각할지는 여전히 당신께서 정해 주시지만요."]
+      },
+      {
+        "id": "companion", "hidden": true, "image": "/assets/chapter1/gallery/companion.webp", "gift": "/assets/chapter1/gallery/companion-gift.webp",
+        "item": "두 사람의 여행 지도", "note": "수도로 이어지는 길 위에 작은 말 두 개가 나란히 놓여 있다.",
+        "lines": ["……", "이상하군요.", "분명 이런 표정은 제가 준비한 기억이 없는데."]
+      }
+    ]
+  },
   "finale": {
     "title": "마지막 고해",
     "background": "/assets/chapter1/backgrounds/night.webp",
