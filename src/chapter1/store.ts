@@ -3,12 +3,12 @@ import { getDialogue } from '../domain/scenario.ts';
 import { record } from '../domain/validation.ts';
 import type { StorageLike } from '../services/storage.ts';
 import { chapter1 } from './content.ts';
-import type { Chapter1Content, TalkLine } from './content.ts';
+import type { Chapter1Content } from './content.ts';
 import * as rules from './rules.ts';
-import type { Chapter1State, InteractionResult } from './rules.ts';
+import type { Chapter1State } from './rules.ts';
 
 export const CHAPTER1_SAVE_KEY = 'saibi.chapter1.v1';
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;
 /** Versions this build knows about but cannot convert (the 20-minute skeleton release). */
 const RETIRED_VERSIONS = ['chapter1-skeleton-1'];
 /** Older content this build converts on read (the original stays untouched until the next save). */
@@ -27,7 +27,7 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
   const e: unknown = JSON.parse(raw);
   if (record(e) && RETIRED_VERSIONS.includes(String(e.contentVersion))) bad('이전 버전(뼈대)의 제1장 저장이라 이어갈 수 없습니다');
   const migratable = record(e) && MIGRATABLE_VERSIONS.includes(String(e.contentVersion)) && record(e.state);
-  if (!record(e) || e.version !== SAVE_VERSION || (e.contentVersion !== c.contentVersion && !migratable) || !record(e.state)) bad('버전');
+  if (!record(e) || (e.version !== SAVE_VERSION && e.version !== 1) || (e.contentVersion !== c.contentVersion && !migratable) || !record(e.state)) bad('버전');
   const s = e.state;
   // Saves from before run ids belong to the prologue's legacy run (see LEGACY_RUN_ID in the prologue store).
   if (!Object.hasOwn(s, 'runId')) s.runId = 'legacy';
@@ -60,7 +60,11 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
   if (!uniqueOf(s.presented, new Set((s.clues as string[]).filter(id => c.clues.find(x => x.id === id)?.present)))) bad('presented');
   if (s.identified && !c.accuse.requiresAll.every(x => (s.clues as string[]).includes(x))) bad('지목 근거');
 
-  if (s.pendingTalk !== null && !(typeof s.pendingTalk === 'string' && s.talked.includes(s.pendingTalk) && c.talks.find(t => t.id === s.pendingTalk)?.choices && s.phase === 'location')) bad('pendingTalk');
+  if (e.version === 1 && s.pendingTalk !== null) {
+    const old = talked.find(t => t.id === s.pendingTalk);
+    if (!old?.choices) bad('이전 선택지');
+    s.pendingTalk = { who: old.who, talkId: old.id, index: old.lines.length - 1, choiceId: null, prepaid: true };
+  }
   const state = s as unknown as Chapter1State;
   if (s.phase === 'map' || s.phase === 'location') {
     if (s.nodeId !== null || s.attempts !== 0 || s.accusedTonight) bad('낮 상태');
@@ -74,6 +78,19 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
     getDialogue(c.scenario, s.nodeId);
     if (s.phase === 'dungeon' && (rules.nodeMode(c, s.nodeId) !== 'end' || Number(s.attempts) < 1 || !s.identified)) bad('침투 상태');
   }
+  if (s.pendingTalk !== null) {
+    const cursor = s.pendingTalk;
+    if (!record(cursor) || state.phase !== 'location' || !state.locationId ||
+        !rules.occupants(c, state, state.locationId).some(o => o.id === cursor.who) ||
+        typeof cursor.who !== 'string' || typeof cursor.prepaid !== 'boolean' ||
+        !Number.isInteger(cursor.index) || Number(cursor.index) < 0) bad('대화 위치');
+    const view = rules.conversation(c, state)!;
+    if (!view.line || (cursor.choiceId !== null && !view.choice)) bad('대화 문장');
+    if (cursor.prepaid) {
+      if (!view.talk?.choices || view.talk.who !== cursor.who || !state.talked.includes(view.talk.id) ||
+          (!view.choice && !view.atEnd)) bad('이전 대화');
+    } else if ((rules.nextTalk(c, state, cursor.who)?.id ?? null) !== cursor.talkId) bad('대화 조건');
+  }
   const speakers = new Set(['narrator', 'player', c.characterId, ...c.npcs.map(x => x.id)]);
   if (!Array.isArray(s.log) || !s.log.every(l => record(l) && speakers.has(String(l.speaker)) && typeof l.text === 'string')) bad('log');
   return state;
@@ -85,9 +102,9 @@ export interface Chapter1Store {
   start: (name: string, runId: string) => void;
   enter: (locationId: string) => void;
   leave: () => void;
-  /** Returns what to show; persistent effects are already applied when it returns. */
-  interact: (who: string) => InteractionResult | null;
-  answer: (choiceId: string) => TalkLine[] | null;
+  interact: (who: string) => void;
+  answer: (choiceId: string) => void;
+  nextLine: () => void;
   beginNight: () => void;
   advance: (nodeId: string) => void;
   choose: (nodeId: string, choiceId: string) => void;
@@ -130,17 +147,9 @@ export function createChapter1Store(storage?: StorageLike, c: Chapter1Content = 
       },
       enter: id => act(s => rules.enter(c, s, id), '지금은 그곳에 갈 수 없습니다.'),
       leave: () => act(s => rules.leave(c, s)),
-      interact: who => {
-        const p = get().progress, result = p ? rules.interact(c, p, who) : null;
-        if (result?.state) bump(result.state);
-        return result;
-      },
-      answer: choiceId => {
-        const p = get().progress, result = p ? rules.answerTalk(c, p, choiceId) : null;
-        if (!result?.state) return null;
-        bump(result.state);
-        return result.lines;
-      },
+      interact: who => act(s => rules.interact(c, s, who)),
+      answer: id => act(s => rules.answerTalk(c, s, id)),
+      nextLine: () => act(s => rules.nextLine(c, s)),
       beginNight: () => act(s => rules.beginNight(c, s)),
       advance: id => act(s => rules.advance(c, s, id)),
       choose: (id, choiceId) => act(s => rules.choose(c, s, id, choiceId)),

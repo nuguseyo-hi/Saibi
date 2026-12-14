@@ -3,7 +3,7 @@ import type { LocationDef, NpcDef, ObjectDef, Placement } from './content';
 
 export const EXIT_ID = '__exit';
 export interface TownBridge {
-  location: LocationDef; occupants: Placement[];
+  location: LocationDef; slot: number; resumeWho?: string; occupants: Placement[];
   npc: (id: string) => NpcDef | undefined;
   object: (id: string) => ObjectDef | undefined;
   /** Display name: real name once met, otherwise the role or object name. */
@@ -38,11 +38,28 @@ export class TownScene extends Phaser.Scene {
   create() {
     const { location } = this.bridge, width = location.width;
     this.cameras.main.setBounds(0, 0, width, 720);
-    this.add.image(0, 0, 'town-set').setOrigin(0).setDisplaySize(width, 720);
+    const set = this.add.image(0, 0, 'town-set').setOrigin(0).setDisplaySize(width, 720);
+    // Keep interaction labels and dialogue outside the light pass.
+    const evening = this.bridge.slot === 2;
+    if (evening) set.setTint(0xffbe92, 0xca98ae, 0xc49397, 0x917998);
+    if (this.bridge.slot === 0) set.setTint(0xfff6dc, 0xefeaff, 0xfff0de, 0xe4e8fa);
+    const light = this.add.graphics().setDepth(1);
+    const sun = evening ? 0xffae54 : 0xfff3bd;
+    light.fillGradientStyle(sun, sun, sun, sun, evening ? .32 : .16, .01, .02, 0);
+    light.fillRect(0, 0, width, 720);
+    if (evening) {
+      for (const o of this.bridge.occupants) {
+        if (this.bridge.npc(o.id)) this.add.ellipse(o.x + 77, GROUND + 15, 228, 22, 0x392238, .32).setAngle(9).setDepth(3);
+      }
+    }
     this.drawExit();
     for (const o of this.bridge.occupants) this.drawOccupant(o);
-    const player = this.add.image(260, GROUND + 6, 'town-player').setOrigin(.5, 1).setDepth(8);
+    const target = this.bridge.occupants.find(o => o.id === this.bridge.resumeWho);
+    const player = this.add.image(target ? target.x - 90 : 260, GROUND + 6, 'town-player').setOrigin(.5, 1).setDepth(8);
     this.player = player.setScale(PLAYER_HEIGHT / player.height);
+    const shadow = this.add.ellipse(0, GROUND + (evening ? 15 : 2), evening ? 214 : 92, 18, 0x321827, .32)
+      .setAngle(evening ? 9 : 0).setDepth(4);
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, () => { shadow.x = player.x + (evening ? 75 : 0); });
     this.prompt = this.add.text(0, 0, 'E', { fontFamily: 'Memory Serif, serif', fontSize: '22px', color: '#2c2028', backgroundColor: '#efe1c3', padding: { x: 10, y: 4 } })
       .setOrigin(.5).setDepth(20).setVisible(false);
     this.keys = this.input.keyboard!.addKeys('A,D,LEFT,RIGHT,E') as Record<string, Phaser.Input.Keyboard.Key>;
@@ -63,7 +80,7 @@ export class TownScene extends Phaser.Scene {
       if (npc && !this.bridge.reduced()) this.tweens.add({ targets: image, scaleY: image.scaleY * 1.012, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       const top = GROUND - (object?.lift ?? 0) - image.displayHeight;
       this.labels.set(o.id, this.add.text(o.x, top - 24, this.bridge.label(o.id),
-        { fontFamily: 'Memory Serif, serif', fontSize: '18px', color: '#2c2028', backgroundColor: '#efe1c3', padding: { x: 9, y: 4 } }).setOrigin(.5).setDepth(7));
+        { fontFamily: 'Memory Serif, serif', fontSize: '18px', color: '#2c2028', backgroundColor: '#fff1d5f5', padding: { x: 12, y: 5 } }).setOrigin(.5).setDepth(7));
       return;
     }
     if (npc) {
@@ -97,7 +114,7 @@ export class TownScene extends Phaser.Scene {
       c.add(g);
     }
     const label = this.add.text(o.x, GROUND - (npc?.small ? 150 : o.id === 'window' ? 350 : o.id === 'confessional' ? 355 : o.id === 'board' ? 270 : 230), this.bridge.label(o.id),
-      { fontFamily: 'Memory Serif, serif', fontSize: '18px', color: '#2c2028', backgroundColor: '#efe1c3', padding: { x: 9, y: 4 } }).setOrigin(.5).setDepth(7);
+      { fontFamily: 'Memory Serif, serif', fontSize: '18px', color: '#2c2028', backgroundColor: '#fff1d5f5', padding: { x: 12, y: 5 } }).setOrigin(.5).setDepth(7);
     this.labels.set(o.id, label);
   }
   update() {

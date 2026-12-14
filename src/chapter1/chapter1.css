@@ -1,5 +1,24 @@
-/* Chapter 1 · Seruth. Temporary paper-collage look until final art arrives. */
-.c1-app{position:relative;min-height:calc(100svh - 64px);color:#ebdfc4;background:#16121b}
+/* Chapter 1 · Seruth. Serus town and confessional. */
+.c1-app{position:relative;min-height:calc(100svh - 64px);color:#ebdfc4;--sky:#584135;--glint:#f5d192;
+  background:radial-gradient(ellipse at top,var(--sky),transparent 76%),#15111b}
+.c1-app[data-slot="1"]{--sky:#355052;--glint:#ffedb6}
+.c1-app[data-slot="2"]{--sky:#662e31;--glint:#ffb376}
+.c1-app[data-slot="3"]{--sky:#242540;--glint:#cec8fd}
+.c1-map,.c1-location{max-width:1480px;margin:auto}
+.c1-map-head,.c1-location-head{border-bottom:1px solid #cfad7159;padding-bottom:10px}
+.c1-map-head h1,.c1-location-head h1{text-shadow:0 2px 6px #130d16}
+.c1-app .c1-eyebrow{color:var(--glint)}
+.c1-map-paper:before{content:"";position:absolute;inset:0;pointer-events:none;
+  box-shadow:inset 0 0 42px #471c0e77,inset 0 0 0 4px #42251cb0,inset 0 0 0 6px #ffe7a8}
+[data-slot="0"] .c1-map-paper:before{background:linear-gradient(120deg,#fff2ad30,transparent 58%,#7273ae1c)}
+[data-slot="2"] .c1-map-paper:before{background:linear-gradient(115deg,#ffaf3952,#70253e56)}
+[data-slot="3"] .c1-map-paper:before{background:#14163880}
+.c1-map-paper .c1-pin:focus-visible{outline:3px solid white;outline-offset:-4px;background:#703339;color:white}
+.c1-map-foot button:hover,.c1-location-head button:hover:not(:disabled){color:white;text-shadow:0 0 10px #ffcf79}
+.c1-location-head button:disabled{opacity:.48}
+.c1-slots li.now:before{content:"✦ ";color:var(--glint)}
+.c1-map .c1-note{background:transparent;border:0;padding:0;margin:6px 0;color:#dcc8a7}
+
 .c1-backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .c1-eyebrow{font-size:12px;letter-spacing:.32em;color:#c9b07c}
 .c1-note{margin:14px 0;padding:10px 14px;background:#2a2230e6;border-left:3px solid #c9a86a;color:#e9dcc0;font-size:14px}
@@ -16,14 +35,14 @@
 .c1-intro .c1-eyebrow{color:#7d5b34}
 
 /* Map: a paper chart with pinned places. */
-.c1-map{padding:24px 5% 70px}
+.c1-map{padding:16px 5% 50px}
 .c1-map-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
 .c1-map-head h1{font-size:30px;margin:8px 0 0;color:#f0dfb8}
 .c1-slots{display:flex;gap:6px;list-style:none;margin:0;padding:0}
 .c1-slots li{padding:8px 16px;border:1px solid #8c7055;color:#a8957a;font-size:14px;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%)}
 .c1-slots li.spent{opacity:.4;text-decoration:line-through}
 .c1-slots li.now{background:#783e43;color:#f3e3c2;border-color:#c8a468}
-.c1-map-paper{position:relative;margin:14px auto;width:min(100%,1040px,calc((100svh - 290px)*1.7778));min-width:min(100%,560px);aspect-ratio:16/9;background:#d8c49c url("/assets/chapter1/backgrounds/map.webp") center/cover;border:1px solid #b79b6c;box-shadow:8px 10px 22px #09061166}
+.c1-map-paper{position:relative;margin:14px auto;width:min(100%,1040px,calc((100svh - 320px)*1.7778));min-width:min(100%,560px);aspect-ratio:16/9;background:#d8c49c url("/assets/chapter1/backgrounds/map.webp") center/cover;border:1px solid #b79b6c;box-shadow:8px 10px 22px #09061166}
 .c1-pin{position:absolute;transform:translate(-50%, 3%);width:max-content;max-width:30%;padding:7px 12px;text-align:left;background:#f3e8cf;color:#3e2f27;border:1px solid #8c7055;box-shadow:4px 5px #3b2a2033;clip-path:polygon(0 4%,97% 0,100% 95%,3% 100%)}
 .c1-pin:before{content:'';position:absolute;left:50%;top:-2px;width:12px;height:12px;border-radius:50%;background:#7a3043;box-shadow:0 2px 0 #3b1a22}
 .c1-pin b{display:block;font-size:17px;font-weight:400}
@@ -39,11 +58,11 @@
 .c1-location-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:10px}
 .c1-location-head h1{font-size:26px;margin:6px 0 0;color:#f0dfb8}
 .c1-location-head button{border-bottom:1px solid #8c7055;padding:8px 0;color:#e3c99b;font-size:14px}
-.c1-stage{position:relative;width:100%;aspect-ratio:16/9;max-height:calc(100svh - 180px);margin:auto;background:#18131b;outline:none;border:1px solid #6b5440}
-.c1-stage:focus-visible{outline:2px solid #e6b84b}
+.c1-stage{position:relative;width:min(100%,calc((100svh - 196px)*1.77778));aspect-ratio:16/9;margin:auto;background:#18131b;outline:1px solid #b19162;box-shadow:0 0 0 5px #160f16,0 0 0 6px #ab845877,0 12px 30px #08041280}
+.c1-stage:focus-visible{outline:1px solid var(--glint)}
 .c1-stage canvas{display:block}
 .c1-loading{position:absolute;left:50%;top:45%;transform:translateX(-50%);color:#cdb282}
-.c1-hint{min-height:22px;margin:8px 0 0;text-align:center;font-size:13px;color:#cdb282}
+.c1-hint{min-height:22px;margin:16px 0 0;text-align:center;font-size:14px;color:#cdb282}
 .c1-talk{position:absolute;left:5%;right:5%;bottom:30px;z-index:12}
 .c1-talk .choices{max-width:760px}
 /* Town dialogue uses the prologue's printed dialogue frame (theatre-v2/dialogue-frame.webp) with the same
@@ -69,8 +88,8 @@
 .c1-talk.has-frame .next-button{color:transparent;text-shadow:none}
 .c1-talk.has-frame .c1-talk-above{position:absolute;left:9%;width:58%;bottom:15.2cqw;z-index:3}
 .c1-talk.has-frame .c1-talk-above .choices{margin:0}
-.c1-notes{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 10px;padding:0}
-.c1-notes li{padding:7px 12px;background:#efe1c3;color:#3b2621;font-size:13px;border-left:4px solid #7a3043;animation:c1-paper-in .35s ease-out}
+.c1-feedback{position:absolute;top:108px;left:50%;transform:translateX(-50%);z-index:12;pointer-events:none;display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 10px;padding:0}
+.c1-feedback li{padding:10px 20px;background:#251822f5;color:#fff0cb;font-size:16px;border:1px solid #dcb379;box-shadow:0 5px 18px #160d12aa;animation:c1-paper-in .35s ease-out}
 
 /* Notebooks */
 .c1-book ul{list-style:none;padding:0;margin:0}
@@ -110,5 +129,6 @@
 @media(max-width:850px){
  .c1-map{padding:16px 4% 70px}.c1-map-head h1{font-size:23px}.c1-pin{padding:5px}.c1-pin b{font-size:12px}.c1-pin:disabled small{display:none}
  .c1-night .pro-guard{width:240px}
+ .c1-stage{width:100%}
  .c1-talk{left:2%;right:2%}
 }

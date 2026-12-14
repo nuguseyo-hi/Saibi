@@ -7,9 +7,9 @@ import type { DialogueNode } from '../domain/scenario';
 import { GuardMeter } from '../prologue/GuardMeter';
 import { stageInput } from '../prologue/stageInput';
 import { chapter1 } from './content';
-import type { TalkChoice, TalkLine } from './content';
-import { accusable, belongsToRun, canAccuse, canInfiltrate, locationOpen, locationVisible, metNpcs, nodeMode, occupants, presentable } from './rules';
-import type { Chapter1State, InteractionResult } from './rules';
+import type { TalkLine } from './content';
+import { accusable, belongsToRun, canAccuse, canInfiltrate, conversation, locationOpen, locationVisible, metNpcs, nodeMode, occupants, presentable } from './rules';
+import type { Chapter1State } from './rules';
 import { createChapter1Store } from './store';
 import type { TownScene } from './TownScene';
 import './chapter1.css';
@@ -79,32 +79,39 @@ function MapScreen({ openBook, openPeople }: { openBook: () => void; openPeople:
       <div><button onClick={openBook}>단서 수첩 {p.clues.length}</button><button onClick={openPeople}>인물 수첩 {metNpcs(chapter1, p).length}</button></div>
       <button className="pro-main-button" onClick={game.beginNight}>밤 · 고해실로 가기</button>
     </div>
-    {!evening && <small className="c1-note">장소에 들어가면 그 시간대가 지나갑니다. 지금 밤으로 넘어가면 남은 시간대는 사라집니다.</small>}
+    {!evening && <small className="c1-note">장소에서 나오면 다음 시간대로 넘어갑니다. 지금 밤으로 넘어가면 남은 시간대는 사라집니다.</small>}
   </section>;
 }
 
-interface Conversation { lines: TalkLine[]; index: number; choices?: TalkChoice[]; notes: string[] }
-function notesFor(p: Chapter1State, result: InteractionResult, who?: string): string[] {
+function completionNotes(before: Chapter1State, after: Chapter1State, who: string) {
   const notes: string[] = [];
-  if (who && result.gained.affinity > 0) notes.push(`${entityLabel(p, who)} 호감 +${result.gained.affinity}`);
-  if (result.gained.clue) notes.push(`단서 · ${chapter1.clues.find(c => c.id === result.gained.clue)!.name}`);
-  if (result.gained.flag) { const place = chapter1.locations.find(l => l.hiddenUntilFlag === result.gained.flag); if (place) notes.push(`지도에 새 장소 · ${place.name}`); }
+  const gain = after.affinity[who] - before.affinity[who];
+  if (gain > 0) notes.push(`${entityLabel(after, who)} 호감 +${gain}`);
+  for (const clue of chapter1.clues) {
+    if (after.clues.includes(clue.id) && !before.clues.includes(clue.id)) notes.push(`단서 · ${clue.name}`);
+  }
+  for (const place of chapter1.locations) {
+    if (locationVisible(after, place) && !locationVisible(before, place)) notes.push(`지도에 새 장소 · ${place.name}`);
+  }
   return notes;
 }
 
 function LocationScreen({ reduced }: { reduced: boolean }) {
   const game = useStore(store), p = game.progress!, location = chapter1.locations.find(l => l.id === p.locationId)!;
   const host = useRef<HTMLDivElement>(null);
-  const pendingTalk = chapter1.talks.find(t => t.id === p.pendingTalk);
-  // After a reload mid-question, reopen on the last line with the same choices.
-  const [convo, setConvo] = useState<Conversation | null>(() => pendingTalk ? { lines: [pendingTalk.lines[pendingTalk.lines.length - 1]], index: 0, choices: pendingTalk.choices, notes: [] } : null);
+  const convo = conversation(chapter1, p);
+  const [notes, setNotes] = useState<string[]>([]);
+  useEffect(() => {
+    if (!notes.length) return;
+    const timer = window.setTimeout(() => setNotes([]), 3600);
+    return () => window.clearTimeout(timer);
+  }, [notes]);
   const [near, setNear] = useState<string | null>(null), [loaded, setLoaded] = useState(false), [loadError, setLoadError] = useState(false);
   const live = useRef({ convo, reduced }); live.current = { convo, reduced };
   const talk = (who: string) => {
     if (live.current.convo) return;
-    const result = store.getState().interact(who);
-    if (!result) return;
-    setConvo({ lines: result.lines, index: 0, choices: result.choices, notes: notesFor(store.getState().progress!, result, chapter1.npcs.some(n => n.id === who) ? who : undefined) });
+    setNotes([]);
+    store.getState().interact(who);
   };
   const talkRef = useRef(talk); talkRef.current = talk;
   useEffect(() => {
@@ -115,30 +122,27 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
       if (disposed) return;
       const s = store.getState().progress!;
       const scene: TownScene = new TownScene({
-        location, occupants: occupants(chapter1, s, location.id), npc: id => chapter1.npcs.find(n => n.id === id), object: id => chapter1.objects.find(o => o.id === id),
+        location, slot: s.slot, resumeWho: s.pendingTalk?.who, occupants: occupants(chapter1, s, location.id), npc: id => chapter1.npcs.find(n => n.id === id), object: id => chapter1.objects.find(o => o.id === id),
         label: id => entityLabel(store.getState().progress!, id), paused, reduced: () => live.current.reduced,
         near: id => { if (!disposed) setNear(id); }, interact: id => talkRef.current(id), exit: () => store.getState().leave(),
-        ready: () => { if (!disposed) { setLoaded(true); element.focus(); } },
+        ready: () => { if (!disposed) { setLoaded(true); if (!element.parentElement?.querySelector(".choices")) element.focus(); } },
       });
       phaser = new Phaser.Game({ type: Phaser.AUTO, parent: element, input: stageInput(element), width: 1280, height: 720, backgroundColor: '#18131b',
         scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, audio: { noAudio: true }, scene: [scene] });
     }).catch(() => { if (!disposed) setLoadError(true); });
     return () => { disposed = true; phaser?.destroy(true); element.replaceChildren(); };
   }, [location.id]);
-  const line = convo?.lines[convo.index];
-  const atEnd = !!convo && convo.index >= convo.lines.length - 1;
-  const showChoices = atEnd && !!convo?.choices && !!p.pendingTalk;
+  const line = convo?.line;
+  const atEnd = convo?.atEnd;
+  const showChoices = !!convo?.choices;
   const next = () => {
-    if (!convo || showChoices) return;
-    if (!atEnd) { setConvo({ ...convo, index: convo.index + 1 }); return; }
-    setConvo(null); host.current?.focus();
-  };
-  const answer = (id: string) => {
-    const choice = convo?.choices?.find(c => c.id === id), who = pendingTalk?.who ?? '', before = p.affinity[who] ?? 0;
-    const lines = store.getState().answer(id);
-    if (!lines || !choice) return;
-    const after = store.getState().progress!, gain = (after.affinity[who] ?? 0) - before;
-    setConvo({ lines: [{ speaker: 'player', text: choice.text }, ...lines], index: 0, notes: gain > 0 ? [`${entityLabel(after, who)} 호감 +${gain}`] : [] });
+    if (!p.pendingTalk || showChoices || store.getState().progress !== p) return;
+    game.nextLine();
+    const after = store.getState().progress!;
+    if (!after.pendingTalk) {
+      setNotes(completionNotes(p, after, p.pendingTalk.who));
+      host.current?.focus();
+    }
   };
   const nextRef = useRef(next); nextRef.current = next;
   useEffect(() => {
@@ -156,18 +160,18 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
   return <section className="c1-location">
     <div className="c1-location-head">
       <div><p className="c1-eyebrow">DAY {pad(p.day)} · {slotName(p)}</p><h1>{location.name}</h1></div>
-      <button disabled={!!p.pendingTalk} onClick={() => store.getState().leave()}>지도로 나가기 · 시간이 지나갑니다</button>
+      <button disabled={!!p.pendingTalk} onClick={() => store.getState().leave()}>← 지도 · {chapter1.rules.slots[p.slot + 1] ?? "해 질 녘"}으로</button>
     </div>
     <div ref={host} className="c1-stage" tabIndex={0} aria-label={`${location.name}. A와 D 또는 방향키로 걷고, E로 말을 겁니다.`} />
     {!loaded && !loadError && <p className="c1-loading">장소를 펼치는 중…</p>}
     {loadError && <p role="alert" className="c1-alert">장소를 불러오지 못했습니다. 새로고침해 주세요.</p>}
-    <p className="c1-hint">{convo ? '' : nearLabel ? `E · ${nearLabel}${near === '__exit' ? '' : ' 살펴보기 / 말 걸기'}` : 'A/D 또는 ←/→ 로 걷기 · 다가가서 E'}</p>
+    <p className="c1-hint">{convo ? '' : nearLabel ? `E · ${nearLabel}${near === '__exit' ? '' : ' 살펴보기 / 말 걸기'}` : 'A / D　또는　← / →　걷기　　 E　대화 · 조사'}</p>
+    {notes.length > 0 && <ul className="c1-feedback" role="status">{notes.map(n => <li key={n}>{n}</li>)}</ul>}
     {convo && line && <div className={`c1-talk${frame ? ' has-frame' : ''}`} style={frame ? { '--frame': `url('${frame}')` } as CSSProperties : undefined}>
       <div className="c1-talk-above">
-        {convo.notes.length > 0 && atEnd && <ul className="c1-notes" aria-live="polite">{convo.notes.map(n => <li key={n}>{n}</li>)}</ul>}
-        {showChoices && <ChoiceList choices={convo.choices!.map(c => ({ id: c.id, text: c.text, next: 'next' }))} choose={answer} />}
+        {showChoices && <ChoiceList choices={convo.choices!.map(c => ({ id: c.id, text: c.text, next: 'next' }))} choose={game.answer} />}
       </div>
-      <DialogueBox theatre node={lineNode(line, `talk-${convo.index}`)} speaker={speakerName(p, line.speaker)} onNext={next} disabledNext={showChoices}
+      <DialogueBox theatre node={lineNode(line, `talk-${p.pendingTalk?.choiceId ?? "base"}-${p.pendingTalk?.index}`)} speaker={speakerName(p, line.speaker)} onNext={next} disabledNext={showChoices}
         hint={showChoices ? '대답을 고르세요.' : atEnd ? '대화를 마치려면 다음 · Enter' : undefined} />
     </div>}
   </section>;
@@ -261,7 +265,7 @@ export function Chapter1App({ name, runId, reduced = false }: { name: string; ru
   else if (p.phase === 'location') body = <LocationScreen key={`${p.day}-${p.slot}-${p.locationId}`} reduced={reduced} />;
   else if (p.phase === 'night') body = <NightScreen key={p.day} openBook={() => setBook(true)} openLog={() => setLog(true)} />;
   else body = <DungeonPlaceholder />;
-  return <div className="c1-app">
+  return <div className="c1-app" data-slot={p?.slot ?? 0}>
     {body}
     {p && p.phase === 'map' && <div className="c1-restart">{confirm
       ? <><span>제1장 진행을 지우고 첫날부터 다시 시작할까요?</span><button onClick={() => setConfirm(false)}>취소</button><button onClick={() => { game.start(p.name, runId); setConfirm(false); }}>처음부터</button></>

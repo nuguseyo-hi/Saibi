@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import raw from '../src/content/chapter1/chapter1.json' with { type: 'json' };
 import { chapter1, parseChapter1 } from '../src/chapter1/content.ts';
-import { belongsToRun, canAccuse, canInfiltrate, chatter, locationOpen, locationVisible, nodeMode, occupants } from '../src/chapter1/rules.ts';
+import { belongsToRun, canAccuse, canInfiltrate, conversation, chatter, locationOpen, locationVisible, nodeMode, occupants } from '../src/chapter1/rules.ts';
 import { createChapter1Store, decodeChapter1, CHAPTER1_SAVE_KEY } from '../src/chapter1/store.ts';
 
 type Store = ReturnType<typeof createChapter1Store>;
@@ -12,13 +12,21 @@ function setup() {
   return { values, storage, store: createChapter1Store(storage) };
 }
 const p = (s: Store) => s.getState().progress!;
-/** Talks to someone until they only have idle lines left (choices answered with the first option). */
+function finish(s: Store) {
+  for (let i = 0; i < 30 && p(s).pendingTalk; i++) {
+    const choice = conversation(chapter1, p(s))?.choices?.[0];
+    if (choice) s.getState().answer(choice.id);
+    else s.getState().nextLine();
+  }
+  assert.equal(p(s).pendingTalk, null);
+}
 function talkOut(s: Store, who: string) {
   for (let i = 0; i < 8; i++) {
-    const r = s.getState().interact(who);
-    assert.ok(r, `can talk to ${who}`);
-    if (r.choices) s.getState().answer(r.choices[0].id);
-    if (!r.state) return;
+    s.getState().interact(who);
+    const cursor = p(s).pendingTalk;
+    assert.ok(cursor);
+    finish(s);
+    if (!cursor.talkId) return;
   }
 }
 function visit(s: Store, location: string, people: string[]) {
@@ -75,29 +83,81 @@ test('affinity: talks unlock with affinity, daily chat adds once a day, choices 
   const { store: s } = setup();
   s.getState().start('세라', 'run-a');
   s.getState().enter('library');
-  const first = s.getState().interact('librarian')!;
-  assert.ok(first.choices);
-  assert.equal(p(s).pendingTalk, 'lib_meet');
+  s.getState().interact('librarian');
+  s.getState().nextLine();
+  s.getState().nextLine();
+  assert.ok(conversation(chapter1,p(s))?.choices);
+  assert.equal(p(s).pendingTalk?.talkId, 'lib_meet');
   const blocked = structuredClone(p(s));
   s.getState().leave();
-  assert.ok(s.getState().interact('librarian') === null);
+  s.getState().interact('librarian');
   assert.deepEqual(p(s), blocked, 'a pending answer blocks leaving and talking');
   s.getState().answer('recommend');
+  finish(s);
   assert.equal(p(s).affinity.librarian, 15);
   s.getState().interact('librarian');
+  finish(s);
   assert.ok(p(s).clues.includes('librarian_ink'));
   assert.equal(p(s).affinity.librarian, 25);
-  const idle = s.getState().interact('librarian')!;
-  assert.equal(idle.state, null, 'a real talk already counted as today\'s chat; idle talk changes nothing');
+  s.getState().interact('librarian');
+  finish(s);
   assert.equal(p(s).affinity.librarian, 25);
-  assert.equal(s.getState().interact('evan'), null, 'evan is not here in the morning');
+  s.getState().interact('evan');
+  assert.equal(p(s).pendingTalk, null);
   s.getState().leave();
   endDay(s);
   s.getState().enter('library');
-  const chat = s.getState().interact('librarian')!;
-  assert.equal(chat.gained.affinity, 5, 'a new day allows one small chat');
+  talkOut(s, 'librarian');
   assert.equal(p(s).affinity.librarian, 30);
-  assert.equal(s.getState().interact('librarian')!.state, null);
+  talkOut(s, 'librarian');
+  assert.equal(p(s).affinity.librarian, 30);
+});
+
+test('reload each line and choice, commit only on dismissal, migrate prepaid questions', () => {
+  const { store, storage, values } = setup();
+  let s = store;
+  const reload = () => {
+    const before = p(s);
+    s = createChapter1Store(storage);
+    assert.deepEqual(p(s), before);
+  };
+  s.getState().start('세라', 'run-a');
+  s.getState().enter('library');
+  s.getState().interact('librarian');
+  assert.equal(p(s).log.length, 1);
+  reload();
+  s.getState().answer('recommend');
+  assert.equal(p(s).pendingTalk?.index, 0);
+  s.getState().nextLine();
+  reload();
+  s.getState().nextLine();
+  reload();
+  const old = JSON.parse(values.get(CHAPTER1_SAVE_KEY)!);
+  old.version = 1;
+  Object.assign(old.state, { pendingTalk: 'lib_meet', talked: ['lib_meet'], chatted: ['librarian'] });
+  old.state.affinity.librarian = 10;
+  s.getState().answer('recommend');
+  reload();
+  s.getState().nextLine();
+  reload();
+  assert.equal(p(s).affinity.librarian, 0);
+  finish(s);
+  s.getState().interact('librarian');
+  reload();
+  s.getState().nextLine();
+  reload();
+  assert.deepEqual(p(s).clues, []);
+  s.getState().nextLine();
+  s.getState().nextLine();
+  reload();
+  assert.deepEqual(p(s).clues, ['librarian_ink']);
+  assert.equal(p(s).affinity.librarian, 25);
+  values.set(CHAPTER1_SAVE_KEY, JSON.stringify(old));
+  s = createChapter1Store(storage);
+  s.getState().answer('recommend');
+  reload();
+  finish(s);
+  assert.equal(p(s).affinity.librarian, 10 + chapter1.talks[0].choices!.find(x => x.id === 'recommend')!.affinity);
 });
 
 test('full day loop: village clues → anonymous confession → accusation → infiltration gate', () => {
@@ -204,7 +264,7 @@ test('save restores mid-location and mid-choice; corrupt, tampered and retired s
   s.getState().interact('librarian');
   const restored = createChapter1Store(storage).getState().progress;
   assert.deepEqual(restored, p(s));
-  assert.equal(restored!.pendingTalk, 'lib_meet');
+  assert.equal(restored!.pendingTalk?.talkId, 'lib_meet');
 
   const good = values.get(CHAPTER1_SAVE_KEY)!;
   const tampered = JSON.parse(good); tampered.state.clues.push('letter');
@@ -268,8 +328,8 @@ test('everyday chatter rotates with day and time, gives no clues, and every plac
   assert.deepEqual(occupants(chapter1, p(s), 'church').map(x => x.id), ['orna', 'confessional']);
   talkOut(s, 'orna');
   const clues = [...p(s).clues];
-  const said = s.getState().interact('confessional')!;
-  assert.equal(said.state, null);
+  s.getState().interact('confessional');
+  finish(s);
   assert.deepEqual(p(s).clues, clues, 'chatter never awards clues');
   s.getState().leave();
   assert.notEqual(chatter(chapter1, p(s), 'martha'), morning, 'a new time of day brings a new line');

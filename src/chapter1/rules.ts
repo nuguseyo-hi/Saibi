@@ -8,7 +8,7 @@ export interface Chapter1State {
   /** Index into rules.slots; equal to slots.length once the evening is spent. */
   slot: number; locationId: string | null;
   guard: number; affinity: Record<string, number>;
-  talked: string[]; chatted: string[]; pendingTalk: string | null;
+  talked: string[]; chatted: string[]; pendingTalk: TalkCursor | null;
   clues: string[]; presented: string[]; flags: string[];
   identified: boolean; accusedTonight: boolean;
   nodeId: string | null; attempts: number;
@@ -16,9 +16,11 @@ export interface Chapter1State {
   /** The prologue performance (run id) this chapter continues; a new game starts a new run. */
   runId: string;
 }
-/** What an interaction shows. `state` is null when nothing persistent changed. */
-export interface InteractionResult { state: Chapter1State | null; lines: TalkLine[]; gained: { affinity: number; clue?: string; flag?: string }; choices?: TalkDef['choices'] }
-
+export interface TalkCursor {
+  who: string; talkId: string | null; index: number; choiceId: string | null;
+  /** Old saves already granted the base reward before the question. */
+  prepaid: boolean;
+}
 const clamp = (v: number, max = 100) => Math.max(0, Math.min(max, v));
 export function nodeMode(c: Chapter1Content, id: string): NodeMode { return c.nodeModes[id] ?? 'dialogue'; }
 export function nightStart(c: Chapter1Content, day: number): string {
@@ -71,33 +73,50 @@ export function chatter(c: Chapter1Content, s: Chapter1State, who: string): stri
   const lines = c.idle[who];
   return lines[(s.day - 1 + s.slot) % lines.length];
 }
-export function interact(c: Chapter1Content, s: Chapter1State, who: string): InteractionResult | null {
-  if (s.phase !== 'location' || !s.locationId || s.pendingTalk || !occupants(c, s, s.locationId).some(p => p.id === who)) return null;
-  const talk = nextTalk(c, s, who), npc = isNpc(c, who), max = c.rules.affinityMax;
-  if (talk) {
-    const affinity = npc ? { ...s.affinity, [who]: clamp(s.affinity[who] + talk.affinity, max) } : s.affinity;
-    const next: Chapter1State = { ...s, affinity, talked: [...s.talked, talk.id], chatted: npc && !s.chatted.includes(who) ? [...s.chatted, who] : s.chatted,
-      clues: talk.clue && !s.clues.includes(talk.clue) ? [...s.clues, talk.clue] : s.clues,
-      flags: talk.flag && !s.flags.includes(talk.flag) ? [...s.flags, talk.flag] : s.flags,
-      pendingTalk: talk.choices ? talk.id : null, log: [...s.log, ...talk.lines] };
-    return { state: next, lines: talk.lines, gained: { affinity: npc ? next.affinity[who] - s.affinity[who] : 0, clue: talk.clue, flag: talk.flag }, choices: talk.choices };
-  }
-  const line: TalkLine = { speaker: npc ? who : 'narrator', text: chatter(c, s, who) };
-  // A short daily chat still deepens the relationship once per person per day.
-  if (npc && !s.chatted.includes(who) && c.rules.dailyChatAffinity > 0) {
-    const next = { ...s, chatted: [...s.chatted, who], affinity: { ...s.affinity, [who]: clamp(s.affinity[who] + c.rules.dailyChatAffinity, max) }, log: [...s.log, line] };
-    return { state: next, lines: [line], gained: { affinity: next.affinity[who] - s.affinity[who] } };
-  }
-  return { state: null, lines: [line], gained: { affinity: 0 } };
+/** Only store a cursor. Lines and choices are reconstructed from the scenario. */
+export function conversation(c: Chapter1Content, s: Chapter1State) {
+  const cursor = s.pendingTalk;
+  if (!cursor) return null;
+  const { who, talkId, index, choiceId } = cursor;
+  const talk = c.talks.find(t => t.id === talkId);
+  const choice = talk?.choices?.find(x => x.id === choiceId);
+  const lines: TalkLine[] = choice
+    ? [{ speaker: 'player', text: choice.text }, { speaker: who, text: choice.reply }]
+    : talk?.lines ?? [{ speaker: isNpc(c, who) ? who : 'narrator', text: chatter(c, s, who) }];
+  const atEnd = index === lines.length - 1;
+  return { line: lines[index], atEnd, choices: atEnd && !choice ? talk?.choices : undefined, talk, choice };
 }
-export function answerTalk(c: Chapter1Content, s: Chapter1State, choiceId: string): InteractionResult | null {
-  const talk = c.talks.find(t => t.id === s.pendingTalk), choice = talk?.choices?.find(x => x.id === choiceId);
-  if (s.phase !== 'location' || !talk || !choice) return null;
-  const reply: TalkLine = { speaker: talk.who, text: choice.reply };
-  const before = s.affinity[talk.who] ?? 0;
-  const affinity = isNpc(c, talk.who) ? { ...s.affinity, [talk.who]: clamp(before + choice.affinity, c.rules.affinityMax) } : s.affinity;
-  const next = { ...s, affinity, pendingTalk: null, log: [...s.log, { speaker: 'player', text: choice.text }, reply] };
-  return { state: next, lines: [reply], gained: { affinity: (affinity[talk.who] ?? 0) - before } };
+
+function showLine(c: Chapter1Content, s: Chapter1State, pendingTalk: TalkCursor): Chapter1State {
+  const next = { ...s, pendingTalk };
+  const { speaker, text } = conversation(c, next)!.line;
+  return { ...next, log: [...s.log, { speaker, text }] };
+}
+
+export function interact(c: Chapter1Content, s: Chapter1State, who: string): Chapter1State | null {
+  if (s.phase !== 'location' || !s.locationId || s.pendingTalk || !occupants(c, s, s.locationId).some(p => p.id === who)) return null;
+  return showLine(c, s, { who, talkId: nextTalk(c, s, who)?.id ?? null, index: 0, choiceId: null, prepaid: false });
+}
+
+export function answerTalk(c: Chapter1Content, s: Chapter1State, choiceId: string): Chapter1State | null {
+  if (!s.pendingTalk || !conversation(c, s)?.choices?.some(x => x.id === choiceId)) return null;
+  return showLine(c, s, { ...s.pendingTalk, choiceId, index: 0 });
+}
+
+/** Closing the final line commits all rewards in the same save as clearing the cursor. */
+export function nextLine(c: Chapter1Content, s: Chapter1State): Chapter1State | null {
+  const cursor = s.pendingTalk, view = conversation(c, s);
+  if (!cursor || !view || view.choices) return null;
+  if (!view.atEnd) return showLine(c, s, { ...cursor, index: cursor.index + 1 });
+  const { who, prepaid } = cursor, { talk, choice } = view;
+  const npc = isNpc(c, who), firstChat = npc && !s.chatted.includes(who);
+  const base = prepaid ? 0 : talk ? talk.affinity : firstChat ? c.rules.dailyChatAffinity : 0;
+  const afterBase = clamp(s.affinity[who] + base, c.rules.affinityMax);
+  const add = (ids: string[], id?: string) => id && !ids.includes(id) ? [...ids, id] : ids;
+  return { ...s, pendingTalk: null, talked: add(s.talked, talk?.id),
+    affinity: npc ? { ...s.affinity, [who]: clamp(afterBase + (choice?.affinity ?? 0), c.rules.affinityMax) } : s.affinity,
+    chatted: firstChat ? [...s.chatted, who] : s.chatted,
+    clues: add(s.clues, talk?.clue), flags: add(s.flags, talk?.flag) };
 }
 /** Night may begin from the map at any time; unused slots are simply lost. */
 export function beginNight(c: Chapter1Content, s: Chapter1State): Chapter1State | null {
