@@ -10,7 +10,7 @@
 .vault-tool{position:relative;border:1px solid #a57d54;min-width:9cqw;padding:.52cqw 1cqw;font-size:1.45cqw;touch-action:none;user-select:none}
 .vault-tool[data-ink=true]{background:#1d1113;color:#fff1d2}
 .vault .vault-source{width:18%;font-size:1.28cqw;top:83%}
-.vault-print{position:absolute;top:51%;left:41.5%;translate:-50% 0;rotate:6deg;font-size:2cqw;color:#54241a;letter-spacing:.2em;mix-blend-mode:multiply}
+.vault-print{font-weight:bold;position:absolute;top:51%;left:41.5%;translate:-50% 0;rotate:6deg;font-size:2cqw;color:#54241a;letter-spacing:.2em}
 .vault-print[data-index="1"]{left:58%;rotate:-6deg}
 .vault[data-reduced=false] .vault-print{animation:archive-appear .55s ease-out}
 .vault[data-done=true]{background:radial-gradient(ellipse at 51% 59%,transparent 24%,#27020b66 80%)}

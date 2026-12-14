@@ -81,7 +81,7 @@ export function ForbiddenStacks({ page, near, disabled, reduced, alter, interact
       style={{ left: drag.x, top: drag.y }}>{picked >= 0 && label(picked)}</span>}
     {vault.slots.map((slot, i) => {
       const field = page.fields[i];
-      if (field.word === 'placed') return <strong className="vault-print" data-index={i} key={slot.id}>{slot.word}</strong>;
+      if (field.word === 'placed') return <span className="vault-print" data-index={i} key={slot.id}>{slot.word}</span>;
       if (!field.crossed || field.word !== 'hidden') return null;
       return <button key={slot.id} className="proof-desk vault-source" style={{ left: slot.x / 12.8 + '%' }}
         disabled={near !== i} onClick={() => { pick(null); tell(''); interact(); }}>
