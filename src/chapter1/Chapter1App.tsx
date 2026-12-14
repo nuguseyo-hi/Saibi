@@ -13,6 +13,7 @@ import type { Chapter1State } from './rules';
 import { createChapter1Store } from './store';
 import type { TownScene } from './TownScene';
 import './chapter1.css';
+import { PrivateRoom, RoomDialog, type RoomSettings } from './PrivateRoom';
 
 const store = createChapter1Store({ getItem: k => window.localStorage.getItem(k), setItem: (k, v) => window.localStorage.setItem(k, v) });
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -33,33 +34,26 @@ const lineNode = (line: TalkLine, id: string): DialogueNode => ({ id, speaker: l
 
 function ClueBook({ close }: { close: () => void }) {
   const p = useStore(store).progress!;
-  return <div className="pro-ledger-overlay" role="dialog" aria-modal="true" aria-label="단서 수첩">
-    <article className="pro-paper c1-book">
-      <h2>단서 수첩</h2>
+  return <RoomDialog title="단서 수첩" close={close}>
       {p.clues.length === 0 ? <p>아직 아무것도 알아내지 못했다.</p> : <ul>{chapter1.clues.filter(c => p.clues.includes(c.id)).map(c =>
         <li key={c.id}><b>{c.name}</b>{p.presented.includes(c.id) && <small> · 고해실에서 꺼냄</small>}{!c.present && <small> · 정체의 실마리</small>}<p>{c.text}</p></li>)}</ul>}
       <small>단서는 밤의 고해성사에서 꺼낼 수 있습니다. ‘정체의 실마리’는 꺼낼 수는 없지만, 고해자가 누구인지 지목하는 근거가 됩니다.</small>
-      <button autoFocus onClick={close}>닫기</button>
-    </article>
-  </div>;
+  </RoomDialog>;
 }
 function PeopleBook({ close }: { close: () => void }) {
   const p = useStore(store).progress!, met = metNpcs(chapter1, p);
-  return <div className="pro-ledger-overlay" role="dialog" aria-modal="true" aria-label="인물 수첩">
-    <article className="pro-paper c1-book">
-      <h2>인물 수첩</h2>
+  return <RoomDialog title="인물 수첩" close={close}>
       {met.length === 0 ? <p>아직 이야기를 나눈 사람이 없다.</p> : <ul>{chapter1.npcs.filter(n => met.includes(n.id)).map(n => {
         const value = p.affinity[n.id];
         return <li key={n.id}><b>{n.name}</b> <small>{n.role}{p.identified && n.id === chapter1.accuse.confessor ? ` · 고해자 ${chapter1.scenario.characters[0].name}` : ''}</small>
+          <small className="room-affinity">호감도 {value} / {chapter1.rules.affinityMax}</small>
           <span className="c1-affinity" role="meter" aria-label={`${n.name} 호감도`} aria-valuemin={0} aria-valuemax={chapter1.rules.affinityMax} aria-valuenow={value}><i style={{ width: `${value / chapter1.rules.affinityMax * 100}%` }} /></span></li>;
       })}</ul>}
       <small>대화를 이어 가면 호감이 쌓이고, 더 깊은 이야기를 들려줍니다. 하루에 한 번은 짧은 인사만으로도 가까워집니다.</small>
-      <button autoFocus onClick={close}>닫기</button>
-    </article>
-  </div>;
+  </RoomDialog>;
 }
 
-function MapScreen({ openBook, openPeople }: { openBook: () => void; openPeople: () => void }) {
+function MapScreen({ openBook, openPeople, back }: { back: () => void; openBook: () => void; openPeople: () => void }) {
   const game = useStore(store), p = game.progress!, evening = p.slot >= chapter1.rules.slots.length;
   return <section className="c1-map">
     <div className="c1-map-head">
@@ -76,7 +70,7 @@ function MapScreen({ openBook, openPeople }: { openBook: () => void; openPeople:
     </div>
     {game.actionError && <p role="alert" className="c1-alert">{game.actionError}</p>}
     <div className="c1-map-foot">
-      <div><button onClick={openBook}>단서 수첩 {p.clues.length}</button><button onClick={openPeople}>인물 수첩 {metNpcs(chapter1, p).length}</button></div>
+      <div><button onClick={back}>← 개인실</button><button onClick={openBook}>단서 수첩 {p.clues.length}</button><button onClick={openPeople}>인물 수첩 {metNpcs(chapter1, p).length}</button></div>
       <button className="pro-main-button" onClick={game.beginNight}>밤 · 고해실로 가기</button>
     </div>
     {!evening && <small className="c1-note">장소에서 나오면 다음 시간대로 넘어갑니다. 지금 밤으로 넘어가면 남은 시간대는 사라집니다.</small>}
@@ -258,7 +252,18 @@ function DungeonPlaceholder() {
   </section>;
 }
 
-export function Chapter1App({ name, runId, reduced = false }: { name: string; runId: string; reduced?: boolean }) {
+function DayHub({ openBook, openPeople, openLog, ...settings }: RoomSettings & {
+  openBook: () => void; openPeople: () => void; openLog: () => void;
+}) {
+  const game = useStore(store), p = game.progress!;
+  const [map, setMap] = useState(false);
+  if (map) return <MapScreen openBook={openBook} openPeople={openPeople} back={() => setMap(false)} />;
+  return <PrivateRoom {...settings} day={p.day} slot={p.slot} openMap={() => setMap(true)}
+    openBook={openBook} openPeople={openPeople} openLog={openLog} beginNight={game.beginNight}
+    restart={() => game.start(p.name, p.runId)} />;
+}
+
+export function Chapter1App({ name, runId, reduced, onTitle, toggleEffects }: RoomSettings & { name: string; runId: string }) {
   const game = useStore(store), saved = game.progress, p = belongsToRun(saved, runId, name) ? saved : null;
   const otherRun = !!saved && !p;
   const [book, setBook] = useState(false), [people, setPeople] = useState(false), [log, setLog] = useState(false), [confirm, setConfirm] = useState(false);
@@ -275,15 +280,13 @@ export function Chapter1App({ name, runId, reduced = false }: { name: string; ru
         : <button onClick={() => setConfirm(true)}>제1장을 새로 시작하기</button>}
     </div>
   </section>;
-  else if (p.phase === 'map') body = <MapScreen openBook={() => setBook(true)} openPeople={() => setPeople(true)} />;
+  else if (p.phase === 'map') body = <DayHub reduced={reduced} toggleEffects={toggleEffects} onTitle={onTitle}
+    openBook={() => setBook(true)} openPeople={() => setPeople(true)} openLog={() => setLog(true)} />;
   else if (p.phase === 'location') body = <LocationScreen key={`${p.day}-${p.slot}-${p.locationId}`} reduced={reduced} />;
   else if (p.phase === 'night') body = <NightScreen key={p.day} openBook={() => setBook(true)} openLog={() => setLog(true)} />;
   else body = <DungeonPlaceholder />;
   return <div className="c1-app" data-slot={p?.slot ?? 0}>
     {body}
-    {p && p.phase === 'map' && <div className="c1-restart">{confirm
-      ? <><span>제1장 진행을 지우고 첫날부터 다시 시작할까요?</span><button onClick={() => setConfirm(false)}>취소</button><button onClick={() => { game.start(p.name, runId); setConfirm(false); }}>처음부터</button></>
-      : <button onClick={() => setConfirm(true)}>제1장 처음부터</button>}</div>}
     <div className={`pro-save c1-save ${game.error && p ? 'error' : ''}`} role="status">{game.error && p ? <>{game.error}<button onClick={game.retrySave}>저장 재시도</button></> : p ? '제1장 진행 자동 저장됨' : ''}</div>
     {book && p && <ClueBook close={() => setBook(false)} />}
     {people && p && <PeopleBook close={() => setPeople(false)} />}

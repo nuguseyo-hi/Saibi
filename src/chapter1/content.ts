@@ -27,6 +27,7 @@ export interface Chapter1Rules {
 export interface AccuseDef { confessor: string; requiresAll: string[]; requiresAny: string[]; correctGuard: number; wrongGuard: number; correct: string[]; wrong: string }
 export type NodeMode = 'dialogue' | 'present' | 'end';
 export interface Chapter1Content {
+  room: { image: string; greeting: string; evening: string };
   contentVersion: string; title: string; characterId: string; confessorName: string; rules: Chapter1Rules;
   npcs: NpcDef[]; objects: ObjectDef[]; locations: LocationDef[]; talks: TalkDef[]; idle: Record<string, string[]>;
   clues: ClueDef[]; accuse: AccuseDef; nights: { day: number; startNodeId: string }[]; repeatNightStartNodeId: string;
@@ -53,6 +54,8 @@ const uniqueIds = (items: unknown[], where: string, seen = new Set<string>()) =>
 export function parseChapter1(input: unknown): Chapter1Content {
   check(record(input), 'root');
   check(nonempty(input.contentVersion) && nonempty(input.title) && safeId(input.characterId) && nonempty(input.confessorName), 'meta');
+  const room = input.room;
+  check(record(room) && asset(room.image) && nonempty(room.greeting) && nonempty(room.evening), 'room');
   const scenario = parseScenario(input.scenario);
   check(scenario.characters.some(c => c.id === input.characterId), 'characterId');
   check(record(input.scenario) && input.scenario.contentVersion === input.contentVersion, 'scenario.contentVersion');

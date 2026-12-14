@@ -16,6 +16,11 @@
     "dailyChatAffinity": 5,
     "affinityMax": 100
   },
+  "room": {
+    "image": "/assets/chapter1/backgrounds/private-room.webp",
+    "greeting": "오늘은 어디로 가볼까요?",
+    "evening": "이제 고해실로 갈 시간입니다."
+  },
   "npcs": [
     {
       "id": "librarian",

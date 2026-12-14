@@ -397,3 +397,9 @@ test('밤 표정은 고해자 대사와 등록된 그림만 참조하고 책 연
   missing.nightArt.bookNodes.push('missing');
   assert.throws(() => parseChapter1(missing), /nightArt.bookNodes/);
 });
+
+test('개인실은 로컬 배경과 낮·해 질 녘 대사가 필요하다', () => {
+  for (const change of [{ image: '/assets/../invalid.webp' }, { greeting: '' }, { evening: '' }]) {
+    assert.throws(() => parseChapter1({ ...raw, room: { ...raw.room, ...change } }), /room/);
+  }
+});

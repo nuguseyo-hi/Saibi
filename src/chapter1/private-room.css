@@ -1,0 +1,47 @@
+/* The approved 1672 × 941 print and the control layer share one coordinate system. */
+.phase-village:has(.priest-room) > .pro-header,
+.c1-app:has(.priest-room) .c1-save:not(.error) { display:none }
+.priest-room { height:100svh; display:grid; place-items:center; background:#140e0d }
+.room-stage {
+  position:relative; width:min(100%, 177.6833svh); aspect-ratio:1672/941;
+  container-type:inline-size; isolation:isolate;
+}
+.room-art { width:100%; height:100%; pointer-events:none; user-select:none }
+[data-slot="1"] .room-art { filter:brightness(1.05) saturate(.89) }
+[data-slot="2"] .room-art { filter:brightness(.89) saturate(1.2) }
+[data-slot="3"] .room-art { filter:brightness(.72) saturate(.82) }
+.room-time {
+  position:absolute; top:1.65%; left:.8%; min-width:18.5%; height:7.2%; padding:0 1.7%;
+  display:flex; align-items:center; justify-content:center; gap:1.3cqw; border-radius:5cqw;
+  background:linear-gradient(105deg,#382115,#241410); color:#ffebcd; font-size:1.85cqw;
+  box-shadow:inset 0 0 0 .11cqw #69432b;
+}
+.room-time span { color:#ffc155; font:2.45cqw serif }
+.room-line {
+  position:absolute; left:6%; width:39%; top:81.6%; height:7.5%; margin:0;
+  display:grid; place-items:center; text-align:center; font-size:1.86cqw;
+  color:#472313; background:linear-gradient(#fae8ccdc,#f7dfbedc),url('/assets/dungeon/paper-card.png') center/cover;
+  mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent),
+    linear-gradient(transparent,#000 21% 79%,transparent);
+  mask-composite:intersect;
+}
+.room-target { position:absolute; cursor:pointer; border-radius:35%; border:0; background:transparent; padding:0 }
+.room-target:hover,.room-target:focus-visible {
+  backdrop-filter:brightness(1.24); box-shadow:inset 0 0 2cqw #ffcd6b65;
+}
+.room-target:focus-visible { outline:.22cqw solid #fff2ae; outline-offset:.1cqw }
+.room-target:active { backdrop-filter:brightness(.85) }
+.room-go { left:64%; top:15%; width:27%; height:37%; rotate:6deg }
+.room-go span {
+  position:absolute; left:12%; width:76%; top:63%; height:23%; display:grid; place-items:center;
+  background:#581d19; color:#fff0cb; font-size:4.2cqw; box-shadow:0 0 .45cqw .3cqw #581d19;
+}
+.room-clues { left:58.6%; top:52%; width:16.6%; height:29%; rotate:6deg }
+.room-people { left:76.5%; top:54.5%; width:16.6%; height:28.5%; rotate:6deg }
+.room-log,.room-options { left:0; width:7.4%; height:8.8%; border-radius:0 4cqw 4cqw 0 }
+.room-log { top:12.2% }
+.room-options { top:22.8% }
+dialog.room-dialog { margin:auto; max-height:88svh; overscroll-behavior:contain }
+.room-dialog::backdrop { background:#100a11ae; backdrop-filter:blur(4px) }
+.room-dialog button:focus-visible { outline:2px solid #884d25; outline-offset:2px }
+.room-dialog .room-affinity { float:right; color:#77372e }
