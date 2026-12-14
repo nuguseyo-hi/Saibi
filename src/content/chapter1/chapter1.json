@@ -16,6 +16,19 @@
     "dailyChatAffinity": 5,
     "affinityMax": 100
   },
+  "library": {
+    "title": "백 개의 답이 꽂힌 서고",
+    "entrance": "침묵한 서고",
+    "next": "빌려온 계단",
+    "background": "/assets/chapter1/backgrounds/silent-library.webp",
+    "puppet": "/assets/prologue/dungeon-v2/blond-side.webp",
+    "stamp": "정답입니다.",
+    "narration": [
+      "이런, 제법 대단한 학자의 머릿속에 들어온 모양이군요!",
+      "책이 이렇게나 많은데…….",
+      "어쩜! 읽을 만한 것이 단 한 권도 없다니!"
+    ]
+  },
   "room": {
     "image": "/assets/chapter1/backgrounds/private-room.webp",
     "greeting": "오늘은 어디로 가볼까요?",

@@ -27,6 +27,10 @@ export interface Chapter1Rules {
 export interface AccuseDef { confessor: string; requiresAll: string[]; requiresAny: string[]; correctGuard: number; wrongGuard: number; correct: string[]; wrong: string }
 export type NodeMode = 'dialogue' | 'present' | 'end';
 export interface Chapter1Content {
+  library: {
+    title: string; entrance: string; next: string; background: string;
+    puppet: string; stamp: string; narration: string[];
+  };
   room: { image: string; greeting: string; evening: string };
   contentVersion: string; title: string; characterId: string; confessorName: string; rules: Chapter1Rules;
   npcs: NpcDef[]; objects: ObjectDef[]; locations: LocationDef[]; talks: TalkDef[]; idle: Record<string, string[]>;
@@ -54,6 +58,11 @@ const uniqueIds = (items: unknown[], where: string, seen = new Set<string>()) =>
 export function parseChapter1(input: unknown): Chapter1Content {
   check(record(input), 'root');
   check(nonempty(input.contentVersion) && nonempty(input.title) && safeId(input.characterId) && nonempty(input.confessorName), 'meta');
+  const library = input.library;
+  check(record(library) && asset(library.background) && asset(library.puppet)
+    && [library.title, library.entrance, library.next, library.stamp].every(nonempty)
+    && Array.isArray(library.narration) && library.narration.length > 0
+    && library.narration.every(nonempty), 'library');
   const room = input.room;
   check(record(room) && asset(room.image) && nonempty(room.greeting) && nonempty(room.evening), 'room');
   const scenario = parseScenario(input.scenario);

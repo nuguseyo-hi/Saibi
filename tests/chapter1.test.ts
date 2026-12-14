@@ -403,3 +403,9 @@ test('개인실은 로컬 배경과 낮·해 질 녘 대사가 필요하다', ()
     assert.throws(() => parseChapter1({ ...raw, room: { ...raw.room, ...change } }), /room/);
   }
 });
+
+test('서고 입구는 유효한 배경과 인형, 비어 있지 않은 나레이션이 필요하다', () => {
+  for (const change of [{ background: 'outside.webp' }, { puppet: '/assets/../hero.png' }, { narration: [] }, { narration: [''] }]) {
+    assert.throws(() => parseChapter1({ ...raw, library: { ...raw.library, ...change } }), /library/);
+  }
+});

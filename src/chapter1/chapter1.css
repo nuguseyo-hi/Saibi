@@ -130,7 +130,6 @@
 .c1-infiltrate:not(:disabled):hover{background:#3d2050;box-shadow:0 0 30px #b78ae055}
 .c1-end-actions small{flex-basis:100%;font-size:13px;color:#cbb994}
 
-.c1-dungeon-stub{min-height:calc(100svh - 64px);display:grid;place-items:center;background:radial-gradient(#2a2138,#0c0a12)}
 
 @keyframes c1-paper-in{from{opacity:0;transform:translateY(8px) rotate(-.6deg)}to{opacity:1;transform:none}}
 @media(max-width:850px){
@@ -143,9 +142,3 @@
 @media(min-width:1050px){
  .c1-dialogue .c1-reply{width:36%;margin-left:0;max-height:31svh}
 }
-.c1-last-page{display:grid;justify-items:center;rotate:-3deg}
-.c1-last-page img{grid-area:1/1;height:min(26svh,230px);max-width:100%;object-fit:contain}
-@media(prefers-reduced-motion:no-preference){
- .c1-last-page img:last-child{animation:c1-ink-answer .65s 1.4s both}
-}
-@keyframes c1-ink-answer{from{opacity:0}to{opacity:1}}

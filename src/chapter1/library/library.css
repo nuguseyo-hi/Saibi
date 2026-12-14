@@ -1,0 +1,50 @@
+.archive{display:grid;place-items:center;height:calc(100svh - 64px);background:#100e0c}
+.archive-stage{position:relative;width:min(100%,calc((100svh - 64px)*1.77778));aspect-ratio:16/9;overflow:hidden;container-type:inline-size;isolation:isolate}
+.archive-world,.archive-intro{position:absolute;inset:0}
+.archive-world canvas{display:block}
+.archive-world:focus-visible{outline:2px solid #ffe2a2;outline-offset:-3px}
+.archive-heading,.archive-return,.archive-resume,.archive-action,.archive-narrator,.archive-intro button{
+ position:absolute;color:#ffe6b7;background:#190f0af2;border:1px solid #ba925b;box-shadow:0 .25cqw .9cqw #100a0799;
+ font-size:1.25cqw;padding:.75cqw 1.4cqw
+}
+.archive button:hover,.archive button:focus-visible{color:white;border-color:#ffe7ae;box-shadow:0 0 1cqw #edc78088}
+.archive-heading{left:2%;top:3%;border-left:.28cqw solid #dbb36e;pointer-events:none}
+.archive-heading h2{font-size:1.85cqw;letter-spacing:.13em;margin:.12cqw 0 0}
+.archive-heading small,.archive-action small{display:block;color:#d9be88;font-size:1.02cqw;letter-spacing:.08em}
+.archive-return{z-index:3;right:2%;top:3%}
+.archive-stamps{position:absolute;inset:30% 33% auto;display:flex;justify-content:space-around;pointer-events:none;color:#82332ceb;font-size:1.6cqw;font-weight:bold}
+.archive-stamps span{padding:.12cqw .48cqw;border:.2cqw double;rotate:-9deg}
+.archive-stamps span+span{rotate:7deg;translate:0 1.4cqw}
+.archive-help,.archive-narrator{position:absolute;bottom:4%;left:50%;translate:-50% 0;white-space:nowrap}
+.archive-help{font-size:1.18cqw;color:#ffebc7;text-shadow:0 2px 3px black;background:#130f0be8;padding:.55cqw 2cqw;pointer-events:none}
+.archive-action{top:54%}
+.archive-action.book{left:50%;translate:-50% 0;top:58%}
+.archive-action.gate{right:1.5%}
+.archive-action.back{left:1.5%}
+.archive-action kbd,.archive-narrator b{color:#ebba66;margin-right:.6cqw}
+.archive-narrator{font-size:1.55cqw;min-width:56%;padding:1.1cqw 2cqw}
+.archive-narrator small{margin-left:1cqw;color:#d2b379}
+.archive-resume{left:50%;top:50%;translate:-50% -50%}
+.archive-intro{display:grid;place-items:center;background:radial-gradient(#49301d,#100b0b 72%);overflow:hidden}
+.archive-intro button,.archive-intro small{position:absolute;bottom:6%;left:50%;translate:-50% 0}
+.archive-volume{position:relative;width:55%;perspective:90cqw}
+.archive-right{clip-path:inset(0 0 0 50%)}
+.archive-left{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}
+.archive-intro[data-animate=true] .archive-left{animation:archive-open .65s ease-out both}
+@keyframes archive-open{from{transform:rotateY(175deg);filter:brightness(.34)}to{transform:rotateY(0)}}
+.archive-mini{position:absolute;bottom:22%;height:31%;left:23%}
+.archive-volume i{position:absolute;top:9%;left:50%;width:43%;height:75%;transform-origin:left;
+ background:linear-gradient(90deg,#9d70374a,transparent 20%,#ffeccccc),url('/assets/dungeon/paper-card.png') center/cover;
+ clip-path:polygon(0 7%,30% 0,96% 3%,100% 95%,45% 92%,0 100%);opacity:0}
+.archive-intro[data-animate=false] .archive-volume{visibility:hidden}
+.archive-intro[data-animate=true] .archive-mini{animation:archive-appear .4s 1.75s both}
+@keyframes archive-appear{from{opacity:0}to{opacity:1}}
+.archive-intro[data-animate=true]{animation:archive-fade 3.3s both}
+.archive-intro[data-animate=true] .archive-volume{animation:archive-dive 3.3s both}
+.archive-intro[data-animate=true] i{animation:archive-turn .68s .55s ease-in-out}
+.archive-intro[data-animate=true] i:nth-of-type(2){animation-delay:.79s}
+.archive-intro[data-animate=true] i:nth-of-type(3){animation-delay:1.03s}
+.archive-intro[data-animate=true] i:nth-of-type(4){animation-delay:1.27s}
+@keyframes archive-turn{0%{transform:rotateY(0);opacity:0}12%,86%{opacity:1}100%{transform:rotateY(-178deg);opacity:0}}
+@keyframes archive-dive{0%{transform:scale(.55) rotate(-6deg);opacity:0}19%,64%{transform:scale(1);opacity:1}100%{transform:translate(100%, -56%) scale(4)}}
+@keyframes archive-fade{0%,76%{opacity:1}100%{opacity:0}}

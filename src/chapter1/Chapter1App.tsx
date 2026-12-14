@@ -13,6 +13,7 @@ import type { Chapter1State } from './rules';
 import { createChapter1Store } from './store';
 import type { TownScene } from './TownScene';
 import './chapter1.css';
+import { LibraryEntrance } from './library/LibraryEntrance';
 import { PrivateRoom, RoomDialog, type RoomSettings } from './PrivateRoom';
 
 const store = createChapter1Store({ getItem: k => window.localStorage.getItem(k), setItem: (k, v) => window.localStorage.setItem(k, v) });
@@ -235,23 +236,6 @@ function NightScreen({ openBook, openLog }: { openBook: () => void; openLog: () 
   </section>;
 }
 
-/** Placeholder until the library dungeon lands (M4): returning from the preview is free. */
-function DungeonPlaceholder() {
-  const game = useStore(store);
-  return <section className="c1-dungeon-stub">
-    <article className="pro-paper">
-      <h2>백 개의 답이 꽂힌 서고</h2>
-      <div className="c1-last-page">
-        <img src={chapter1.nightArt.question} alt="" />
-        <img src={chapter1.nightArt.answer} alt={chapter1.nightArt.transcript} />
-      </div>
-      <p>그의 마음 깊은 곳, 끝없는 서가가 어렴풋이 보인다. 아직 이곳에 들어설 수 없다.</p>
-      <small>서고는 아직 열리지 않았습니다. 돌아가도 경계도와 침투 기회는 그대로입니다.</small>
-      <button autoFocus onClick={game.leavePreview}>고해실로 돌아가기</button>
-    </article>
-  </section>;
-}
-
 function DayHub({ openBook, openPeople, openLog, ...settings }: RoomSettings & {
   openBook: () => void; openPeople: () => void; openLog: () => void;
 }) {
@@ -284,7 +268,7 @@ export function Chapter1App({ name, runId, reduced, onTitle, toggleEffects }: Ro
     openBook={() => setBook(true)} openPeople={() => setPeople(true)} openLog={() => setLog(true)} />;
   else if (p.phase === 'location') body = <LocationScreen key={`${p.day}-${p.slot}-${p.locationId}`} reduced={reduced} />;
   else if (p.phase === 'night') body = <NightScreen key={p.day} openBook={() => setBook(true)} openLog={() => setLog(true)} />;
-  else body = <DungeonPlaceholder />;
+  else body = <LibraryEntrance reduced={reduced} leave={game.leavePreview} />;
   return <div className="c1-app" data-slot={p?.slot ?? 0}>
     {body}
     <div className={`pro-save c1-save ${game.error && p ? 'error' : ''}`} role="status">{game.error && p ? <>{game.error}<button onClick={game.retrySave}>저장 재시도</button></> : p ? '제1장 진행 자동 저장됨' : ''}</div>
