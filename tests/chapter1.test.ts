@@ -385,3 +385,15 @@ test('chapter 1 saves from before run ids belong to the legacy run', () => {
   old.state.runId = 'bad run id!';
   assert.throws(() => decodeChapter1(JSON.stringify(old)));
 });
+
+test('밤 표정은 고해자 대사와 등록된 그림만 참조하고 책 연출은 실제 노드를 사용한다', () => {
+  const wrong = structuredClone(raw);
+  wrong.nightArt.expressions.n2_2 = 'unknown';
+  assert.throws(() => parseChapter1(wrong), /nightArt.expressions/);
+  const narrator = structuredClone(raw);
+  Object.assign(narrator.nightArt.expressions, { n1_0: 'smile' });
+  assert.throws(() => parseChapter1(narrator), /nightArt.expressions/);
+  const missing = structuredClone(raw);
+  missing.nightArt.bookNodes.push('missing');
+  assert.throws(() => parseChapter1(missing), /nightArt.bookNodes/);
+});

@@ -102,9 +102,18 @@
 /* Night: a lattice window with a kneeling silhouette, dialogue below. */
 .c1-night{position:relative;height:calc(100svh - 64px);min-height:640px;overflow:hidden}
 .c1-night>.c1-backdrop{filter:brightness(.8)}
-.c1-lattice{position:absolute;inset:25% 40% 24%;mix-blend-mode:multiply;pointer-events:none}
-.c1-silhouette{position:absolute;inset:0;background:radial-gradient(ellipse 25% 30% at 50% 34%,#090714 93%,transparent 100%),radial-gradient(ellipse 48% 45% at 50% 100%,#070510 90%,transparent 100%);filter:blur(4px);opacity:.82}
-.is-named .c1-silhouette{opacity:.6}
+.c1-prayer,.c1-apokrisis{position:absolute;pointer-events:none;filter:drop-shadow(0 8px 16px #080411be)}
+.c1-prayer{height:58%;left:50%;top:15%;translate:-50% 0;mask-image:linear-gradient(black 72%,transparent 99%)}
+.c1-apokrisis{width:min(23%,36vh);left:8%;top:17%;rotate:-7deg}
+@media(prefers-reduced-motion:no-preference){
+ .is-named .c1-prayer,.c1-apokrisis{animation:c1-paper-in .8s ease-out}
+}
+.c1-dialogue .c1-night-frame{position:relative;inset:auto;margin:auto;max-width:min(1400px,155svh)}
+.c1-dialogue .c1-night-frame .dialogue-text{margin:0;right:32%;min-height:0;line-height:1.55;font-size:max(13px,1.63cqw)}
+.c1-night.is-named .c1-night-frame .speaker{clip-path:none;width:12.7%;height:10.6%;top:49.5%;left:16.65%;display:grid;place-items:center;background:#0d0909;color:#fff1d7;font-size:2.1cqw}
+.c1-night-frame .dialogue-hitarea{top:61%}
+.c1-night-frame.has-frame .c1-talk-above{left:1%;bottom:18cqw;width:55%}
+.c1-night-frame .choice{background:#1c1424ef}
 .c1-confessor{background:#1f1312db;padding:5px 12px;position:absolute;left:50%;top:calc(14% - 34px);transform:translateX(-50%);margin:0;font-size:14px;letter-spacing:.3em;color:#d8b779;z-index:6}
 .c1-night .pro-guard{display:block;top:3%;left:auto;right:3%;width:min(380px,28vw);padding:0;background:none;border:0;filter:drop-shadow(0 4px 6px #000c);z-index:6}
 .c1-dialogue{position:absolute;left:5%;right:5%;bottom:34px;width:auto;max-width:none;padding:0}
@@ -132,3 +141,13 @@
  .c1-stage{width:100%}
  .c1-talk{left:2%;right:2%}
 }
+
+@media(min-width:1050px){
+ .c1-dialogue .c1-reply{width:36%;margin-left:0;max-height:31svh}
+}
+.c1-last-page{display:grid;justify-items:center;rotate:-3deg}
+.c1-last-page img{grid-area:1/1;height:min(26svh,230px);max-width:100%;object-fit:contain}
+@media(prefers-reduced-motion:no-preference){
+ .c1-last-page img:last-child{animation:c1-ink-answer .65s 1.4s both}
+}
+@keyframes c1-ink-answer{from{opacity:0}to{opacity:1}}

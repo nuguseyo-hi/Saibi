@@ -197,12 +197,17 @@ function NightScreen({ openBook, openLog }: { openBook: () => void; openLog: () 
     action();
     setReply({ nodeId: node.id, lines: store.getState().progress!.log.slice(before + (skipPlayer ? 1 : 0)) });
   };
+  const art = chapter1.nightArt;
+  const frames = chapter1.npcs.find(n => n.id === chapter1.accuse.confessor)?.dialogueFrames;
+  const frame = node.speaker !== chapter1.characterId ? undefined
+    : p.identified ? frames?.[art.expressions[node.id] ?? 'neutral'] : art.anonymousFrame;
   const infiltrateReason = !p.identified ? '누구의 마음인지 알아야 손을 댈 수 있다. 먼저 고해자의 정체를 밝혀라.'
     : p.guard > chapter1.rules.infiltrateAt ? `경계도가 ${chapter1.rules.infiltrateAt} 이하가 되어야 마음에 닿을 수 있다.`
     : p.attempts >= chapter1.rules.attemptsPerNight ? '오늘 밤은 더 시도할 수 없다.' : `경계가 충분히 풀렸다. 오늘 남은 시도 ${chapter1.rules.attemptsPerNight - p.attempts}회.`;
   return <section className={`c1-night ${p.identified ? 'is-named' : ''}`}>
     <img className="c1-backdrop" src="/assets/chapter1/backgrounds/night.webp" alt="촛불이 켜진 세루스 교회의 고해실" />
-    <div className="c1-lattice" aria-hidden="true"><span className="c1-silhouette" /></div>
+    <img className="c1-prayer" key={String(p.identified)} src={p.identified ? art.prayer : art.anonymous} alt="" />
+    {art.bookNodes.includes(node.id) && <img className="c1-apokrisis" src={art.apokrisis} alt="펼쳐진 아포크리시스" />}
     <p className="c1-confessor">{speakerName(p, chapter1.characterId)}</p>
     <GuardMeter shown={p.guard} rewriting={false} />
     <div className="pro-dialogue c1-dialogue">
@@ -217,14 +222,19 @@ function NightScreen({ openBook, openLog }: { openBook: () => void; openLog: () 
           {offers.length === 0 ? <em>꺼낼 단서가 없다.</em> : offers.map(id => <button key={id} onClick={() => record(() => game.present(id), true)}>{chapter1.clues.find(c => c.id === id)!.name}</button>)}</>}
         {accusing && <button className="c1-accuse" onClick={() => setNaming(true)}>고해자의 정체를 지목하다</button>}
       </div>}
-      {node.choices && <ChoiceList choices={node.choices} choose={id => game.choose(node.id, id)} />}
-      {mode === 'end' && <div className="c1-end-actions">
-        <button className="pro-main-button" onClick={game.endNight}>고해를 마치다 · 다음 날로</button>
-        <button className="c1-infiltrate" disabled={!ready} onClick={game.infiltrate}>그의 마음에 손을 대다</button>
-        <small>{infiltrateReason}</small>
-      </div>}
-      <DialogueBox node={node} speaker={speakerName(p, node.speaker)} onNext={() => game.advance(node.id)} disabledNext={mode === 'end'}
-        hint={mode === 'present' ? '단서를 꺼내거나, 그대로 다음으로 넘어가세요.' : mode === 'end' ? '고해를 마치면 다음 날 아침이 됩니다.' : undefined} />
+      <div className={frame ? 'c1-talk has-frame c1-night-frame' : undefined}
+        style={frame ? { '--frame': `url('${frame}')` } as CSSProperties : undefined}>
+        <div className="c1-talk-above">
+          {node.choices && <ChoiceList choices={node.choices} choose={id => game.choose(node.id, id)} />}
+          {mode === 'end' && <div className="c1-end-actions">
+            <button className="pro-main-button" onClick={game.endNight}>고해를 마치다 · 다음 날로</button>
+            <button className="c1-infiltrate" disabled={!ready} onClick={game.infiltrate}>그의 마음에 손을 대다</button>
+            <small>{infiltrateReason}</small>
+          </div>}
+        </div>
+        <DialogueBox node={node} speaker={speakerName(p, node.speaker)} onNext={() => game.advance(node.id)} disabledNext={mode === 'end'}
+          hint={mode === 'present' ? '단서를 꺼내거나, 그대로 다음으로 넘어가세요.' : mode === 'end' ? '고해를 마치면 다음 날 아침이 됩니다.' : undefined} />
+      </div>
       {game.actionError && <p role="alert" className="c1-alert">{game.actionError}</p>}
       <div className="pro-toolbar"><span>DAY {pad(p.day)} · 밤 · 고해실</span><div><button onClick={openBook}>단서 수첩 {p.clues.length}</button><button onClick={openLog}>대화 기록</button></div></div>
     </div>
@@ -237,6 +247,10 @@ function DungeonPlaceholder() {
   return <section className="c1-dungeon-stub">
     <article className="pro-paper">
       <h2>백 개의 답이 꽂힌 서고</h2>
+      <div className="c1-last-page">
+        <img src={chapter1.nightArt.question} alt="" />
+        <img src={chapter1.nightArt.answer} alt={chapter1.nightArt.transcript} />
+      </div>
       <p>그의 마음 깊은 곳, 끝없는 서가가 어렴풋이 보인다. 아직 이곳에 들어설 수 없다.</p>
       <small>서고는 아직 열리지 않았습니다. 돌아가도 경계도와 침투 기회는 그대로입니다.</small>
       <button autoFocus onClick={game.leavePreview}>고해실로 돌아가기</button>

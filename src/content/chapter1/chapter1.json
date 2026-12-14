@@ -23,7 +23,18 @@
       "role": "도서관 사서",
       "color": "#5b6f8f",
       "accent": "#d9c59a",
-      "accusable": true
+      "accusable": true,
+      "sprite": "/assets/chapter1/standing/librarian.webp",
+      "dialogueFrames": {
+        "neutral": "/assets/chapter1/dialogue/noel-neutral.webp",
+        "smile": "/assets/chapter1/dialogue/noel-smile.webp",
+        "forced-smile": "/assets/chapter1/dialogue/noel-forced-smile.webp",
+        "relief": "/assets/chapter1/dialogue/noel-relief.webp",
+        "flinch": "/assets/chapter1/dialogue/noel-flinch.webp",
+        "fear": "/assets/chapter1/dialogue/noel-fear.webp",
+        "sad": "/assets/chapter1/dialogue/noel-sad.webp",
+        "confession": "/assets/chapter1/dialogue/noel-confession.webp"
+      }
     },
     {
       "id": "evan",
@@ -406,11 +417,13 @@
         },
         {
           "speaker": "librarian",
-          "text": "어서 오세요. 이 마을에 책을 빌리러 오는 분은 드문데…… 아, 새로 오신 신부님이시군요."
+          "text": "어서 오세요. 이 마을에 책을 빌리러 오는 분은 드문데…… 아, 새로 오신 신부님이시군요.",
+          "expression": "neutral"
         },
         {
           "speaker": "librarian",
-          "text": "노엘입니다. 여기 사서예요. 찾으시는 책이 있으면 말씀하세요."
+          "text": "노엘입니다. 여기 사서예요. 찾으시는 책이 있으면 말씀하세요.",
+          "expression": "smile"
         }
       ],
       "choices": [
@@ -441,7 +454,8 @@
         },
         {
           "speaker": "librarian",
-          "text": "아, 이거요? 잉크는 아무리 씻어도 안 지워지더군요. 소맷자락까지 다 배어 버렸어요."
+          "text": "아, 이거요? 잉크는 아무리 씻어도 안 지워지더군요. 소맷자락까지 다 배어 버렸어요.",
+          "expression": "forced-smile"
         }
       ]
     },
@@ -462,7 +476,8 @@
         },
         {
           "speaker": "librarian",
-          "text": "……마탑 일은 잘 모릅니다. 저 같은 사람하고는 상관없는 곳이니까요."
+          "text": "……마탑 일은 잘 모릅니다. 저 같은 사람하고는 상관없는 곳이니까요.",
+          "expression": "flinch"
         }
       ]
     },
@@ -479,11 +494,13 @@
         },
         {
           "speaker": "librarian",
-          "text": "신부님. 가끔 그런 생각을 해요. 정답이 없는 하루는, 대체 어떻게 살아야 하는 걸까요."
+          "text": "신부님. 가끔 그런 생각을 해요. 정답이 없는 하루는, 대체 어떻게 살아야 하는 걸까요.",
+          "expression": "sad"
         },
         {
           "speaker": "librarian",
-          "text": "……이상한 말을 했네요. 잊어 주세요."
+          "text": "……이상한 말을 했네요. 잊어 주세요.",
+          "expression": "forced-smile"
         }
       ]
     },
@@ -1196,6 +1213,30 @@
         "text": "고해실에 다시 정적이 내려앉는다.",
         "ending": "night_end"
       }
+    ]
+  },
+  "nightArt": {
+    "transcript": "나는 정말로 천재인가? 그렇습니다.",
+    "anonymous": "/assets/chapter1/night/anonymous.webp",
+    "prayer": "/assets/chapter1/night/prayer.webp",
+    "apokrisis": "/assets/chapter1/night/apokrisis.webp",
+    "question": "/assets/chapter1/night/question.webp",
+    "answer": "/assets/chapter1/night/answer.webp",
+    "anonymousFrame": "/assets/chapter1/night/anonymous-frame.webp",
+    "expressions": {
+      "n1_1": "fear",
+      "n1_2": "sad",
+      "n2_1": "neutral",
+      "n2_2": "confession",
+      "n2_3": "sad",
+      "n3_1": "fear",
+      "nr_1": "neutral",
+      "nr_listened": "relief"
+    },
+    "bookNodes": [
+      "n2_1",
+      "n2_2",
+      "n2_3"
     ]
   }
 }

@@ -30,6 +30,11 @@ export interface Chapter1Content {
   contentVersion: string; title: string; characterId: string; confessorName: string; rules: Chapter1Rules;
   npcs: NpcDef[]; objects: ObjectDef[]; locations: LocationDef[]; talks: TalkDef[]; idle: Record<string, string[]>;
   clues: ClueDef[]; accuse: AccuseDef; nights: { day: number; startNodeId: string }[]; repeatNightStartNodeId: string;
+  nightArt: {
+    transcript: string; anonymous: string; prayer: string; anonymousFrame: string;
+    apokrisis: string; question: string; answer: string;
+    expressions: Record<string, string>; bookNodes: string[];
+  };
   nodeModes: Record<string, NodeMode>; nodeClues: Record<string, string>; choiceGuard: Record<string, number>; scenario: Scenario;
 }
 
@@ -138,6 +143,17 @@ export function parseChapter1(input: unknown): Chapter1Content {
     && [...a.requiresAll, ...a.requiresAny].every(x => clueIds.has(String(x))) && int(a.correctGuard, -100, 100) && int(a.wrongGuard, 0, 100)
     && Array.isArray(a.correct) && a.correct.length > 0 && a.correct.every(nonempty) && nonempty(a.wrong), 'accuse');
   check((input.npcs as NpcDef[]).find(n => n.id === a.confessor)!.accusable && (input.npcs as NpcDef[]).filter(n => n.accusable).length >= 2, 'accuse candidates');
+
+  const art = input.nightArt;
+  check(record(art) && nonempty(art.transcript) && ['anonymous','prayer','anonymousFrame','apokrisis','question','answer'].every(k => asset(art[k])), 'nightArt');
+  check(Array.isArray(art.bookNodes) && art.bookNodes.every(id => nodeIds.has(id)), 'nightArt.bookNodes');
+  const frames = (input.npcs as NpcDef[]).find(n => n.id === a.confessor)?.dialogueFrames;
+  check(record(art.expressions) && frames, 'nightArt.expressions');
+  for (const [id, expression] of Object.entries(art.expressions)) {
+    const n = scenario.nodes.find(node => node.id === id);
+    check(n && n.type !== 'branch' && n.speaker === input.characterId &&
+      typeof expression === 'string' && Object.hasOwn(frames, expression), `nightArt.expressions.${id}`);
+  }
 
   check(record(input.nodeModes), 'nodeModes');
   for (const [id, mode] of Object.entries(input.nodeModes)) {

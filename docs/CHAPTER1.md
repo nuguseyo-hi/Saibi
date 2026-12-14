@@ -72,13 +72,19 @@
 ## 아트 (P2, 2026-12-07)
 
 - 원본: GitHub 릴리스 `art-p2-2026-12-07`의 ZIP(`art/p2-download` 브랜치). `python3 scripts/build-p2-art.py <압축 푼 폴더>`로 WebP 변환. 투명 여백 자르기와 균일 축소만 한다.
-- 마을 전신(SD, 플레이어 머리 비율에 맞춘 판, 12/9 `thousand-masks-p2-headscale.zip`): `public/assets/chapter1/standing/<id>.webp`. 묶음 전체가 플레이어 인형과 같은 축척으로 그려져 있어 모두 같은 배율로 줄인다. 가장 큰 인물이 플레이어 키(285px)가 되고, 장면에서 0.6배(`FIGURE_SCALE`)로 그린다. 아이들은 그림대로 작다. 그림이 없는 인물(노엘)은 같은 키의 종이 실루엣을 그린다.
+- 마을 전신(SD, 플레이어 머리 비율에 맞춘 판, 12/9 `thousand-masks-p2-headscale.zip`): `public/assets/chapter1/standing/<id>.webp`. 묶음 전체가 플레이어 인형과 같은 축척으로 그려져 있어 모두 같은 배율로 줄인다. 가장 큰 인물이 플레이어 키(285px)가 되고, 장면에서 0.6배(`FIGURE_SCALE`)로 그린다. 아이들은 그림대로 작다. 노엘도 다른 성인 주민과 같은 원본 높이 475px, 표시 높이 285px를 사용한다.
 - 대화 초상(12/9 교체): 프롤로그 금발 기사 초상 그림체로 다시 그린 11장(지금은 결말 등 큰 연출용으로 보관). `build-p2-art.py`는 압축에 들어 있는 폴더만 처리하므로 일부만 다시 받아도 된다.
-- 인물별 대화창(12/9, 아트 브랜치 `art/p2-download`의 `thousand-masks-character-dialogue-ui.zip`): 이름판과 가슴 위 초상이 그려진 1536×512 대화창 한 장을 인물·표정마다 `chapter1.json`의 `dialogueFrames`로 쓴다. `scripts/build-dialogue-art.py`가 자르지 않고 WebP로만 바꾼다(대사 칸 x 130–1100, y 330–480). 대화창 그림이 없는 화자(노엘 등)는 프롤로그와 같은 인쇄 대화틀과 이름 타일을 쓴다.
+- 인물별 대화창(12/9, 아트 브랜치 `art/p2-download`의 `thousand-masks-character-dialogue-ui.zip`): 이름판과 가슴 위 초상이 그려진 1536×512 대화창 한 장을 인물·표정마다 `chapter1.json`의 `dialogueFrames`로 쓴다. `scripts/build-dialogue-art.py`가 자르지 않고 WebP로만 바꾼다(대사 칸 x 130–1100, y 330–480). 대화창 그림이 없는 화자는 프롤로그와 같은 인쇄 대화틀과 이름 타일을 쓴다.
 - 표정 선택: 데이터의 `npcs[].dialogueFrames`(기본 `neutral`)와 대사 줄의 선택 항목 `expression`(예: 마르타 첫 인사 `laugh`)으로 대화창을 고른다. 화자가 그 표정을 갖고 있지 않으면 데이터 검증에서 거부한다.
 - 사물: `objects/<id>.webp`, 데이터의 `height`(표시 높이)·`lift`(바닥에서 띄우는 높이, 오두막 창문 170).
 - 마을 플레이어: 임시로 프롤로그 금발 인형 옆모습(`prologue/dungeon-v2/blond-side.webp`, 높이 285).
 - 프롤로그 던전: `prologue/dungeon-v2/`의 회랑·예배당·제단 배경(1672×941). 세 방을 한 화면(1280×720)으로 다시 짜 그림 속 선반·책·계단·천사 위에 실제 발판과 편집 문장을 맞췄다(자세히는 [SIDE_SCROLL_DUNGEON.md](SIDE_SCROLL_DUNGEON.md#단일-화면-방-구조-first-act-altar-8), 저장 버전 `first-act-altar-8`). 조종 인형은 로브 옆모습, 관찰 대상과 손잡기 후 조종 인형은 금발 앞·옆모습, 인형 설정은 높이 140·폭 51·원본 높이 680.
+
+## 노엘 시안 A 적용
+
+- 원화는 아트 브랜치의 `serus-noel-a.zip`에 있다. 낮의 사서 전신과 표정 8종 대화창을 WebP로 변환했다. 낮에는 노엘이라는 가명을 쓴다.
+- 밤에는 `nightArt`의 익명 실루엣과 익명 대화창을 표시한다. 지목에 성공하면 기존 `identified`에 따라 기도하는 인물과 실명 이름판으로 바뀐다. `expressions`는 밤 대화 노드 ID를 사서의 표정 키에 연결한다. `bookNodes`는 두 번째 밤의 책 등장 시점이다.
+- 기존 서고 미리보기에서 마지막 질문 종이에 답이 나타난다. 동작 줄이기 설정에서는 답을 바로 보여 준다. 별도 입력이나 진행 조건은 없다.
 
 ## 저장
 
@@ -88,7 +94,7 @@
 
 ## 검증
 
-`npm test` 106개, `npm run typecheck`, `npm run build` 통과.
+`npm test` 107개, `npm run typecheck`, `npm run build` 통과.
 
 브라우저(Chrome 1440×900): 완료된 프롤로그 저장으로 진입 → 도서관(아침) 키보드로 걸어 사서에게 E → 선택지 → 잉크 단서 → 문 앞 E로 나가기(점심) → 광장 아이들·게시판 → 선술집(저녁) 마부·마르타 → 지도에 오두막 등장 → 인물 수첩 → 밤 익명 고해 → 지목(노엘) → 이름 ‘테오도르’로 변경, 경계도 80→65 → 새로고침 후 유지. 밤 화면에서 Phaser canvas 0개. 콘솔 오류 없음(favicon 404는 기존).
 
@@ -96,4 +102,4 @@
 
 P1 배경은 chapter1/backgrounds의 장소 6곳·지도·밤 고해실 WebP를 사용한다. 오두막 창문은 배경과 따로 표시한다.
 
-남은 제약: 노엘 전신은 임시 실루엣. 터치 이동 미지원(PC 키보드). 대사는 초안.
+남은 제약: 터치 이동 미지원(PC 키보드). 대사는 초안.
