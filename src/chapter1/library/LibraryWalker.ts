@@ -9,6 +9,7 @@ export class LibraryWalker {
   private lastFloor = -Infinity;
   private jumpAt = -Infinity;
   private stride = 0;
+  private stagger = 0;
 
   constructor(private scene: Phaser.Scene, texture: string, x: number, private floor: number, paused: () => boolean) {
     this.shadow = scene.add.ellipse(x, floor, 74, 10, 0x1b0f0d, .6);
@@ -23,6 +24,13 @@ export class LibraryWalker {
   }
 
   get x() { return this.actor.x; }
+  get jumpHeight() { return this.floor - this.actor.y; }
+
+  recoil() {
+    this.stagger = 180;
+    this.actor.setVelocityY(-145);
+  }
+
   get grounded() { return this.actor.body!.blocked.down; }
 
   setSurface(floor: number, right: number) {
@@ -48,6 +56,12 @@ export class LibraryWalker {
       return;
     }
     this.scene.physics.world.resume();
+    this.actor.setTint(this.stagger > 0 ? 0xff9384 : 0xffffff);
+    if (this.stagger > 0) {
+      this.stagger -= delta;
+      this.actor.setVelocityX(-230);
+      return;
+    }
     const k = this.keys;
     const axis = Number(k.D.isDown || k.RIGHT.isDown) - Number(k.A.isDown || k.LEFT.isDown);
     this.actor.setVelocityX(axis * physics.speed);

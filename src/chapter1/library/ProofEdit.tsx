@@ -1,20 +1,23 @@
 import { useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
-import { desks, proof, sourceDesk, type EditAction, type RecordState } from './proof';
+import { desks, proof, sourceDesk, type EditAction, type EditState } from './proof';
 import type { Landmark } from './LibraryScene';
 
-const text = proof.edit;
-const source = proof.rows[sourceDesk].source;
+import { recital, lectern } from './recital';
 
 interface Props {
-  record: RecordState;
+  record: EditState;
+  concert?: boolean;
   near: Landmark;
   edit: (action: EditAction) => void;
   interact: () => void;
   disabled: boolean;
 }
 
-export function ProofEdit({ record, near, edit, interact, disabled }: Props) {
+export function ProofEdit({ concert = false, record, near, edit, interact, disabled }: Props) {
+  const text = concert ? recital.edit : proof.edit;
+  const desk = concert ? lectern : sourceDesk;
+  const source = concert ? text.source : proof.rows[desk].source;
   const { crossed, word } = record;
   const placed = word === 'placed';
   const collecting = crossed && word === 'hidden';
@@ -42,7 +45,7 @@ export function ProofEdit({ record, near, edit, interact, disabled }: Props) {
 
   return <>
     <div className="proof-board proof-edit" data-crossed={crossed} data-placed={placed}>
-      <strong>{proof.reveal}</strong>
+      <strong>{concert ? (placed ? recital.quiet : recital.heading) : proof.reveal}</strong>
       <div className="proof-claim" aria-live="polite">
         {text.prefix}{' '}
         <button ref={slot} className="proof-slot" disabled={collecting || placed}
@@ -78,13 +81,13 @@ export function ProofEdit({ record, near, edit, interact, disabled }: Props) {
     {drag && !disabled && <span className={crossed ? 'proof-copy' : 'proof-ink'} style={{ left: drag.x, top: drag.y }}>
       {crossed && text.word}
     </span>}
-    {collecting && <button className="proof-desk proof-collect" style={{ left: desks[sourceDesk]/12.8+'%' }}
-      disabled={near !== sourceDesk} onClick={interact}>{near === sourceDesk ? 'E　' : '◇ '}{source} · {text.word}</button>}
+    {collecting && <button className="proof-desk proof-collect" style={{ left: desks[desk]/12.8+'%' }}
+      disabled={near !== desk} onClick={interact}>{near === desk ? 'E　' : '◇ '}{source} · {text.word}</button>}
     {placed && <div className="proof-door" />}
     {!disabled && <div className="archive-help" aria-live="polite">
-      {placed ? '오른쪽 문에서 E로 심사 마치기　·　R 단어 회수'
+      {placed ? '오른쪽 문에서 E　·　R 단어 회수'
         : collecting ? `← → 이동　·　${source} 앞에서 E로 ‘${text.word}’ 수집`
-        : selected ? '칠판의 밑줄 친 칸을 선택하세요'
+        : selected ? '밑줄 친 칸을 선택하세요'
         : (miss ? '다시 시도하세요　·　' : '') + (crossed
           ? `수집한 ‘${text.word}’를 지운 자리에 끌어 놓으세요　·　1 삽입`
           : `붉은 취소선을 ‘${text.original}’ 위로 끌어 놓으세요　·　Q 취소선`)}

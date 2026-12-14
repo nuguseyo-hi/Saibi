@@ -20,6 +20,29 @@
     "title": "백 개의 답이 꽂힌 서고",
     "entrance": "침묵한 서고",
     "next": "빌려온 계단",
+    "recital": {
+      "title": "갈채의 낭독회장",
+      "background": "/assets/chapter1/backgrounds/recital.webp",
+      "praise": ["천재", "역시", "수석"],
+      "speed": 240,
+      "interval": 1750,
+      "heading": "백색 마탑 · 수석 논문 낭독회",
+      "quiet": "박수가 멎자, 종이 넘기는 소리만 남았다.",
+      "edit": {
+        "id": "audience",
+        "prefix": "일동,",
+        "original": "박수",
+        "suffix": "!",
+        "source": "연단",
+        "memory": "한 번만이라도, 내 목소리가 들릴 만큼의",
+        "word": "침묵"
+      },
+      "narration": [
+        "이제 읽어 보세요, 테오도르. 다들 귀를 기울이고 있잖아요.",
+        "……이런. 저토록 오래 기다린 침묵인데, 첫마디가 나오질 않는군요.",
+        "그럼 제가 한 줄씩 불러 드릴까요? 당신은 그저, 제 목소리를 따라 하시면 됩니다."
+      ]
+    },
     "proof": {
       "background": "/assets/chapter1/backgrounds/proof-hall.webp",
       "heading": "백색 마탑  ·  수석 논문 재현 심사",

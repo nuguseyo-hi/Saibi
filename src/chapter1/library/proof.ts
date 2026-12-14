@@ -8,9 +8,11 @@ export function deskAt(x: number) {
   return desks.findIndex(center => Math.abs(x - center) <= 85);
 }
 
-export interface RecordState {
+export interface EditState {
   crossed: boolean;
   word: 'hidden' | 'held' | 'placed';
+}
+export interface RecordState extends EditState {
   seen: number[];
   order: string[];
 }
@@ -31,14 +33,7 @@ export function revise(state: RecordState, action: Action): RecordState {
   }
   if (action.type !== 'swap') {
     if (!proven(state)) return state;
-    switch (action.type) {
-      case 'strike': return state.crossed ? state : { ...state, crossed: true };
-      case 'collect': return state.crossed && state.word === 'hidden' && action.desk === sourceDesk
-        ? { ...state, word: 'held' } : state;
-      case 'insert': return state.crossed && state.word === 'held' ? { ...state, word: 'placed' } : state;
-      case 'restore': return state.word === 'placed' ? { ...state, word: 'held' }
-        : state.crossed ? { ...state, crossed: false } : state;
-    }
+    return applyEdit(state, action, sourceDesk);
   }
   const { from, to } = action;
   if (proven(state) || state.seen.length !== proof.rows.length || from === to
@@ -46,4 +41,15 @@ export function revise(state: RecordState, action: Action): RecordState {
   const order = [...state.order];
   [order[from], order[to]] = [order[to], order[from]];
   return { ...state, order };
+}
+
+export function applyEdit<T extends EditState>(state: T, action: EditAction, source: number): T {
+  switch (action.type) {
+    case 'strike': return state.crossed ? state : { ...state, crossed: true };
+    case 'collect': return state.crossed && state.word === 'hidden' && action.desk === source
+      ? { ...state, word: 'held' } : state;
+    case 'insert': return state.crossed && state.word === 'held' ? { ...state, word: 'placed' } : state;
+    case 'restore': return state.word === 'placed' ? { ...state, word: 'held' }
+      : state.crossed ? { ...state, crossed: false } : state;
+  }
 }

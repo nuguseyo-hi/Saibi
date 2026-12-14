@@ -36,3 +36,13 @@
 .proof-edit[data-crossed=true] .proof-tool,.proof-edit[data-placed=true] .proof-slot{color:#43241b;background:#dbc195 url('/assets/dungeon/paper-card.png') center/cover;box-shadow:0 0 1.4cqw #edbb6055}
 .proof .proof-collect{color:#552412;box-shadow:0 0 1.6cqw #ffd269;opacity:1}
 .proof[data-reduced=false] .proof-edit{animation:archive-appear .32s ease-out}
+
+.recital .proof-board{inset:17% 29% 47%;text-shadow:0 2px 4px #1e0608}
+.recital .proof-claim{font-size:2.9cqw}
+.recital .proof-tools{font-size:1.25cqw;gap:1cqw}
+.recital .proof-tool,.recital .proof-undo{background-color:#23080e}
+.recital .proof-collect{top:84%;width:12%}
+.recital .proof-door{inset:49% 4% 22% 89%}
+.recital-hint{position:absolute;top:4%;right:20%;padding:.5cqw 1cqw;background:#210a0bea;color:#ffdc96;font-size:1.12cqw}
+.recital[data-quiet=true]{background:linear-gradient(90deg,#100e21a8,transparent 34% 68%,#100e2180)}
+.recital[data-reduced=false]{transition:background-color .4s}

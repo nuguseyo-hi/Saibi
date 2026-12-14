@@ -2,6 +2,8 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import type Phaser from 'phaser';
 import { stageInput } from '../../prologue/stageInput';
 import { chapter1 } from '../content';
+import { ProofEdit } from './ProofEdit';
+import { changeCue, openingCue, recital } from './recital';
 import { ProofHall } from './ProofHall';
 import { initialRecord, proof, proven, revise, type EditAction } from './proof';
 import type { Landmark, RoomId } from './LibraryScene';
@@ -22,12 +24,14 @@ function Room({ room, enter, reduced, leave }: {
   const upstairs = room === 'stairs';
   const hall = room === 'proof';
   const [record, dispatch] = useReducer(revise, initialRecord);
-  const editing = hall && proven(record);
-  const unlocked = record.word === 'placed';
-  const title = hall ? stairs.next : upstairs ? art.next : art.entrance;
+  const concert = room === 'recital';
+  const [cue, direct] = useReducer(changeCue, openingCue);
+  const editing = concert || (hall && proven(record));
+  const unlocked = (concert ? cue : record).word === 'placed';
+  const title = concert ? recital.title : hall ? stairs.next : upstairs ? art.next : art.entrance;
   const [count, setCount] = useState(0);
   const [finished, setFinished] = useState(false);
-  const narration = hall ? proof.narration : upstairs ? stairs.narration : art.narration;
+  const narration = concert ? recital.narration : hall ? proof.narration : upstairs ? stairs.narration : art.narration;
   const steps = upstairs ? count : null;
   const stage = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -39,8 +43,8 @@ function Room({ room, enter, reduced, leave }: {
   const [paused, setPaused] = useState(false);
   const intro = opening && !reduced;
   const playing = status === 'ready' && !intro;
-  const live = useRef({ reduced, steps, frozen: true });
-  live.current = { reduced, steps, frozen: finished || !playing || paused || !focused || line !== null };
+  const live = useRef({ reduced, steps, unlocked, frozen: true });
+  live.current = { reduced, steps, unlocked, frozen: finished || !playing || paused || !focused || line !== null };
 
   useEffect(() => {
     let disposed = false, game: Phaser.Game | undefined;
@@ -50,6 +54,7 @@ function Room({ room, enter, reduced, leave }: {
       if (disposed) return;
       const scene = new LibraryScene({
         room,
+        quiet: () => live.current.unlocked,
         steps: () => live.current.steps,
         paused: () => live.current.frozen || document.hidden || document.activeElement !== host,
         reduced: () => live.current.reduced,
@@ -88,7 +93,8 @@ function Room({ room, enter, reduced, leave }: {
 
   function edit(action: EditAction) {
     if (!editing || paused || finished) return;
-    dispatch(action);
+    if (concert) direct(action);
+    else dispatch(action);
     stage.current?.focus();
   }
 
@@ -98,10 +104,11 @@ function Room({ room, enter, reduced, leave }: {
     else if (near === 'book') { setBlank(true); setLine(0); }
     else if (editing && typeof near === 'number') edit({ type: 'collect', desk: near });
     else if (typeof near === 'number') dispatch({ type: 'read', index: near });
-    else if (near === 'gate' && !hall) enter(upstairs ? 'proof' : 'stairs');
+    else if (near === 'gate' && !hall && !concert) enter(upstairs ? 'proof' : 'stairs');
     else if (near === 'gate' && !finished) {
       if (unlocked) { setFinished(true); setLine(0); }
     }
+    else if (near === 'gate' && hall) enter('recital');
     else if (near === 'back' || near === 'gate') leave();
   }
   const resume = () => { setPaused(false); stage.current?.focus(); };
@@ -125,6 +132,11 @@ function Room({ room, enter, reduced, leave }: {
       {playing && <>
         {upstairs && <BorrowedStairs count={count} reduced={reduced} disabled={paused} finished={finished}
           advance={() => { setCount(count + 1); stage.current?.focus(); }} />}
+        {concert && <div className="proof recital" data-reduced={reduced} data-quiet={unlocked} inert={paused || finished}>
+          <ProofEdit key={String(cue.crossed) + cue.word + paused} concert record={cue} near={near}
+            edit={edit} disabled={paused || finished} interact={interact} />
+          {!unlocked && !paused && <small className="recital-hint">Space　칭찬 뛰어넘기　·　연단은 안전합니다</small>}
+        </div>}
         {hall && <ProofHall record={record} edit={edit} near={near} reduced={reduced} disabled={paused || finished}
           interact={interact} swap={(from, to) => {
             dispatch({ type: 'swap', from, to });
@@ -138,14 +150,16 @@ function Room({ room, enter, reduced, leave }: {
             <b>나레이터</b> {narration[line]} <small>E　◇</small>
           </button> : <>
             {typeof near === 'string' && <button className={'archive-action ' + near} onClick={interact}
-              disabled={near === 'gate' && hall && !unlocked}>
-              {near === 'gate' && hall && !unlocked ? editing ? '칠판의 문장을 고치세요' : '심사 기록을 복원하세요' : <>
+              disabled={near === 'gate' && (hall || concert) && !unlocked}>
+              {near === 'gate' && (hall || concert) && !unlocked ? concert ? '박수를 멈추세요' : editing ? '칠판의 문장을 고치세요' : '심사 기록을 복원하세요' : <>
                 <kbd>E</kbd> {near === 'book' ? '책 조사하기'
+                  : near === 'gate' && concert ? (finished ? '고해실로 돌아가기' : '낭독 마치기')
+                  : near === 'gate' && hall && finished ? recital.title + ' 진입'
                   : near === 'gate' && !hall ? (upstairs ? stairs.next : art.next) + ' 진입'
                   : near === 'gate' && !finished ? '심사 마치기' : '고해실로 돌아가기'}
               </>}
             </button>}
-            {!hall && <div className="archive-help">{upstairs && count < stairs.steps.length
+            {!hall && !concert && <div className="archive-help">{upstairs && count < stairs.steps.length
               ? '책의 답을 빈칸으로 드래그하거나 차례로 클릭　·　← → 이동　·　Esc 일시정지'
               : upstairs && !finished ? '→　계단을 올라 빛나는 문으로' : focused ? 'A D  /  ← →　이동　　 Space　점프　　 E　조사　　 Esc　일시정지' : '화면을 클릭하거나 Tab 키로 탐색을 재개하세요'}</div>}
           </>}

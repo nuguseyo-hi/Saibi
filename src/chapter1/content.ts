@@ -26,11 +26,16 @@ export interface Chapter1Rules {
 }
 export interface AccuseDef { confessor: string; requiresAll: string[]; requiresAny: string[]; correctGuard: number; wrongGuard: number; correct: string[]; wrong: string }
 export type NodeMode = 'dialogue' | 'present' | 'end';
+interface WordEdit { id: string; prefix: string; original: string; suffix: string; source: string; memory: string; word: string }
 export interface Chapter1Content {
   library: {
     title: string; entrance: string; next: string; background: string;
+    recital: {
+      title: string; background: string; praise: string[]; speed: number; interval: number;
+      heading: string; quiet: string; edit: WordEdit; narration: string[];
+    };
     proof: {
-      edit: { id: string; prefix: string; original: string; suffix: string; source: string; memory: string; word: string };
+      edit: WordEdit;
       background: string; heading: string; reveal: string; narration: string[]; initial: string[];
       rows: { id: string; name: string; role: string; source: string; quote: string }[];
     };
@@ -83,6 +88,15 @@ export function parseChapter1(input: unknown): Chapter1Content {
   check(record(edit) && safeId(edit.id) && typeof edit.source === 'string' && names.has(edit.source)
     && [edit.prefix, edit.original, edit.suffix, edit.memory, edit.word].every(nonempty)
     && edit.original !== edit.word, 'library.proof.edit');
+  const recital = library.recital;
+  check(record(recital) && asset(recital.background) && [recital.title, recital.heading, recital.quiet].every(nonempty)
+    && Array.isArray(recital.narration) && recital.narration.length && recital.narration.every(nonempty)
+    && Array.isArray(recital.praise) && recital.praise.length && recital.praise.every(nonempty)
+    && int(recital.speed, 100, 400) && int(recital.interval, 1200, 5000), 'library.recital');
+  const cue = recital.edit;
+  check(record(cue) && safeId(cue.id) && cue.id !== edit.id && cue.original === edit.word
+    && [cue.prefix, cue.suffix, cue.source, cue.memory, cue.word].every(nonempty)
+    && cue.original !== cue.word, 'library.recital.edit');
   const initial = proof.initial;
   check(Array.isArray(initial) && initial.length === names.size && new Set(initial).size === names.size
     && initial.every(id => names.has(id)) && proof.rows.some((row, i) => row.id !== initial[i]), 'library.proof.initial');
