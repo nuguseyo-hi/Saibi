@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { desks, proof, proven, type RecordState } from './proof';
+import { desks, proof, proven, type EditAction, type RecordState } from './proof';
 import type { Landmark } from './LibraryScene';
+import { ProofEdit } from './ProofEdit';
 import './proof.css';
 
 interface Props {
@@ -8,11 +9,12 @@ interface Props {
   near: Landmark;
   reduced: boolean;
   disabled: boolean;
+  edit: (action: EditAction) => void;
   interact: () => void;
   swap: (from: number, to: number) => void;
 }
 
-export function ProofHall({ record, near, reduced, disabled, interact, swap }: Props) {
+export function ProofHall({ record, near, reduced, disabled, interact, edit, swap }: Props) {
   const [picked, pick] = useState<number | null>(null);
   const [drag, move] = useState<{ x: number; y: number } | null>(null);
   const done = proven(record);
@@ -24,10 +26,12 @@ export function ProofHall({ record, near, reduced, disabled, interact, swap }: P
   }
 
   return <div className="proof" data-done={done} data-reduced={reduced} inert={disabled}>
+    {done ? <ProofEdit key={String(record.crossed) + record.word + disabled} record={record}
+      near={near} disabled={disabled} edit={edit} interact={interact} /> : <>
     <div className="proof-board">
-      <strong aria-live="polite">{done ? proof.reveal : proof.heading}</strong>
+      <strong aria-live="polite">{proof.heading}</strong>
       {proof.rows.map((row, i) => <div className="proof-row" key={row.id}>
-        <button disabled={!ready || done} data-position={i} aria-pressed={picked === i}
+        <button disabled={!ready} data-position={i} aria-pressed={picked === i}
           aria-label={name(i) + ' · ' + row.role}
           onPointerDown={e => {
             if (e.button === 0 && e.isPrimary) e.currentTarget.setPointerCapture(e.pointerId);
@@ -60,13 +64,12 @@ export function ProofHall({ record, near, reduced, disabled, interact, swap }: P
       style={{ left: desks[i]/12.8 + '%' }} disabled={near !== i} onClick={interact}>
       {record.seen.includes(i) ? '✓ ' : near === i ? 'E　' : '◇ '}{row.source}
     </button>)}
-    {done && <div className="proof-door" />}
     {!disabled && <div className="archive-help" aria-live="polite">
-      {done ? '심사 기록 복원　·　오른쪽 문에서 E'
-        : !ready ? '← → 이동　·　종이 앞에서 E로 증언 조사　　' + record.seen.length + ' / 3'
+      {!ready ? '← → 이동　·　종이 앞에서 E로 증언 조사　　' + record.seen.length + ' / 3'
         : picked !== null ? '바꿀 이름표를 하나 더 선택하세요'
         : record.order.some((id, i) => id !== proof.initial[i]) ? '아직 증언과 다릅니다　·　이름표 두 장을 다시 맞바꾸세요'
         : '증언에 맞춰 이름표를 서로 드래그하거나 두 장을 차례로 선택하세요'}
     </div>}
+    </>}
   </div>;
 }

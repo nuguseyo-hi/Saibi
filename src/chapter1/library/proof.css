@@ -19,3 +19,20 @@
  border:.18cqw solid #ffdf87;box-shadow:0 0 2cqw #ffd37e,inset 0 0 1.6cqw #ffbd57;opacity:.9}
 .proof[data-reduced=false] .proof-door{animation:proof-open .85s ease-out}
 @keyframes proof-open{from{scale:.02 1;opacity:0}}
+.proof-board.proof-edit{grid-template-rows:26% 42% 32%;text-align:center}
+.proof-edit strong{border-bottom:1px solid #c4b68866;padding-bottom:.75cqw}
+.proof-claim{font-size:2.42cqw;letter-spacing:.07em}
+.proof-slot{position:relative;min-width:9cqw;margin:0 .6cqw;padding:.2cqw .8cqw;color:#ffe4a4;border-bottom:2px dashed;opacity:1}
+.proof-tools{display:flex;align-items:center;justify-content:center;gap:2cqw;font-size:1.45cqw}
+.proof-tools b{color:#ffd580}
+.proof-tool,.proof-undo{padding:.5cqw 1cqw;border:1px solid #cdb68588;touch-action:none;user-select:none}
+.proof-undo{font-size:1.1cqw;color:#d4bf97}
+.proof-tool{min-width:10cqw;cursor:grab;position:relative}
+.proof-ink,.proof-edit[data-crossed=false] .proof-tool:after,.proof-edit[data-crossed=true][data-placed=false] .proof-slot:after{
+ content:"";position:absolute;left:50%;top:50%;width:105%;height:.4cqw;translate:-50% -50%;rotate:-5deg;
+ background:#ee4935;box-shadow:0 .12cqw #610f0f;pointer-events:none}
+.proof-ink{position:fixed;width:9cqw;z-index:4}
+.proof-edit[data-crossed=true][data-placed=false] .proof-slot{color:#b8aa8b88;border-color:#ffdc87}
+.proof-edit[data-crossed=true] .proof-tool,.proof-edit[data-placed=true] .proof-slot{color:#43241b;background:#dbc195 url('/assets/dungeon/paper-card.png') center/cover;box-shadow:0 0 1.4cqw #edbb6055}
+.proof .proof-collect{color:#552412;box-shadow:0 0 1.6cqw #ffd269;opacity:1}
+.proof[data-reduced=false] .proof-edit{animation:archive-appear .32s ease-out}

@@ -30,6 +30,7 @@ export interface Chapter1Content {
   library: {
     title: string; entrance: string; next: string; background: string;
     proof: {
+      edit: { id: string; prefix: string; original: string; suffix: string; source: string; memory: string; word: string };
       background: string; heading: string; reveal: string; narration: string[]; initial: string[];
       rows: { id: string; name: string; role: string; source: string; quote: string }[];
     };
@@ -78,6 +79,10 @@ export function parseChapter1(input: unknown): Chapter1Content {
   const names = uniqueIds(proof.rows, 'library.proof.rows');
   check(proof.rows.every(row => [row.name, row.role, row.source, row.quote].every(nonempty))
     && new Set(proof.rows.map(row => row.name)).size === names.size, 'library.proof.rows');
+  const edit = proof.edit;
+  check(record(edit) && safeId(edit.id) && typeof edit.source === 'string' && names.has(edit.source)
+    && [edit.prefix, edit.original, edit.suffix, edit.memory, edit.word].every(nonempty)
+    && edit.original !== edit.word, 'library.proof.edit');
   const initial = proof.initial;
   check(Array.isArray(initial) && initial.length === names.size && new Set(initial).size === names.size
     && initial.every(id => names.has(id)) && proof.rows.some((row, i) => row.id !== initial[i]), 'library.proof.initial');

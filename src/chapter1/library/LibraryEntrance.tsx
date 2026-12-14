@@ -3,7 +3,7 @@ import type Phaser from 'phaser';
 import { stageInput } from '../../prologue/stageInput';
 import { chapter1 } from '../content';
 import { ProofHall } from './ProofHall';
-import { initialRecord, proof, proven, revise } from './proof';
+import { initialRecord, proof, proven, revise, type EditAction } from './proof';
 import type { Landmark, RoomId } from './LibraryScene';
 import './library.css';
 import { BorrowedStairs } from './BorrowedStairs';
@@ -22,7 +22,8 @@ function Room({ room, enter, reduced, leave }: {
   const upstairs = room === 'stairs';
   const hall = room === 'proof';
   const [record, dispatch] = useReducer(revise, initialRecord);
-  const unlocked = proven(record);
+  const editing = hall && proven(record);
+  const unlocked = record.word === 'placed';
   const title = hall ? stairs.next : upstairs ? art.next : art.entrance;
   const [count, setCount] = useState(0);
   const [finished, setFinished] = useState(false);
@@ -85,10 +86,17 @@ function Room({ room, enter, reduced, leave }: {
     return () => clearTimeout(timer);
   }, [intro, reduced, status]);
 
+  function edit(action: EditAction) {
+    if (!editing || paused || finished) return;
+    dispatch(action);
+    stage.current?.focus();
+  }
+
   function interact() {
     stage.current?.focus();
     if (line !== null) setLine(line + 1 < narration.length ? line + 1 : null);
     else if (near === 'book') { setBlank(true); setLine(0); }
+    else if (editing && typeof near === 'number') edit({ type: 'collect', desk: near });
     else if (typeof near === 'number') dispatch({ type: 'read', index: near });
     else if (near === 'gate' && !hall) enter(upstairs ? 'proof' : 'stairs');
     else if (near === 'gate' && !finished) {
@@ -104,6 +112,12 @@ function Room({ room, enter, reduced, leave }: {
         onKeyDown={e => {
           if (e.repeat || !playing) return;
           if (e.key === 'Escape') { setPaused(!paused); return; }
+          if (editing && !paused && !finished) {
+            const key = e.key.toLowerCase();
+            if (key === 'r') edit({ type: 'restore' });
+            if (key === 'q') edit({ type: 'strike' });
+            if (key === '1') edit({ type: 'insert' });
+          }
           if (!paused && ['e','E','Enter'].includes(e.key)) { e.preventDefault(); interact(); }
         }} />
       <div className="archive-heading"><small>{art.title}</small><h2>{title}</h2></div>
@@ -111,7 +125,7 @@ function Room({ room, enter, reduced, leave }: {
       {playing && <>
         {upstairs && <BorrowedStairs count={count} reduced={reduced} disabled={paused} finished={finished}
           advance={() => { setCount(count + 1); stage.current?.focus(); }} />}
-        {hall && <ProofHall record={record} near={near} reduced={reduced} disabled={paused || line !== null}
+        {hall && <ProofHall record={record} edit={edit} near={near} reduced={reduced} disabled={paused || finished}
           interact={interact} swap={(from, to) => {
             dispatch({ type: 'swap', from, to });
             stage.current?.focus();
@@ -125,7 +139,7 @@ function Room({ room, enter, reduced, leave }: {
           </button> : <>
             {typeof near === 'string' && <button className={'archive-action ' + near} onClick={interact}
               disabled={near === 'gate' && hall && !unlocked}>
-              {near === 'gate' && hall && !unlocked ? '심사 기록을 복원하세요' : <>
+              {near === 'gate' && hall && !unlocked ? editing ? '칠판의 문장을 고치세요' : '심사 기록을 복원하세요' : <>
                 <kbd>E</kbd> {near === 'book' ? '책 조사하기'
                   : near === 'gate' && !hall ? (upstairs ? stairs.next : art.next) + ' 진입'
                   : near === 'gate' && !finished ? '심사 마치기' : '고해실로 돌아가기'}

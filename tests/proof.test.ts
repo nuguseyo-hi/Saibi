@@ -31,3 +31,37 @@ test('강의실 이름표는 중복·누락·미등록 참조·이미 해결된 
     assert.throws(() => parseChapter1(data), /library.proof.initial/);
   }
 });
+
+test('증명에 선을 긋고 심사 기록에서 박수를 회수한 뒤에만 삽입할 수 있다', () => {
+  const strike = { type: 'strike' } as const;
+  const collect = { type: 'collect', desk: 2 } as const;
+  const insert = { type: 'insert' } as const;
+  const undo = { type: 'restore' } as const;
+  assert.equal(revise(initialRecord, strike), initialRecord);
+  const solved = { ...initialRecord, seen: [0, 1, 2], order: ['book', 'student', 'judge'] };
+  assert.equal(revise(solved, collect), solved);
+  const crossed = revise(solved, strike);
+  assert.equal(revise(crossed, insert), crossed);
+  assert.equal(revise(crossed, { type: 'collect', desk: 1 }), crossed);
+  const held = revise(crossed, collect);
+  assert.equal(held.word, 'held');
+  assert.equal(revise(held, collect), held);
+  const placed = revise(held, insert);
+  assert.equal(placed.word, 'placed');
+  assert.equal(revise(placed, insert), placed);
+  assert.deepEqual(revise(placed, undo), held);
+  const restored = revise(held, undo);
+  assert.equal(restored.crossed, false);
+  assert.equal(revise(restored, insert), restored);
+  assert.deepEqual(revise(revise(restored, strike), insert), placed);
+});
+
+test('칠판의 수집처는 실제 증언이어야 하며 기존 단어와 치환어는 달라야 한다', () => {
+  const data = structuredClone(raw);
+  const edit = data.library.proof.edit;
+  edit.source = 'unknown';
+  assert.throws(() => parseChapter1(data), /library.proof.edit/);
+  edit.source = 'judge';
+  edit.word = edit.original;
+  assert.throws(() => parseChapter1(data), /library.proof.edit/);
+});
