@@ -20,6 +20,23 @@
     "title": "백 개의 답이 꽂힌 서고",
     "entrance": "침묵한 서고",
     "next": "빌려온 계단",
+    "vault": {
+      "title": "금서고",
+      "background": "/assets/chapter1/backgrounds/forbidden.webp",
+      "book": "아포크리시스",
+      "opening": "침묵 속에서, 마지막 한 줄이 떠올랐다.",
+      "closing": "내가 쓴 문장인데, 낯선 이의 목소리로 읽힌다.",
+      "prefix": "나는",
+      "slots": [
+        { "id": "author", "original": "책", "suffix": "의", "word": "사제", "replacementSuffix": "의", "source": "고해실의 그림자", "x": 1070, "memory": "격자 너머의 그분은 내 이름을 알고 있었다." },
+        { "id": "answer", "original": "정답", "suffix": "을 따른다.", "word": "목소리", "replacementSuffix": "를 따른다.", "source": "찢긴 원고", "x": 245, "memory": "내가 머뭇거릴 때마다 누군가 다음 줄을 읽어 주었다." }
+      ],
+      "narration": [
+        "참 이상하지요. 책을 덮었는데도, 대답이 들리다니.",
+        "이번에는 잉크도, 종이도 필요 없답니다.",
+        "자, 테오도르. 제 말을 따라 해 보세요. ‘이것은 제 생각입니다.’"
+      ]
+    },
     "recital": {
       "title": "갈채의 낭독회장",
       "background": "/assets/chapter1/backgrounds/recital.webp",

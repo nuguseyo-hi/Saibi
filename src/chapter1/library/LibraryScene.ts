@@ -7,7 +7,9 @@ import { deskAt, proof } from './proof';
 import { PraiseWave } from './PraiseWave';
 import { lectern, recital, sheltered } from './recital';
 
-export type RoomId = 'recital' | 'entrance' | 'stairs' | 'proof';
+import { atSource, vault } from './vault';
+
+export type RoomId = 'vault' | 'recital' | 'entrance' | 'stairs' | 'proof';
 export type Landmark = number | 'back' | 'book' | 'gate' | null;
 interface Bridge {
   room: RoomId;
@@ -33,7 +35,7 @@ export class LibraryScene extends Phaser.Scene {
 
   preload() {
     this.load.once('loaderror', this.bridge.failed);
-    const backgrounds = { recital: recital.background, entrance: chapter1.library.background, stairs: stairs.background, proof: proof.background };
+    const backgrounds = { vault: vault.background, recital: recital.background, entrance: chapter1.library.background, stairs: stairs.background, proof: proof.background };
     this.load.image('archive', backgrounds[this.bridge.room]);
     this.load.image('priest', chapter1.library.puppet);
   }
@@ -63,6 +65,11 @@ export class LibraryScene extends Phaser.Scene {
 
   private landmark(x: number, summit?: boolean): Landmark {
     if (x < 139) return 'back';
+    if (this.bridge.room === 'vault') {
+      if (Math.abs(x - 640) <= 95) return 'book';
+      const source = atSource(x);
+      return source >= 0 ? source : null;
+    }
     if (this.bridge.room === 'stairs') return summit ? 'gate' : null;
     if (this.bridge.room === 'recital') return x > 1100 ? 'gate' : sheltered(x) ? lectern : null;
     if (this.bridge.room === 'proof') {

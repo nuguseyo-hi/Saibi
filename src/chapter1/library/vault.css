@@ -1,0 +1,16 @@
+.vault-script{position:absolute;inset:12% 24% auto;text-align:center;color:#fff0d0;text-shadow:0 .15cqw .3cqw #000}
+.vault-script small{color:#e9c283;font-size:1.42cqw;letter-spacing:.04em}
+.vault-verse{margin:1.65cqw 0;font-size:2.25cqw}
+.vault-slot{position:relative;min-width:8.5cqw;padding:.25cqw .45cqw;margin:0 .45cqw;border-bottom:1px dashed #efc57b}
+.vault-slot[data-cut=true]{color:#ecdfbf77}
+.vault-slot[data-cut=true]:after,.vault-tool[data-ink=true]:after{
+ content:"";position:absolute;top:49%;left:-3%;width:106%;height:.34cqw;rotate:-6deg;background:#e44932;box-shadow:0 .1cqw #7c1712;pointer-events:none}
+.vault-tools{display:flex;gap:1cqw;justify-content:center;align-items:center}
+.vault-tool,.vault-slot[data-filled=true]{background:#e5d3b1 url('/assets/dungeon/paper-card.png') center/cover;color:#422212;text-shadow:none}
+.vault-tool{position:relative;border:1px solid #a57d54;min-width:9cqw;padding:.52cqw 1cqw;font-size:1.45cqw;touch-action:none;user-select:none}
+.vault-tool[data-ink=true]{background:#1d1113;color:#fff1d2}
+.vault .vault-source{width:18%;font-size:1.28cqw;top:83%}
+.vault-print{position:absolute;top:51%;left:41.5%;translate:-50% 0;rotate:6deg;font-size:2cqw;color:#54241a;letter-spacing:.2em;mix-blend-mode:multiply}
+.vault-print[data-index="1"]{left:58%;rotate:-6deg}
+.vault[data-reduced=false] .vault-print{animation:archive-appear .55s ease-out}
+.vault[data-done=true]{background:radial-gradient(ellipse at 51% 59%,transparent 24%,#27020b66 80%)}

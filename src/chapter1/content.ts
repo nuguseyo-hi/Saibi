@@ -30,6 +30,11 @@ interface WordEdit { id: string; prefix: string; original: string; suffix: strin
 export interface Chapter1Content {
   library: {
     title: string; entrance: string; next: string; background: string;
+    vault: {
+      title: string; background: string; book: string; opening: string; closing: string; prefix: string; narration: string[];
+      slots: { id: string; original: string; suffix: string; word: string; replacementSuffix: string;
+        source: string; x: number; memory: string }[];
+    };
     recital: {
       title: string; background: string; praise: string[]; speed: number; interval: number;
       heading: string; quiet: string; edit: WordEdit; narration: string[];
@@ -88,6 +93,16 @@ export function parseChapter1(input: unknown): Chapter1Content {
   check(record(edit) && safeId(edit.id) && typeof edit.source === 'string' && names.has(edit.source)
     && [edit.prefix, edit.original, edit.suffix, edit.memory, edit.word].every(nonempty)
     && edit.original !== edit.word, 'library.proof.edit');
+  const vault = library.vault;
+  check(record(vault) && asset(vault.background)
+    && [vault.title, vault.book, vault.opening, vault.closing, vault.prefix].every(nonempty)
+    && Array.isArray(vault.narration) && vault.narration.length > 0 && vault.narration.every(nonempty)
+    && Array.isArray(vault.slots) && vault.slots.length === 2, 'library.vault');
+  uniqueIds(vault.slots, 'library.vault.slots');
+  check(vault.slots.every(s => [s.original, s.suffix, s.word, s.replacementSuffix, s.source, s.memory].every(nonempty)
+    && s.word !== s.original && int(s.x, 180, 1150) && Math.abs(s.x - 640) > 180)
+    && Math.abs(vault.slots[0].x - vault.slots[1].x) > 200
+    && vault.slots[0].word !== vault.slots[1].word, 'library.vault.slots');
   const recital = library.recital;
   check(record(recital) && asset(recital.background) && [recital.title, recital.heading, recital.quiet].every(nonempty)
     && Array.isArray(recital.narration) && recital.narration.length && recital.narration.every(nonempty)
