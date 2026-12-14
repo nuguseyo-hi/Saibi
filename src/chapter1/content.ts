@@ -29,6 +29,10 @@ export type NodeMode = 'dialogue' | 'present' | 'end';
 export interface Chapter1Content {
   library: {
     title: string; entrance: string; next: string; background: string;
+    stairs: {
+      background: string; stamp: string; next: string; narration: string[];
+      steps: { id: string; question: string; answer: string; memory: string }[];
+    };
     puppet: string; stamp: string; narration: string[];
   };
   room: { image: string; greeting: string; evening: string };
@@ -63,6 +67,13 @@ export function parseChapter1(input: unknown): Chapter1Content {
     && [library.title, library.entrance, library.next, library.stamp].every(nonempty)
     && Array.isArray(library.narration) && library.narration.length > 0
     && library.narration.every(nonempty), 'library');
+  const stairs = library.stairs;
+  check(record(stairs) && asset(stairs.background) && nonempty(stairs.stamp) && nonempty(stairs.next)
+    && Array.isArray(stairs.narration) && stairs.narration.length > 0 && stairs.narration.every(nonempty)
+    && Array.isArray(stairs.steps) && stairs.steps.length === 4, 'library.stairs');
+  uniqueIds(stairs.steps, 'library.stairs');
+  check(stairs.steps.every(step => [step.question, step.answer, step.memory].every(nonempty))
+    && new Set(stairs.steps.map(step => step.answer)).size === 4, 'library.stairs.steps');
   const room = input.room;
   check(record(room) && asset(room.image) && nonempty(room.greeting) && nonempty(room.evening), 'room');
   const scenario = parseScenario(input.scenario);

@@ -25,6 +25,19 @@ export class LibraryWalker {
   get x() { return this.actor.x; }
   get grounded() { return this.actor.body!.blocked.down; }
 
+  setSurface(floor: number, right: number) {
+    const world = this.scene.physics.world;
+    if (floor === this.floor && world.bounds.right === right) return;
+    world.setBounds(20, 0, right - 20, floor);
+    this.floor = floor;
+    this.shadow.setY(floor);
+    // Step up from either a walk or a low jump without clipping through the paper.
+    if (this.actor.y > floor) {
+      this.actor.setY(floor);
+      this.actor.body!.updateFromGameObject();
+    }
+  }
+
   update(time: number, delta: number, paused: boolean, reduced: boolean) {
     const body = this.actor.body as Phaser.Physics.Arcade.Body;
     if (paused) {

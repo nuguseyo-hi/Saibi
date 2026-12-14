@@ -20,6 +20,18 @@
     "title": "백 개의 답이 꽂힌 서고",
     "entrance": "침묵한 서고",
     "next": "빌려온 계단",
+    "stairs": {
+      "background": "/assets/chapter1/backgrounds/borrowed-stairs.webp",
+      "stamp": "수석 합격",
+      "next": "증명의 강의실",
+      "narration": ["훌륭합니다! 역시 천재란 다르군요.", "그런데…… 방금 무슨 문제를 푸셨더라?"],
+      "steps": [
+        { "id": "ice", "question": "물이 얼면 무엇이 되는가?", "answer": "얼음", "memory": "한 번만." },
+        { "id": "dawn", "question": "해가 뜨는 방향은?", "answer": "동쪽", "memory": "이번 시험까지만." },
+        { "id": "year", "question": "한 해는 몇 달인가?", "answer": "열두 달", "memory": "다음부터는 정말 공부할 거야." },
+        { "id": "name", "question": "답안을 쓴 사람은?", "answer": "테오도르", "memory": "이번만 넘기면 돼." }
+      ]
+    },
     "background": "/assets/chapter1/backgrounds/silent-library.webp",
     "puppet": "/assets/prologue/dungeon-v2/blond-side.webp",
     "stamp": "정답입니다.",

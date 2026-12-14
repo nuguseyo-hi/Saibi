@@ -1,0 +1,23 @@
+.borrowed{position:absolute;inset:0;pointer-events:none;color:#f7e0ab;user-select:none}
+.borrowed button{pointer-events:auto;cursor:pointer}
+.borrow-book{position:absolute;left:4%;top:19%;width:31%;height:33%;background:center/100% 100% no-repeat;
+ display:grid;grid-template-columns:1fr 1fr;gap:8% 21%;padding:4.5% 5%;filter:drop-shadow(0 .9cqw .7cqw #0009)}
+.borrow-book button,.borrow-copy{color:#442018;font-size:1.72cqw;font-weight:700;touch-action:none;cursor:grab;
+ border-bottom:.12cqw solid #874c2e88;white-space:nowrap}
+.archive .borrow-book button:is(:hover,:focus-visible,[aria-pressed=true]),.borrow-copy{background:#ffe5a2;color:#722218;box-shadow:0 0 1cqw #febc53}
+.borrow-copy{position:absolute;translate:-50% -110%;padding:.2cqw 1cqw;rotate:-5deg}
+.borrow-memory{position:absolute;top:34%;left:50%;width:27%;translate:-50% 0;text-align:center;font-size:1.65cqw;letter-spacing:.08em;text-shadow:0 1px 4px black}
+.borrow-memory img{position:absolute;left:50%;translate:-50% 0;top:2.6cqw;max-width:none;opacity:.72;filter:sepia(.65)}
+.borrow-memory span{position:absolute;left:9.5cqw;top:5cqw;font-size:2.6cqw;rotate:75deg}
+.borrow-question,.borrow-tread{position:absolute;display:flex;align-items:center;justify-content:center;height:8.61%;font-size:1.55cqw}
+.borrow-question{gap:.6cqw;font-size:1.35cqw;background:#110f09db;border-block:1px solid #ae9064;padding:0 .65cqw}
+.borrow-question button{border:1px dashed #fff0b2;color:#ffe29b;background:#85582e88;height:78%;min-width:6cqw}
+.borrow-question button[aria-disabled=false]{box-shadow:0 0 1cqw #ffa933;background:#99642e}
+.borrow-tread{background:linear-gradient(#fff4ce77,#bc803c88),url('/assets/dungeon/paper-card.png') center/cover;
+ color:#382014;border-top:.32cqw ridge #ffdf88;border-bottom:.55cqw double #78522f;box-shadow:0 .7cqw 1cqw #070500aa;font-weight:bold}
+.borrow-stamp{position:absolute;left:42%;top:35%;rotate:-10deg;font-size:5cqw;padding:0 2cqw;color:#ffd678;
+ border:.65cqw double;box-shadow:0 0 3cqw #ffbc4455,inset 0 0 2cqw #ffbc4444;background:#472015ed}
+.borrowed[data-reduced=false] .borrow-tread{animation:foil .65s ease-out}
+.borrowed[data-reduced=false] .borrow-stamp{animation:stamp-down .45s ease-out}
+@keyframes foil{from{filter:brightness(2);transform:scaleY(.25);box-shadow:0 0 3cqw #ffc658}}
+@keyframes stamp-down{from{opacity:0;scale:2}75%{scale:.93}}
