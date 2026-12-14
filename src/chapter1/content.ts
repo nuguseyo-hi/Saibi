@@ -29,6 +29,10 @@ export type NodeMode = 'dialogue' | 'present' | 'end';
 export interface Chapter1Content {
   library: {
     title: string; entrance: string; next: string; background: string;
+    proof: {
+      background: string; heading: string; reveal: string; narration: string[]; initial: string[];
+      rows: { id: string; name: string; role: string; source: string; quote: string }[];
+    };
     stairs: {
       background: string; stamp: string; next: string; narration: string[];
       steps: { id: string; question: string; answer: string; memory: string }[];
@@ -67,6 +71,16 @@ export function parseChapter1(input: unknown): Chapter1Content {
     && [library.title, library.entrance, library.next, library.stamp].every(nonempty)
     && Array.isArray(library.narration) && library.narration.length > 0
     && library.narration.every(nonempty), 'library');
+  const proof = library.proof;
+  check(record(proof) && asset(proof.background) && nonempty(proof.heading) && nonempty(proof.reveal)
+    && Array.isArray(proof.narration) && proof.narration.length > 0 && proof.narration.every(nonempty)
+    && Array.isArray(proof.rows) && proof.rows.length === 3, 'library.proof');
+  const names = uniqueIds(proof.rows, 'library.proof.rows');
+  check(proof.rows.every(row => [row.name, row.role, row.source, row.quote].every(nonempty))
+    && new Set(proof.rows.map(row => row.name)).size === names.size, 'library.proof.rows');
+  const initial = proof.initial;
+  check(Array.isArray(initial) && initial.length === names.size && new Set(initial).size === names.size
+    && initial.every(id => names.has(id)) && proof.rows.some((row, i) => row.id !== initial[i]), 'library.proof.initial');
   const stairs = library.stairs;
   check(record(stairs) && asset(stairs.background) && nonempty(stairs.stamp) && nonempty(stairs.next)
     && Array.isArray(stairs.narration) && stairs.narration.length > 0 && stairs.narration.every(nonempty)

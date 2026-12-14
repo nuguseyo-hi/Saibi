@@ -2,9 +2,12 @@ import Phaser from 'phaser';
 import { LibraryWalker } from './LibraryWalker';
 import { chapter1 } from '../content';
 import { floorY, stairs, surface } from './stairs';
+import { deskAt, proof } from './proof';
 
-export type Landmark = 'back' | 'book' | 'gate' | null;
+export type RoomId = 'entrance' | 'stairs' | 'proof';
+export type Landmark = number | 'back' | 'book' | 'gate' | null;
 interface Bridge {
+  room: RoomId;
   steps: () => number | null;
   paused: () => boolean;
   reduced: () => boolean;
@@ -25,7 +28,8 @@ export class LibraryScene extends Phaser.Scene {
 
   preload() {
     this.load.once('loaderror', this.bridge.failed);
-    this.load.image('archive', this.bridge.steps() === null ? chapter1.library.background : stairs.background);
+    const backgrounds = { entrance: chapter1.library.background, stairs: stairs.background, proof: proof.background };
+    this.load.image('archive', backgrounds[this.bridge.room]);
     this.load.image('priest', chapter1.library.puppet);
   }
 
@@ -43,12 +47,22 @@ export class LibraryScene extends Phaser.Scene {
     if (ground) this.walker.setSurface(ground.floor, ground.right);
     this.walker.update(time, delta, this.bridge.paused(), this.bridge.reduced());
     const x = this.walker.x;
-    const place = !this.walker.grounded ? null : x < 139 ? 'back'
-      : ground ? (ground.gate ? 'gate' : null) : x > 1050 ? 'gate'
-      : Math.abs(x - 640) < 130 ? 'book' : null;
+    const place = this.walker.grounded ? this.landmark(x, ground?.gate) : null;
     if (place !== this.near) {
       this.near = place;
       this.bridge.nearby(place);
     }
+  }
+
+  private landmark(x: number, summit?: boolean): Landmark {
+    if (x < 139) return 'back';
+    if (this.bridge.room === 'stairs') return summit ? 'gate' : null;
+    if (this.bridge.room === 'proof') {
+      if (x > 1120) return 'gate';
+      const desk = deskAt(x);
+      return desk >= 0 ? desk : null;
+    }
+    if (x > 1050) return 'gate';
+    return Math.abs(x - 640) < 130 ? 'book' : null;
   }
 }

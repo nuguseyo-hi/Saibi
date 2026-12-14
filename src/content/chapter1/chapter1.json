@@ -20,6 +20,22 @@
     "title": "백 개의 답이 꽂힌 서고",
     "entrance": "침묵한 서고",
     "next": "빌려온 계단",
+    "proof": {
+      "background": "/assets/chapter1/backgrounds/proof-hall.webp",
+      "heading": "백색 마탑  ·  수석 논문 재현 심사",
+      "initial": ["student", "judge", "book"],
+      "rows": [
+        { "id": "book", "name": "아포크리시스", "role": "답을 내놓았다", "source": "펼친 책", "quote": "질문을 적자, 빈 책장에 풀이가 떠올랐다." },
+        { "id": "student", "name": "테오도르", "role": "그대로 베꼈다", "source": "잉크 자국", "quote": "한 줄도 빠뜨리지 않았다. 책의 오자까지도." },
+        { "id": "judge", "name": "심사위원", "role": "수석을 뽑았다", "source": "심사 기록", "quote": "우리는 그에게 풀이를 물어보지 않았다." }
+      ],
+      "reveal": "책을 덮자, 나는 첫 줄조차 쓰지 못했다.",
+      "narration": [
+        "수석님, 첫 줄만이라도 다시 써 보시겠어요?",
+        "……이런. 박수 소리는 아직도 이렇게 또렷한데.",
+        "그렇다면 우리가 지워 드릴 건, 바로 그 질문이겠군요."
+      ]
+    },
     "stairs": {
       "background": "/assets/chapter1/backgrounds/borrowed-stairs.webp",
       "stamp": "수석 합격",

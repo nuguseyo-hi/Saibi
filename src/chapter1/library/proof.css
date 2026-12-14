@@ -1,0 +1,21 @@
+.proof{position:absolute;inset:0;pointer-events:none;color:#f0e5c9}
+.proof-board{position:absolute;inset:16% 22% 44%;display:grid;grid-template-rows:22% repeat(3,1fr);align-items:center}
+.proof-board strong{text-align:center;font-size:1.65cqw;letter-spacing:.1em;color:#ecc88c}
+.proof-row{display:grid;grid-template-columns:24% 24% 52%;align-items:center;height:100%;border-top:1px solid #c4b6884d}
+.proof-row b{font-size:1.36cqw;text-align:center;font-weight:500}
+.proof-row span{color:#e0d4b4;font-size:1.19cqw;text-align:center;text-wrap:balance}
+.proof-row button,.proof-copy,.proof-desk{font-size:1.42cqw;line-height:2.4;font-weight:bold;color:#38251c;
+ background:#eccd96 url('/assets/dungeon/paper-card.png') center/cover;box-shadow:0 .25cqw .45cqw #0009;touch-action:none}
+.proof button:enabled{pointer-events:auto;cursor:pointer}
+.proof-row button:disabled{opacity:1;filter:sepia(.5) brightness(.85)}
+.archive .proof button:enabled:is(:hover,:focus-visible,[aria-pressed=true]),.proof-copy{color:#721e13;outline:.16cqw solid #ffc554;box-shadow:0 0 1cqw #ffc55499}
+.proof-copy{position:fixed;translate:-50% -100%;rotate:-6deg;padding:0 1.5cqw;z-index:4}
+.proof-desk{position:absolute;top:82%;translate:-50% 0;width:13%;font-size:1.25cqw;rotate:-2deg}
+.proof .proof-desk:disabled{opacity:.9}
+.proof-desk:enabled{outline:.2cqw double #ffda80}
+.proof[data-done=true] .proof-row button{filter:none}
+.proof[data-done=true] strong{color:#ffe1a1;text-shadow:0 0 1cqw #ffa633}
+.proof-door{position:absolute;inset:42% 2% 22% 93%;border-radius:100% 100% 0 0;
+ border:.18cqw solid #ffdf87;box-shadow:0 0 2cqw #ffd37e,inset 0 0 1.6cqw #ffbd57;opacity:.9}
+.proof[data-reduced=false] .proof-door{animation:proof-open .85s ease-out}
+@keyframes proof-open{from{scale:.02 1;opacity:0}}

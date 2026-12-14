@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import type Phaser from 'phaser';
 import { stageInput } from '../../prologue/stageInput';
 import { chapter1 } from '../content';
-import type { Landmark } from './LibraryScene';
+import { ProofHall } from './ProofHall';
+import { initialRecord, proof, proven, revise } from './proof';
+import type { Landmark, RoomId } from './LibraryScene';
 import './library.css';
 import { BorrowedStairs } from './BorrowedStairs';
 import { stairs } from './stairs';
@@ -10,20 +12,25 @@ import { stairs } from './stairs';
 const art = chapter1.library;
 
 export function LibraryEntrance({ reduced, leave }: { reduced: boolean; leave: () => void }) {
-  const [upstairs, enter] = useState(false);
-  return <Room key={String(upstairs)} upstairs={upstairs} enter={() => enter(true)} reduced={reduced} leave={leave} />;
+  const [room, enter] = useState<RoomId>('entrance');
+  return <Room key={room} room={room} enter={enter} reduced={reduced} leave={leave} />;
 }
 
-function Room({ upstairs, enter, reduced, leave }: {
-  upstairs: boolean; enter: () => void; reduced: boolean; leave: () => void;
+function Room({ room, enter, reduced, leave }: {
+  room: RoomId; enter: (room: RoomId) => void; reduced: boolean; leave: () => void;
 }) {
+  const upstairs = room === 'stairs';
+  const hall = room === 'proof';
+  const [record, dispatch] = useReducer(revise, initialRecord);
+  const unlocked = proven(record);
+  const title = hall ? stairs.next : upstairs ? art.next : art.entrance;
   const [count, setCount] = useState(0);
   const [finished, setFinished] = useState(false);
-  const narration = upstairs ? stairs.narration : art.narration;
+  const narration = hall ? proof.narration : upstairs ? stairs.narration : art.narration;
   const steps = upstairs ? count : null;
   const stage = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const [opening, setOpening] = useState(!reduced && !upstairs);
+  const [opening, setOpening] = useState(!reduced && room === 'entrance');
   const [near, setNear] = useState<Landmark>(null);
   const [line, setLine] = useState<number | null>(null);
   const [blank, setBlank] = useState(false);
@@ -41,6 +48,7 @@ function Room({ upstairs, enter, reduced, leave }: {
     void Promise.all([import('phaser'), import('./LibraryScene')]).then(([{ default: Phaser }, { LibraryScene }]) => {
       if (disposed) return;
       const scene = new LibraryScene({
+        room,
         steps: () => live.current.steps,
         paused: () => live.current.frozen || document.hidden || document.activeElement !== host,
         reduced: () => live.current.reduced,
@@ -67,7 +75,7 @@ function Room({ upstairs, enter, reduced, leave }: {
       game?.destroy(true);
       host.replaceChildren();
     };
-  }, [upstairs]);
+  }, [room, upstairs]);
 
   useEffect(() => {
     if (reduced) setOpening(false);
@@ -81,7 +89,11 @@ function Room({ upstairs, enter, reduced, leave }: {
     stage.current?.focus();
     if (line !== null) setLine(line + 1 < narration.length ? line + 1 : null);
     else if (near === 'book') { setBlank(true); setLine(0); }
-    else if (near === 'gate' && !upstairs) enter();
+    else if (typeof near === 'number') dispatch({ type: 'read', index: near });
+    else if (near === 'gate' && !hall) enter(upstairs ? 'proof' : 'stairs');
+    else if (near === 'gate' && !finished) {
+      if (unlocked) { setFinished(true); setLine(0); }
+    }
     else if (near === 'back' || near === 'gate') leave();
   }
   const resume = () => { setPaused(false); stage.current?.focus(); };
@@ -94,25 +106,34 @@ function Room({ upstairs, enter, reduced, leave }: {
           if (e.key === 'Escape') { setPaused(!paused); return; }
           if (!paused && ['e','E','Enter'].includes(e.key)) { e.preventDefault(); interact(); }
         }} />
-      <div className="archive-heading"><small>{art.title}</small><h2>{upstairs ? art.next : art.entrance}</h2></div>
+      <div className="archive-heading"><small>{art.title}</small><h2>{title}</h2></div>
       <button className="archive-return" onClick={leave}>고해실로 돌아가기</button>
       {playing && <>
         {upstairs && <BorrowedStairs count={count} reduced={reduced} disabled={paused} finished={finished}
           advance={() => { setCount(count + 1); stage.current?.focus(); }} />}
-        {!upstairs && !blank && <div className="archive-stamps" aria-hidden="true">
+        {hall && <ProofHall record={record} near={near} reduced={reduced} disabled={paused || line !== null}
+          interact={interact} swap={(from, to) => {
+            dispatch({ type: 'swap', from, to });
+            stage.current?.focus();
+          }} />}
+        {room === 'entrance' && !blank && <div className="archive-stamps" aria-hidden="true">
           <span>{art.stamp}</span><span>{art.stamp}</span>
         </div>}
         {paused ? <button className="archive-resume" onClick={resume}>탐색 계속하기</button>
           : line !== null ? <button className="archive-narrator" onClick={interact} aria-live="polite">
             <b>나레이터</b> {narration[line]} <small>E　◇</small>
           </button> : <>
-            {near && <button className={'archive-action ' + near} onClick={interact}>
-              {near === 'gate' && upstairs && <small>{stairs.next} · 다음 구역 준비 중</small>}
-              <kbd>E</kbd> {near === 'book' ? '책 조사하기' : near === 'gate' && !upstairs ? art.next + ' 진입' : '고해실로 돌아가기'}
+            {typeof near === 'string' && <button className={'archive-action ' + near} onClick={interact}
+              disabled={near === 'gate' && hall && !unlocked}>
+              {near === 'gate' && hall && !unlocked ? '심사 기록을 복원하세요' : <>
+                <kbd>E</kbd> {near === 'book' ? '책 조사하기'
+                  : near === 'gate' && !hall ? (upstairs ? stairs.next : art.next) + ' 진입'
+                  : near === 'gate' && !finished ? '심사 마치기' : '고해실로 돌아가기'}
+              </>}
             </button>}
-            <div className="archive-help">{upstairs && count < stairs.steps.length
+            {!hall && <div className="archive-help">{upstairs && count < stairs.steps.length
               ? '책의 답을 빈칸으로 드래그하거나 차례로 클릭　·　← → 이동　·　Esc 일시정지'
-              : upstairs && !finished ? '→　계단을 올라 빛나는 문으로' : focused ? 'A D  /  ← →　이동　　 Space　점프　　 E　조사　　 Esc　일시정지' : '화면을 클릭하거나 Tab 키로 탐색을 재개하세요'}</div>
+              : upstairs && !finished ? '→　계단을 올라 빛나는 문으로' : focused ? 'A D  /  ← →　이동　　 Space　점프　　 E　조사　　 Esc　일시정지' : '화면을 클릭하거나 Tab 키로 탐색을 재개하세요'}</div>}
           </>}
       </>}
       {status === 'failed' ? <p className="archive-resume" role="alert">서고를 불러오지 못했습니다. 새로고침하거나 고해실로 돌아가세요.</p>
