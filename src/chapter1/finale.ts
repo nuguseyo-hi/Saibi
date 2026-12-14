@@ -1,0 +1,56 @@
+import type { Chapter1Content, FinaleLine } from './content.ts';
+import type { Chapter1State } from './rules.ts';
+import { complete, type Page } from './library/vault.ts';
+
+export interface FinaleState {
+  lineId: string | null;
+  endingId: string | null;
+  seenEndingIds: string[];
+}
+
+export function availableEndings(c: Chapter1Content, s: Chapter1State) {
+  return c.finale.endings.filter(e => !e.requiresClue || s.clues.includes(e.requiresClue));
+}
+
+export function finaleView(c: Chapter1Content, s: Chapter1State) {
+  const ending = availableEndings(c, s).find(e => e.id === s.finale?.endingId);
+  const lines = ending?.lines ?? c.finale.lines;
+  const index = lines.findIndex(l => l.id === s.finale?.lineId);
+  return { ending, line: lines[index], next: lines[index + 1] };
+}
+
+function display(s: Chapter1State, cursor: FinaleState, line: FinaleLine): Chapter1State {
+  return { ...s, phase: 'finale', finale: { ...cursor, lineId: line.id },
+    log: [...s.log, { speaker: line.speaker, text: line.text }] };
+}
+
+export function beginFinale(c: Chapter1Content, s: Chapter1State, page: Page): Chapter1State | null {
+  if (s.phase !== 'dungeon' || !s.identified || page.fields.length !== c.library.vault.slots.length
+    || !complete(page) || !page.fields.every(f => f.crossed)) return null;
+  return display(s, { lineId: null, endingId: null, seenEndingIds: [] }, c.finale.lines[0]);
+}
+
+export function advanceFinale(c: Chapter1Content, s: Chapter1State, expected: string): Chapter1State | null {
+  const cursor = s.finale;
+  if (s.phase !== 'finale' || !cursor || cursor.lineId !== expected) return null;
+  const { line, next, ending } = finaleView(c, s);
+  if (!line) return null;
+  if (next) return display(s, cursor, next);
+  const seen = cursor.seenEndingIds;
+  return { ...s, finale: { ...cursor, lineId: null,
+    seenEndingIds: ending && !seen.includes(ending.id) ? [...seen, ending.id] : seen } };
+}
+
+export function answerFinale(c: Chapter1Content, s: Chapter1State, id: string): Chapter1State | null {
+  const cursor = s.finale;
+  if (s.phase !== 'finale' || !cursor || cursor.endingId || cursor.lineId) return null;
+  const ending = availableEndings(c, s).find(e => e.id === id);
+  if (!ending) return null;
+  return display({ ...s, log: [...s.log, { speaker: 'player', text: ending.choice }] },
+    { ...cursor, endingId: id }, ending.lines[0]);
+}
+
+export function revisit(s: Chapter1State): Chapter1State | null {
+  if (s.phase !== 'finale' || !s.finale?.endingId || s.finale.lineId) return null;
+  return { ...s, finale: { ...s.finale, endingId: null } };
+}

@@ -12,17 +12,19 @@ import { BorrowedStairs } from './BorrowedStairs';
 import { stairs } from './stairs';
 
 import { ForbiddenStacks } from './ForbiddenStacks';
-import { blankPage, complete, revisePage, vault, type PageAction } from './vault';
+import { type Page, blankPage, complete, revisePage, vault, type PageAction } from './vault';
 
 const art = chapter1.library;
 
-export function LibraryEntrance({ reduced, leave }: { reduced: boolean; leave: () => void }) {
+interface LibraryProps { reduced: boolean; leave: () => void; finish: (page: Page) => void }
+
+export function LibraryEntrance({ reduced, leave, finish }: LibraryProps) {
   const [room, enter] = useState<RoomId>('entrance');
-  return <Room key={room} room={room} enter={enter} reduced={reduced} leave={leave} />;
+  return <Room key={room} room={room} enter={enter} reduced={reduced} leave={leave} finish={finish} />;
 }
 
-function Room({ room, enter, reduced, leave }: {
-  room: RoomId; enter: (room: RoomId) => void; reduced: boolean; leave: () => void;
+function Room({ room, enter, reduced, leave, finish }: LibraryProps & {
+  room: RoomId; enter: (room: RoomId) => void;
 }) {
   const stacks = room === 'vault';
   const [page, reviseText] = useReducer(revisePage, blankPage);
@@ -113,7 +115,7 @@ function Room({ room, enter, reduced, leave }: {
     stage.current?.focus();
     if (line !== null) setLine(line + 1 < narration.length ? line + 1 : null);
     else if (stacks && near === 'book') {
-      if (finished) leave();
+      if (finished) finish(page);
       else if (complete(page)) { setFinished(true); setLine(0); }
     }
     else if (stacks && typeof near === 'number') alter({ type: 'collect', index: near });
@@ -154,7 +156,7 @@ function Room({ room, enter, reduced, leave }: {
           if (!paused && ['e','E','Enter'].includes(e.key)) { e.preventDefault(); interact(); }
         }} />
       <div className="archive-heading"><small>{art.title}</small><h2>{title}</h2></div>
-      <button className="archive-return" onClick={leave}>고해실로 돌아가기</button>
+      <button className="archive-return" onClick={stacks && finished ? () => finish(page) : leave}>{stacks && finished ? '마지막 고해로' : '고해실로 돌아가기'}</button>
       {playing && <>
         {stacks && <ForbiddenStacks key={String(paused) + page.fields.map(f => f.word + f.crossed).join()} page={page} near={near} disabled={paused || finished}
           reduced={reduced} alter={alter} interact={interact} />}

@@ -1,9 +1,10 @@
 import { getDialogue } from '../domain/scenario.ts';
 import type { Chapter1Content, LocationDef, NodeMode, Placement, TalkDef, TalkLine } from './content.ts';
 
-export type Chapter1Phase = 'map' | 'location' | 'night' | 'dungeon';
+export type Chapter1Phase = 'map' | 'location' | 'night' | 'dungeon' | 'finale';
 export interface Chapter1LogEntry { speaker: string; text: string }
 export interface Chapter1State {
+  finale: import('./finale.ts').FinaleState | null;
   phase: Chapter1Phase; day: number;
   /** Index into rules.slots; equal to slots.length once the evening is spent. */
   slot: number; locationId: string | null;
@@ -32,7 +33,7 @@ export function belongsToRun(p: Pick<Chapter1State, 'runId' | 'name'> | null, ru
   return !!p && p.runId === runId && p.name === name;
 }
 export function initialChapter1(c: Chapter1Content, name: string, runId: string): Chapter1State {
-  return { phase: 'map', day: 1, slot: 0, locationId: null, guard: c.rules.guardStart, affinity: Object.fromEntries(c.npcs.map(n => [n.id, 0])),
+  return { finale: null, phase: 'map', day: 1, slot: 0, locationId: null, guard: c.rules.guardStart, affinity: Object.fromEntries(c.npcs.map(n => [n.id, 0])),
     talked: [], chatted: [], pendingTalk: null, clues: [], presented: [], flags: [], identified: false, accusedTonight: false,
     nodeId: null, attempts: 0, log: [], name, revision: 1, runId };
 }

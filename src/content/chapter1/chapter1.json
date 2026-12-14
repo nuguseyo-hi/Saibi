@@ -16,6 +16,52 @@
     "dailyChatAffinity": 5,
     "affinityMax": 100
   },
+  "finale": {
+    "title": "마지막 고해",
+    "background": "/assets/chapter1/backgrounds/night.webp",
+    "lines": [
+      { "id": "echo", "speaker": "theodor", "text": "이것은…… 제 생각입니다." },
+      { "id": "ink", "speaker": "narrator", "text": "격자 너머에서 종이가 바스락거린다. 잉크 한 점 묻지 않은 백지다." },
+      { "id": "mistake", "speaker": "theodor", "text": "어릴 때는 틀린 답 옆에다 꼭 날짜를 써 두었어요. 나중에 풀게 되면, 며칠이나 걸렸는지 세 보려고요." },
+      { "id": "date", "speaker": "theodor", "text": "수석이 된 해부터는…… 날짜가 하나도 없더군요." },
+      { "id": "ask", "speaker": "theodor", "text": "신부님. 내일 아침, 이 종이의 첫 줄에는 무얼 쓰면 좋을까요?" }
+    ],
+    "endings": [
+      {
+        "id": "faith", "title": "맹신", "choice": "내가 불러 주는 대로 적으세요.",
+        "image": "/assets/chapter1/endings/faith.webp",
+        "lines": [
+          { "id": "faith_reply", "speaker": "theodor", "text": "잠시만요. 첫마디를 놓칠까 봐…… 이제 됐습니다. 말씀하세요." },
+          { "id": "faith_after", "speaker": "narrator", "text": "그는 마탑의 소환장을 접어 새 경전의 책갈피로 썼다. 첫 장에는 내 말이, 마지막 장에는 그의 서명이 있었다." }
+        ]
+      },
+      {
+        "id": "longing", "title": "연모", "choice": "내 목소리가 그리워지면 편지를 쓰세요.",
+        "image": "/assets/chapter1/endings/longing.webp",
+        "lines": [
+          { "id": "longing_reply", "speaker": "theodor", "text": "답장을…… 직접 읽어 주실 수 있나요? 여기서, 지금처럼." },
+          { "id": "longing_after", "speaker": "narrator", "text": "매일 밤 같은 시각, 격자 아래로 편지 한 장이 밀려왔다. 언젠가부터 그 편지에는 질문 대신 내 이름만 적혀 있었다." }
+        ]
+      },
+      {
+        "id": "seeker", "title": "구도", "choice": "끝내 풀지 못한 질문을 적어 오세요.",
+        "image": "/assets/chapter1/endings/seeker.webp",
+        "lines": [
+          { "id": "seeker_reply", "speaker": "theodor", "text": "그렇다면 오늘 날짜부터 써야겠군요. 이번엔 꽤 오래 걸릴 테니까요." },
+          { "id": "seeker_after", "speaker": "narrator", "text": "그는 수석 논문을 철회했다. 매주 한 번, 새로 틀린 풀이를 들고 나를 찾아왔다. 다음 질문을 정하는 일은 여전히 내 몫이었다." }
+        ]
+      },
+      {
+        "id": "companion", "title": "동행", "requiresClue": "no_answer",
+        "choice": "정답 없는 하루를, 함께 보내 볼까요?",
+        "image": "/assets/chapter1/endings/companion.webp",
+        "lines": [
+          { "id": "companion_reply", "speaker": "theodor", "text": "도서관에서 제가 했던 말을…… 기억하고 계셨군요. 그럼 내일은 제가 길을 골라도 될까요?" },
+          { "id": "companion_after", "speaker": "narrator", "text": "새벽에 그가 먼저 문을 두드렸다. 수도로 가는 길이었다. 마탑에 무슨 말을 할지는 스스로 정하겠다며, 그가 내게 손을 내밀었다." }
+        ]
+      }
+    ]
+  },
   "library": {
     "title": "백 개의 답이 꽂힌 서고",
     "entrance": "침묵한 서고",

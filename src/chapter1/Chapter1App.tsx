@@ -13,6 +13,7 @@ import type { Chapter1State } from './rules';
 import { createChapter1Store } from './store';
 import type { TownScene } from './TownScene';
 import './chapter1.css';
+import { FinaleScreen } from './FinaleScreen';
 import { LibraryEntrance } from './library/LibraryEntrance';
 import { PrivateRoom, RoomDialog, type RoomSettings } from './PrivateRoom';
 
@@ -268,7 +269,8 @@ export function Chapter1App({ name, runId, reduced, onTitle, toggleEffects }: Ro
     openBook={() => setBook(true)} openPeople={() => setPeople(true)} openLog={() => setLog(true)} />;
   else if (p.phase === 'location') body = <LocationScreen key={`${p.day}-${p.slot}-${p.locationId}`} reduced={reduced} />;
   else if (p.phase === 'night') body = <NightScreen key={p.day} openBook={() => setBook(true)} openLog={() => setLog(true)} />;
-  else body = <LibraryEntrance reduced={reduced} leave={game.leavePreview} />;
+  else if (p.phase === 'finale') body = <FinaleScreen game={game} reduced={reduced} onTitle={onTitle} openLog={() => setLog(true)} />;
+  else body = <LibraryEntrance reduced={reduced} leave={game.leavePreview} finish={game.beginFinale} />;
   return <div className="c1-app" data-slot={p?.slot ?? 0}>
     {body}
     <div className={`pro-save c1-save ${game.error && p ? 'error' : ''}`} role="status">{game.error && p ? <>{game.error}<button onClick={game.retrySave}>저장 재시도</button></> : p ? '제1장 진행 자동 저장됨' : ''}</div>

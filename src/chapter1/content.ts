@@ -27,7 +27,10 @@ export interface Chapter1Rules {
 export interface AccuseDef { confessor: string; requiresAll: string[]; requiresAny: string[]; correctGuard: number; wrongGuard: number; correct: string[]; wrong: string }
 export type NodeMode = 'dialogue' | 'present' | 'end';
 interface WordEdit { id: string; prefix: string; original: string; suffix: string; source: string; memory: string; word: string }
+export interface FinaleLine { id: string; speaker: string; text: string }
+export interface Ending { id: string; title: string; choice: string; image: string; requiresClue?: string; lines: FinaleLine[] }
 export interface Chapter1Content {
+  finale: { title: string; background: string; lines: FinaleLine[]; endings: Ending[] };
   library: {
     title: string; entrance: string; next: string; background: string;
     vault: {
@@ -148,6 +151,22 @@ export function parseChapter1(input: unknown): Chapter1Content {
 
   check(Array.isArray(input.clues) && input.clues.length > 0, 'clues');
   const clueIds = uniqueIds(input.clues, 'clue');
+  const finale = input.finale;
+  check(record(finale) && nonempty(finale.title) && asset(finale.background)
+    && Array.isArray(finale.endings) && finale.endings.length > 0, 'finale');
+  const ids = uniqueIds(finale.endings, 'finale.endings');
+  const checkLines = (lines: unknown) => {
+    check(Array.isArray(lines) && lines.length > 0, 'finale.lines');
+    uniqueIds(lines, 'finale.lines', ids);
+    check(lines.every(l => nonempty(l.text) && (l.speaker === 'narrator' || l.speaker === input.characterId)), 'finale.line');
+  };
+  checkLines(finale.lines);
+  for (const ending of finale.endings) {
+    check(nonempty(ending.title) && nonempty(ending.choice) && asset(ending.image)
+      && (ending.requiresClue === undefined || clueIds.has(ending.requiresClue)), 'finale.ending');
+    checkLines(ending.lines);
+  }
+  check(finale.endings.some(e => !e.requiresClue), 'finale.default');
   for (const c of input.clues) {
     check(record(c) && nonempty(c.name) && nonempty(c.text), `clue ${String((c as Record<string, unknown>).id)}`);
     if (c.present !== undefined) check(record(c.present) && nonempty(c.present.reply) && int(c.present.guardDelta, -100, 100), `clue ${c.id}.present`);

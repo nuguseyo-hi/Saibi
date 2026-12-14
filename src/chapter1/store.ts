@@ -4,11 +4,13 @@ import { record } from '../domain/validation.ts';
 import type { StorageLike } from '../services/storage.ts';
 import { chapter1 } from './content.ts';
 import type { Chapter1Content } from './content.ts';
+import * as finale from './finale.ts';
+import type { Page } from './library/vault.ts';
 import * as rules from './rules.ts';
 import type { Chapter1State } from './rules.ts';
 
 export const CHAPTER1_SAVE_KEY = 'saibi.chapter1.v1';
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 3;
 /** Versions this build knows about but cannot convert (the 20-minute skeleton release). */
 const RETIRED_VERSIONS = ['chapter1-skeleton-1'];
 /** Older content this build converts on read (the original stays untouched until the next save). */
@@ -27,16 +29,20 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
   const e: unknown = JSON.parse(raw);
   if (record(e) && RETIRED_VERSIONS.includes(String(e.contentVersion))) bad('이전 버전(뼈대)의 제1장 저장이라 이어갈 수 없습니다');
   const migratable = record(e) && MIGRATABLE_VERSIONS.includes(String(e.contentVersion)) && record(e.state);
-  if (!record(e) || (e.version !== SAVE_VERSION && e.version !== 1) || (e.contentVersion !== c.contentVersion && !migratable) || !record(e.state)) bad('버전');
+  if (!record(e) || (e.version !== SAVE_VERSION && e.version !== 2 && e.version !== 1) || (e.contentVersion !== c.contentVersion && !migratable) || !record(e.state)) bad('버전');
   const s = e.state;
   // Saves from before run ids belong to the prologue's legacy run (see LEGACY_RUN_ID in the prologue store).
   if (!Object.hasOwn(s, 'runId')) s.runId = 'legacy';
   // chapter1-town-2 → town-3: same shape; people added later start as strangers.
   if (migratable && record(s.affinity)) for (const n of c.npcs) if (!Object.hasOwn(s.affinity, n.id)) s.affinity[n.id] = 0;
-  const keys = ['phase', 'day', 'slot', 'locationId', 'guard', 'affinity', 'talked', 'chatted', 'pendingTalk', 'clues', 'presented', 'flags',
+  if (e.version !== SAVE_VERSION) {
+    if (s.phase === 'finale' || s.finale != null) bad('이전 결말');
+    s.finale = null;
+  }
+  const keys = ['finale', 'phase', 'day', 'slot', 'locationId', 'guard', 'affinity', 'talked', 'chatted', 'pendingTalk', 'clues', 'presented', 'flags',
     'identified', 'accusedTonight', 'nodeId', 'attempts', 'log', 'name', 'revision', 'runId'];
   if (Object.keys(s).length !== keys.length || !keys.every(k => Object.hasOwn(s, k))) bad('필드');
-  if (!['map', 'location', 'night', 'dungeon'].includes(String(s.phase))) bad('phase');
+  if (typeof s.phase !== 'string' || !['map', 'location', 'night', 'dungeon', 'finale'].includes(s.phase)) bad('phase');
   if (!Number.isSafeInteger(s.day) || Number(s.day) < 1) bad('day');
   if (!Number.isInteger(s.slot) || Number(s.slot) < 0 || Number(s.slot) > c.rules.slots.length) bad('slot');
   if (!Number.isInteger(s.guard) || Number(s.guard) < 0 || Number(s.guard) > 100) bad('guard');
@@ -76,8 +82,17 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
   } else {
     if (s.locationId !== null || typeof s.nodeId !== 'string' || !c.scenario.nodes.some(n => n.id === s.nodeId)) bad('밤 노드');
     getDialogue(c.scenario, s.nodeId);
-    if (s.phase === 'dungeon' && (rules.nodeMode(c, s.nodeId) !== 'end' || Number(s.attempts) < 1 || !s.identified)) bad('침투 상태');
+    if ((s.phase === 'dungeon' || s.phase === 'finale') && (rules.nodeMode(c, s.nodeId) !== 'end' || Number(s.attempts) < 1 || !s.identified)) bad('침투 상태');
   }
+  if (s.phase === 'finale') {
+    const f = s.finale;
+    const allowed = new Set(finale.availableEndings(c, state).map(e => e.id));
+    if (!record(f) || Object.keys(f).length !== 3 || !uniqueOf(f.seenEndingIds, allowed)
+      || (f.endingId !== null && (typeof f.endingId !== 'string' || !allowed.has(f.endingId)))) bad('결말');
+    const { line, ending } = finale.finaleView(c, state);
+    if ((f.lineId !== null && !line) || (!ending && line && f.seenEndingIds.length)
+      || (ending && !line && !f.seenEndingIds.includes(ending.id))) bad('결말 위치');
+  } else if (s.finale !== null) bad('결말 단계');
   if (s.pendingTalk !== null) {
     const cursor = s.pendingTalk;
     if (!record(cursor) || state.phase !== 'location' || !state.locationId ||
@@ -111,6 +126,10 @@ export interface Chapter1Store {
   present: (clueId: string) => void;
   accuse: (npcId: string) => void;
   infiltrate: () => void;
+  beginFinale: (page: Page) => void;
+  advanceFinale: (lineId: string) => void;
+  answerFinale: (id: string) => void;
+  revisit: () => void;
   leavePreview: () => void;
   failInfiltration: () => void;
   endNight: () => void;
@@ -156,6 +175,10 @@ export function createChapter1Store(storage?: StorageLike, c: Chapter1Content = 
       present: id => act(s => rules.present(c, s, id), '지금은 그 이야기를 꺼낼 수 없습니다.'),
       accuse: id => act(s => rules.accuse(c, s, id), '지금은 그를 지목할 수 없습니다.'),
       infiltrate: () => act(s => rules.infiltrate(c, s), '아직 그의 마음에 닿을 수 없습니다.'),
+      beginFinale: page => act(s => finale.beginFinale(c, s, page)),
+      advanceFinale: id => act(s => finale.advanceFinale(c, s, id)),
+      answerFinale: id => act(s => finale.answerFinale(c, s, id)),
+      revisit: () => act(finale.revisit),
       leavePreview: () => act(rules.leavePreview),
       failInfiltration: () => act(s => rules.failInfiltration(c, s)),
       endNight: () => act(s => rules.endNight(c, s)),
