@@ -594,14 +594,14 @@ test('words: the stair answers are picked out of day text by hand; reading is fr
   assert.deepEqual(p(s).words, ['owl', 'crow']);
 });
 
-test('shop and gifts: offering coins buy gifts; a loved gift once a day opens the deeper talks behind the stair words', () => {
+test('shop and gifts: offering coins buy gifts; a loved gift once a day still works after a word reminder', () => {
   const { store: s, values } = setup();
   s.getState().start('세라', 'run-a');
   assert.equal(p(s).coins, chapter1.rules.dailyCoins);
   s.getState().enter('square');
   talkOut(s, 'martha');
-  assert.equal(p(s).affinity.martha, 20, 'meeting and the cottage rumour');
-  assert.ok(!p(s).talked.includes('martha_bread'), 'the bread stamp waits for more trust');
+  assert.equal(p(s).affinity.martha, 25, 'the bread story is available without gifts');
+  assert.ok(p(s).talked.includes('martha_bread'));
   s.getState().buy('honey');
   assert.deepEqual(p(s).items, {}, 'the counter is in the general store, not the square');
   s.getState().leave();
@@ -626,7 +626,7 @@ test('shop and gifts: offering coins buy gifts; a loved gift once a day opens th
   assert.equal(saved.pendingTalk?.giftId, 'honey', 'a gift mid-exchange survives a reload');
   finish(s);
   assert.deepEqual(p(s).items, { mint: 1 });
-  assert.equal(p(s).affinity.martha, 20 + chapter1.rules.giftLiked, 'already chatted today: only the gift counts');
+  assert.equal(p(s).affinity.martha, 25 + chapter1.rules.giftLiked, 'already chatted today: only the gift counts');
   s.getState().interact('martha');
   while (!conversation(chapter1, p(s))!.atEnd) s.getState().nextLine();
   assert.equal(canGift(chapter1, p(s)), false, 'one gift per person a day');
@@ -660,4 +660,47 @@ test('v3 saves (12-15 knowledge records) become v4: a read record turns into its
   for (const [k, v] of [['words', ['nowhere']], ['coins', -1], ['items', { gold: 1 }], ['items', { honey: 0 }], ['gifted', ['stranger']]] as const) {
     assert.throws(() => decodeChapter1(JSON.stringify({ ...now, state: { ...now.state, [k]: v } })), new RegExp(k));
   }
+});
+
+test('첫날 선물 없이 두 주민의 놓친 낱말도 회수하고 네 답과 경계도 35로 서고 진입', () => {
+  const { store:s, values } = setup();
+  const game = s.getState();
+  const saved = () => decodeChapter1(values.get(CHAPTER1_SAVE_KEY)!);
+  game.start('세라', 'day-one');
+  game.enter('square');
+  for (const [who,word] of [['martha','swallow'],['gren','fox'],['newsstand','hare']]) {
+    talkOut(s,who);
+    assert.ok(!p(s).words.includes(word));
+    const before = p(s).affinity[who];
+    game.interact(who);
+    assert.equal(saved().pendingTalk?.who,who);
+    game.collectWord(word);
+    assert.ok(saved().words.includes(word));
+    finish(s);
+    assert.equal(p(s).affinity[who],before);
+    game.interact(who);
+    assert.equal(p(s).pendingTalk?.talkId, null, 'optional words do not block idle dialogue');
+    finish(s);
+  }
+  talkOut(s,'board');
+  game.leave();
+  game.enter('library');
+  talkOut(s,'shelf');
+  game.interact('shelf');
+  game.collectWord('owl');
+  finish(s);
+  talkOut(s,'librarian');
+  talkOut(s,'evan');
+  game.leave();
+  visit(s,'cottage',['window']);
+  assert.ok(chapter1.library.stairs.steps.every(step=>p(s).words.includes(step.word)));
+  game.beginNight();
+  talkUntil(s,'present');
+  game.accuse('librarian');
+  game.present('notice');
+  game.present('tally');
+  talkUntil(s,'end');
+  game.infiltrate();
+  assert.equal(p(s).guard,35);
+  assert.equal(saved().phase,'dungeon');
 });

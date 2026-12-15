@@ -308,7 +308,7 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
               </>}
             </button>}
             {upstairs && (count < stairs.steps.length || claimDraft === 'engraved') && <div className="archive-help">{count < stairs.steps.length
-              ? near === 'step' ? '책의 답을 빈칸으로 드래그하거나 차례로 클릭　·　Esc 일시정지' : '→　계단 앞까지 다가가 답을 놓기　·　← → 이동　·　Space 점프'
+              ? near === 'step' ? '책에서 답을 옮기거나 모르는 낱말은 윤곽으로 추론하기' : '→　계단 앞까지 다가가 답을 놓기　·　← → 이동　·　Space 점프'
               : !finished ? '→　계단을 올라 빛나는 문으로' : focused ? 'A D  /  ← →　이동　　 Space　점프　　 E　조사　　 Esc　일시정지' : '화면을 클릭하거나 Tab 키로 탐색을 재개하세요'}</div>}
           </>}
       </>}

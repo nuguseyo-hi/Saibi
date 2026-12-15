@@ -45,7 +45,7 @@ export class LibraryScene extends Phaser.Scene {
 
   preload() {
     this.load.once('loaderror', this.bridge.failed);
-    const backgrounds = { vault: vault.background, recital: recital.background, entrance: chapter1.library.background, stairs: stairs.background, proof: proof.background };
+    const backgrounds = { vault: vault.background, recital: recital.background, entrance: chapter1.library.background, stairs: stairs.background, proof: proof.panels[0] };
     this.load.image('archive', backgrounds[this.bridge.room]);
     if (this.bridge.room === 'entrance') this.load.image('aisle', stairs.background);
     this.load.image('priest', chapter1.library.puppet);

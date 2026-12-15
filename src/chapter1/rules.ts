@@ -109,9 +109,22 @@ function showLine(c: Chapter1Content, s: Chapter1State, pendingTalk: TalkCursor)
   return { ...next, log: [...s.log, { speaker, text: plainText(text) }] };
 }
 
+// A missed word can be heard again without granting the original talk rewards.
+export function wordReminder(c: Chapter1Content, talk: TalkDef) {
+  if (!isNpc(c, talk.who) || talk.choices || talk.clue || talk.flag) return [];
+  const line = talk.lines.at(-1);
+  return line ? lineWords(c, line.text) : [];
+}
+
 export function interact(c: Chapter1Content, s: Chapter1State, who: string): Chapter1State | null {
   if (s.phase !== 'location' || !s.locationId || s.pendingTalk || !occupants(c, s, s.locationId).some(p => p.id === who)) return null;
-  return showLine(c, s, { who, talkId: nextTalk(c, s, who)?.id ?? null, index: 0, choiceId: null, prepaid: false });
+  const next = nextTalk(c, s, who);
+  if (!next && isNpc(c, who) && s.chatted.includes(who)) {
+    const replay = c.talks.find(t => t.who === who && s.talked.includes(t.id)
+      && wordReminder(c, t).some(id => !s.words.includes(id) && c.library.stairs.steps.some(step => step.word === id)));
+    if (replay) return showLine(c, s, { who, talkId: replay.id, index: replay.lines.length - 1, choiceId: null, prepaid: true });
+  }
+  return showLine(c, s, { who, talkId: next?.id ?? null, index: 0, choiceId: null, prepaid: false });
 }
 
 export function answerTalk(c: Chapter1Content, s: Chapter1State, choiceId: string): Chapter1State | null {
@@ -132,6 +145,7 @@ export function nextLine(c: Chapter1Content, s: Chapter1State): Chapter1State | 
     return { ...s, pendingTalk: null, items, gifted: [...s.gifted, who],
       affinity: { ...s.affinity, [who]: clamp(s.affinity[who] + (loved ? c.rules.giftLiked : c.rules.giftNormal), c.rules.affinityMax) } };
   }
+  if (prepaid && talk && !talk.choices) return { ...s, pendingTalk: null };
   const base = prepaid ? 0 : talk ? talk.affinity : firstChat ? c.rules.dailyChatAffinity : 0;
   const afterBase = clamp(s.affinity[who] + base, c.rules.affinityMax);
   const add = (ids: string[], id?: string) => id && !ids.includes(id) ? [...ids, id] : ids;

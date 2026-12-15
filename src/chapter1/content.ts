@@ -73,7 +73,7 @@ export interface Chapter1Content {
     };
     /** 8-6 증명의 강의실: a wide hall walked left to right, see docs/CHAPTER1.md. All x are world px. */
     proof: {
-      title: string; background: string; span: number; heading: string;
+      title: string; panels: string[]; judge: string; span: number; heading: string;
       speakers: Record<'judge' | 'theodor' | 'narrator', string>;
       sheet: { x: number; name: string; stamp: string; lines: { speaker: 'judge' | 'theodor'; text: string }[] };
       /** Board sources live only here. `echo` must be a passage of day text that holds the word. */
@@ -95,7 +95,7 @@ export interface Chapter1Content {
     stairs: {
       background: string; stamp: string; next: string; narration: string[];
       /** Each answer is a word (`words` id) found in day text; the book only offers words the apostle picked up. */
-      steps: { id: string; question: string; word: string; memory: string }[];
+      steps: { id: string; question: string; word: string; riddle: string; memory: string }[];
       /** The last false answer at the top: `original` is struck (Q), `answer` laid in (W); both are night fragments. */
       claim: { before: string; original: string; answer: string; after: string; seal: string };
     };
@@ -159,7 +159,7 @@ export function parseChapter1(input: unknown): Chapter1Content {
     && Array.isArray(stairs.narration) && stairs.narration.length > 0 && stairs.narration.every(nonempty)
     && Array.isArray(stairs.steps) && stairs.steps.length === 4, 'library.stairs');
   uniqueIds(stairs.steps, 'library.stairs');
-  check(stairs.steps.every(step => [step.question, step.word, step.memory].every(nonempty))
+  check(stairs.steps.every(step => [step.question, step.word, step.riddle, step.memory].every(nonempty))
     && new Set(stairs.steps.map(step => step.word)).size === 4, 'library.stairs.steps');
   const room = input.room;
   check(record(room) && asset(room.image) && nonempty(room.greeting) && nonempty(room.evening), 'room');
@@ -386,7 +386,8 @@ export const chapter1 = parseChapter1(raw);
 /** 8-6. Runs after words, talks, idle lines and fragments are known good. */
 function validateProof(proof: unknown, c: Chapter1Content) {
   const where = 'library.proof';
-  check(record(proof) && nonempty(proof.title) && asset(proof.background) && nonempty(proof.heading)
+  check(record(proof) && nonempty(proof.title) && asset(proof.judge)
+    && Array.isArray(proof.panels) && proof.panels.length === 3 && proof.panels.every(asset) && nonempty(proof.heading)
     && int(proof.span, 3200, 3840), where);
   const p = proof as unknown as Chapter1Content['library']['proof'];
   const xs: number[] = [];
@@ -417,7 +418,7 @@ function validateProof(proof: unknown, c: Chapter1Content) {
     && podium.struck.every(nonempty) && record(podium.confession) && Array.isArray(podium.confession.slots)
     && podium.confession.slots.length > 0 && podium.confession.slots.every(id => fragments.has(id))
     && Array.isArray(podium.confession.joins) && podium.confession.joins.length === podium.confession.slots.length + 1
-    && podium.confession.joins.every(j => typeof j === 'string') && record(podium.swap) && nonempty(podium.swap.from)
+    && podium.confession.joins.every(j => typeof j === 'string') && record(podium.swap) && nonempty(podium.swap.from) && /^\S+ \S+ \S/.test(podium.swap.from)
     && nonempty(podium.swap.to) && podium.swap.from !== podium.swap.to && nonempty(podium.seal) && nonempty(podium.hint), `${where}.podium`);
   spot(podium.x, 'podium');
   check(record(p.gate) && nonempty(p.gate.name) && int(p.gate.x, 200, p.span - 60), `${where}.gate`);

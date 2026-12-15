@@ -31,6 +31,7 @@ interface Props {
 }
 
 export function BorrowedStairs({ count, known, near, finished, reduced, disabled, advance }: Props) {
+  const [guess, setGuess] = useState(false);
   const [selected, select] = useState('');
   const [wrong, setWrong] = useState(false);
   const [copy, setCopy] = useState<{ x: number; y: number } | null>(null);
@@ -43,6 +44,7 @@ export function BorrowedStairs({ count, known, near, finished, reduced, disabled
     select('');
     if (!accepts(count, id)) { setWrong(true); return; }
     setWrong(false);
+    setGuess(false);
     advance();
     if (!reduced && window.AudioContext) chime(count);
   }
@@ -82,6 +84,13 @@ export function BorrowedStairs({ count, known, near, finished, reduced, disabled
       <div className="borrow-tread" key={step.id} style={{ left: left(i)/12.8+'%', top: top(i)/7.2+'%', width: width/12.8+'%' }}>
         {!finished && wordText(step.word)}
       </div>)}
+    {current && near && !known.includes(current.word) && <aside className="stair-inference">
+      <button aria-expanded={guess} onClick={()=>setGuess(!guess)}>◇　{guess ? '추론 접기' : '기억의 윤곽 살피기'}</button>
+      {guess && <><p>{current.riddle}</p>
+        <div>{chapter1.words.filter(w=>!known.includes(w.id)).map(w=>
+          <button key={w.id} onClick={()=>place(w.id)}>{w.text}</button>)}</div>
+      </>}
+    </aside>}
     {current && <div className="borrow-question" style={{ left: left(count)/12.8+'%', top: top(count)/7.2+'%' }}>
       <span aria-live="polite">{wrong ? '다른 답을 옮겨 보세요.' : current.question}{!near && <small className="borrow-far">　계단 앞으로</small>}</span>
       <button ref={slot} aria-disabled={!selected || !near} aria-label={current.question + ' 빈칸'} onClick={() => place(selected)}>〔　　 〕</button>

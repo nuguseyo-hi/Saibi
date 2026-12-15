@@ -40,3 +40,9 @@
 @keyframes claim-shiver{0%,100%{rotate:0deg}30%{rotate:-2deg}60%{rotate:2deg}}
 @media (prefers-reduced-motion: reduce){.claim-word{animation:none}}
 .borrow-far{font-size:.8em;color:#d9c39a;opacity:.85}
+.stair-inference{position:absolute;top:15%;right:4%;width:32%;text-align:center;padding:.7cqw;font-size:1.32cqw;background:#1e1215f5;border:3px double #ba8952;box-shadow:0 .5em 1em #09040a99}
+.stair-inference p{margin:.3em;color:#feedc8;word-break:keep-all}
+.stair-inference div{display:grid;grid-template-columns:repeat(3,1fr);gap:.35em}
+.stair-inference button{padding:.35em .6em;color:#fbd285}
+.stair-inference div button{background:#edd6a6;color:#401d15}
+.stair-inference button:is(:hover,:focus-visible){color:white;background:#852f36}

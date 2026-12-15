@@ -9,6 +9,7 @@ import {
   attacksArmed, confession, engraved, named, podiumDone, podiumInk, podiumNext, podiumReady, podiumUndo, proof,
   type PodiumEdit, type ProofSite,
 } from './proof';
+import { SwapThread } from './SwapThread';
 import { ProofBoard } from './ProofBoard';
 import { powerKey, useMisfire } from './PowerMisfire';
 import { recital } from './recital';
@@ -39,7 +40,7 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
   const [script, setScript] = useState<Line[] | null>(null);
   const [at, setAt] = useState(0);
   const [board, setBoard] = useState(false);
-  const [tool, setTool] = useState<'W' | 'C' | null>(null);
+  const [tool, setTool] = useState<'W' | 'F' | 'C' | null>(null);
   const [edits, setEdits] = useState<PodiumEdit[]>([]);
   const [whisper, setWhisper] = useState<string | null>(null);
   const [miss, setMiss] = useState(false);
@@ -157,12 +158,21 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
     if (code === 'KeyF') {
       const next = podiumNext(edits, 'swap', canName);
       if (next === edits) return false;
-      setEdits(next);
-      play('swap', say(proof.narration.swap));
+      setTool('F');
       return true;
     }
     if (code === 'KeyC' && podiumDone(edits)) { setTool('C'); return true; }
     return false;
+  }
+  function closeSwap() {
+    setTool(null);
+    stage.current?.focus();
+  }
+  function swap() {
+    if (tool !== 'F' || near !== 'podium' || done) return;
+    closeSwap();
+    setEdits(podiumNext(edits, 'swap', canName));
+    play('swap', say(proof.narration.swap));
   }
   function insert(id: string) {
     const next = podiumNext(edits, `insert:${id}`, canName);
@@ -188,12 +198,12 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
   };
   const swapped = shown.includes('swap');
   const named2 = proof.podium.confession.slots.every(s => shown.includes(`insert:${s}`));
-  const hint = !focused ? '화면을 클릭하거나 Tab 키로 탐색을 재개하세요'
+  const hint = tool === 'F' ? '두 단어를 끌어 잇거나 차례로 선택　·　Esc 취소' : !focused ? '화면을 클릭하거나 Tab 키로 탐색을 재개하세요'
     : near === 'podium' ? done ? proof.podium.seal
       : !ready ? '모든 증언을 살피고, 칠판의 답을 출처에 이어야 연단이 깨어납니다'
       : edits.length === 0 ? 'Q 유지　·　‘스스로’와 ‘이해했다’를 한 번에 긋기 / Enter'
       : !named2 ? 'W　고해의 파편 불러오기　　R　되돌리기'
-      : !swapped ? 'F　주어와 목적어 맞바꾸기　　R　되돌리기' : 'C　각인 살펴보기　　R　되돌리기'
+      : !swapped ? 'F　두 단어 연결하기　　R　되돌리기' : 'C　각인 살펴보기　　R　되돌리기'
     : near && near !== 'back' && near !== 'gate' ? 'E　조사' : 'A D / ← →　이동　　Space　점프　　E　조사　　Esc　일시정지';
 
   return <section className="archive proof-hall" aria-label={chapter1.library.title} data-reduced={reduced}>
@@ -228,9 +238,9 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
           <Plate x={proof.sheet.x} y={290} name={proof.sheet.name} near={near === 'sheet'} />
           <Plate x={proof.board.x} y={150} name={proof.board.name} near={near === 'board'}
             note={`${p.links.length || (done ? proof.board.sources.length : 0)} / ${proof.board.sources.length}`} />
-          {proof.evidence.map(e => <Plate key={e.id} x={e.x} y={e.id === 'ink' ? 330 : 400} name={evidenceName(e.id, e.name)} place={e.place}
+          {proof.evidence.map(e => <Plate key={e.id} x={e.x} y={e.id === 'ink' ? 366 : e.id === 'book' ? 355 : 395} name={evidenceName(e.id, e.name)} place={e.place}
             near={near === `evidence:${e.id}`} seen={done || p.evidence.includes(e.id)} />)}
-          <Podium edits={shown} ready={ready} near={near === 'podium'} miss={miss} />
+          <Podium thread={tool === 'F' ? <SwapThread commit={swap} cancel={closeSwap} /> : null} edits={shown} ready={ready} near={near === 'podium'} miss={miss} />
           <Plate x={proof.gate.x} y={250} name={done ? recital.title : proof.gate.name} near={near === 'gate'} />
         </div>
         {!script && !board && <aside className="power-seals" aria-label="권능">
@@ -254,7 +264,7 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
         : script ? <button className="archive-narrator proof-line" onClick={advance} aria-live="polite">
           {script[at].speaker && <b>{script[at].speaker}</b>} {script[at].tag && <i>{script[at].tag}</i>} {script[at].text} <small>E　◇</small>
         </button>
-        : !board && !tool && <>
+        : !board && (!tool || tool === 'F') && <>
           {(near === 'back' || (near === 'gate' && done)) && <button className={'archive-action ' + (near === 'back' ? 'back' : 'gate')} onClick={interact}>
             <kbd>E</kbd> {near === 'back' ? '고해실로 돌아가기' : recital.title + ' 진입'}</button>}
           <div className="archive-help" aria-live="polite">{hint}</div>
@@ -276,7 +286,7 @@ function Plate({ x, y, name, place, near, seen, note }: { x: number; y: number; 
 }
 
 /** The podium sentence. Line one sits on podiumInk, the rectangles the pen must cross. */
-function Podium({ edits, ready, near, miss }: { edits: PodiumEdit[]; ready: boolean; near: boolean; miss: boolean }) {
+function Podium({ edits, ready, near, miss, thread }: { thread: React.ReactNode; edits: PodiumEdit[]; ready: boolean; near: boolean; miss: boolean }) {
   const struck = edits.includes('strike');
   const both = proof.podium.confession.slots.every(s => edits.includes(`insert:${s}`));
   const swapped = edits.includes('swap');
@@ -288,7 +298,7 @@ function Podium({ edits, ready, near, miss }: { edits: PodiumEdit[]; ready: bool
     <span className="podium-after" style={{ left: (last.x + last.w + 4) / 12.8 + '%', top: first.y / 7.2 + '%' }}>{proof.podium.after}</span>
     {struck && <div className="podium-lines" style={{ left: proof.podium.x / 12.8 + '%', top: (first.y + 40) / 7.2 + '%' }}>
       <p className="podium-confession" data-done={both}>{confession(edits)}</p>
-      {both && <p className="podium-swap" data-swapped={swapped}>{swapped ? proof.podium.swap.to : proof.podium.swap.from}</p>}
+      {both && (thread ?? <p className="podium-swap" data-swapped={swapped}>{swapped ? proof.podium.swap.to : proof.podium.swap.from}</p>)}
       {both && <svg className="podium-strings" viewBox="0 0 200 60" data-swapped={swapped} aria-hidden>
         <text x="20" y="54">테오도르</text><text x="150" y="54">책</text>
         {[0, 1, 2].map(i => swapped

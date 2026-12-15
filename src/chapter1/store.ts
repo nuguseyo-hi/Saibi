@@ -144,9 +144,15 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
       if (!view.item || cursor.talkId !== null || cursor.choiceId !== null || cursor.prepaid !== true || !(state.items[view.item.id] > 0)
         || state.gifted.includes(cursor.who as string)) bad('선물');
     } else if (cursor.prepaid) {
-      if (!view.talk?.choices || view.talk.who !== cursor.who || !state.talked.includes(view.talk.id) ||
+      if (!view.talk || (!view.talk.choices && !rules.wordReminder(c,view.talk).length) || view.talk.who !== cursor.who || !state.talked.includes(view.talk.id) ||
           (!view.choice && !view.atEnd)) bad('이전 대화');
-    } else if ((rules.nextTalk(c, state, cursor.who)?.id ?? null) !== cursor.talkId) bad('대화 조건');
+    } else {
+      const next = rules.nextTalk(c, state, cursor.who);
+      // Before the threshold change, a 20–29 affinity save could be in idle dialogue.
+      const previousIdle = cursor.talkId === null && cursor.index === 0 && next &&
+        rules.wordReminder(c,next).length && state.affinity[cursor.who] < 30;
+      if (!previousIdle && (next?.id ?? null) !== cursor.talkId) bad('대화 조건');
+    }
   }
   const speakers = new Set(['narrator', 'player', c.characterId, ...c.npcs.map(x => x.id)]);
   if (!Array.isArray(s.log) || !s.log.every(l => record(l) && speakers.has(String(l.speaker)) && typeof l.text === 'string')) bad('log');

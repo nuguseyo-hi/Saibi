@@ -23,6 +23,11 @@ export class ProofJudges {
   private hitOnce = false;
 
   constructor(scene: Phaser.Scene, private floor: number, private hit: () => void) {
+    const chains = scene.add.graphics();
+    for (const x of EYES) {
+      chains.lineStyle(2, 0xbd8f4d).lineBetween(x, 0, x, EYE_Y - 52);
+      scene.add.image(x, EYE_Y, 'judge').setDisplaySize(132, 132).setOrigin(.5, .462);
+    }
     this.eyes = scene.add.graphics().setDepth(1);
     this.mark = scene.add.graphics().setDepth(3);
     this.word = scene.add.text(0, 0, proof.attack.word, {
@@ -71,6 +76,15 @@ export class ProofJudges {
     }
     // fade
     const t = Math.min(1, this.elapsed / 280);
+    if (!reduced) {
+      this.drawWarning(1);
+      for (let i = 0; i < 12; i++) {
+        const angle = Math.PI * (i + .5) / 12;
+        const x = this.landing + Math.cos(angle) * (22 + t * 68);
+        const y = this.floor - Math.sin(angle) * (i % 2 ? 60 : 95) * t + 42 * t * t;
+        this.mark.fillStyle(0xffd687).fillTriangle(x - 2, y, x, y - 8, x + 2, y);
+      }
+    }
     this.word.setAlpha(1 - t);
     this.mark.setAlpha(1 - t);
     if (t >= 1) this.reset();
@@ -104,14 +118,15 @@ export class ProofJudges {
   private drawEyes(walker: LibraryWalker, open: boolean) {
     const g = this.eyes.clear();
     for (const x of EYES) {
-      g.fillStyle(0x1c0d12, .55).fillEllipse(x, EYE_Y, 74, 34);
+      g.fillStyle(0x12090c).fillEllipse(x, EYE_Y, 52, 16);
       if (!open) { g.lineStyle(2, 0x8d6a45, .7).lineBetween(x - 26, EYE_Y, x + 26, EYE_Y); continue; }
       const dx = Math.max(-1, Math.min(1, (walker.x - x) / 500)) * 13;
-      const dy = Math.max(-1, Math.min(1, (walker.y - EYE_Y) / 600)) * 5;
-      g.fillStyle(0xf3e2bd, .92).fillEllipse(x, EYE_Y, 58, 22);
+      const dy = Math.max(-1, Math.min(1, (walker.y - EYE_Y) / 600)) * 2;
+      g.fillStyle(0xf3e2bd, .92).fillEllipse(x, EYE_Y, 52, 19);
       g.fillStyle(0x6a1420).fillCircle(x + dx, EYE_Y + dy, 9);
       g.fillStyle(0x12040a).fillCircle(x + dx, EYE_Y + dy, 4);
-      g.lineStyle(2, 0xc8995a).strokeEllipse(x, EYE_Y, 58, 22);
+      g.fillStyle(0xfff5d4).fillCircle(x + dx - 3, EYE_Y + dy - 4, 2);
+      g.lineStyle(2, 0xc8995a).strokeEllipse(x, EYE_Y, 52, 19);
     }
   }
 }

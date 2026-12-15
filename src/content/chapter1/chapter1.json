@@ -163,7 +163,12 @@
     },
     "proof": {
       "title": "증명의 강의실",
-      "background": "/assets/chapter1/backgrounds/proof-hall.webp",
+      "panels": [
+        "/assets/chapter1/backgrounds/proof-entry.webp",
+        "/assets/chapter1/backgrounds/proof-jury.webp",
+        "/assets/chapter1/backgrounds/proof-stage.webp"
+      ],
+      "judge": "/assets/chapter1/backgrounds/proof-judge.webp",
       "span": 3600,
       "heading": "백색 마탑 · 수석 논문 재현 심사",
       "speakers": {
@@ -345,10 +350,10 @@
       "claim": { "before": "이 답은 모두", "original": "mine", "answer": "borrowed", "after": "이다.", "seal": "이 답은 모두 남의 것이다." },
       "narration": ["훌륭합니다! 역시 천재란 다르군요.", "그런데…… 방금 무슨 문제를 푸셨더라?"],
       "steps": [
-        { "id": "owl", "question": "백색 마탑의 첫 인장은?", "word": "owl", "memory": "한 번만." },
-        { "id": "swallow", "question": "나눔빵에 찍는 표식은?", "word": "swallow", "memory": "이번 시험까지만." },
-        { "id": "hare", "question": "올해 우승한 배의 깃발은?", "word": "hare", "memory": "다음부터는 정말 공부할 거야." },
-        { "id": "fox", "question": "종 안쪽의 장인 표식은?", "word": "fox", "memory": "이번만 넘기면 돼." }
+        { "id": "owl", "question": "백색 마탑의 첫 인장은?", "word": "owl", "riddle": "밤에 깨어 둥근 두 눈으로 서고를 지키는 새.", "memory": "한 번만." },
+        { "id": "swallow", "question": "나눔빵에 찍는 표식은?", "word": "swallow", "riddle": "봄마다 처마 밑으로 돌아오는 갈라진 꼬리의 새.", "memory": "이번 시험까지만." },
+        { "id": "hare", "question": "올해 우승한 배의 깃발은?", "word": "hare", "riddle": "깃발 위에서 긴 귀를 세우고 껑충 뛰는 짐승.", "memory": "다음부터는 정말 공부할 거야." },
+        { "id": "fox", "question": "종 안쪽의 장인 표식은?", "word": "fox", "riddle": "붉은 털에 끝이 흰 붓 같은 꼬리를 가진 짐승.", "memory": "이번만 넘기면 돼." }
       ]
     },
     "background": "/assets/chapter1/backgrounds/silent-library.webp",
@@ -1135,7 +1140,7 @@
     {
       "id": "martha_bread",
       "who": "martha",
-      "minAffinity": 30,
+      "minAffinity": 20,
       "affinity": 5,
       "lines": [
         {
@@ -1319,7 +1324,7 @@
     {
       "id": "gren_bell",
       "who": "gren",
-      "minAffinity": 30,
+      "minAffinity": 20,
       "affinity": 5,
       "lines": [
         {

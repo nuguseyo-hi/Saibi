@@ -47,30 +47,27 @@ export class ProofScene extends Phaser.Scene {
 
   preload() {
     this.load.once('loaderror', this.bridge.failed);
-    this.load.image('hall', proof.background);
+    proof.panels.forEach((path, i) => this.load.image('hall' + i, path));
+    this.load.image('judge', proof.judge);
     this.load.image('priest', chapter1.library.puppet);
   }
 
   create() {
-    if (!this.textures.exists('priest') || !this.textures.exists('hall')) return;
+    if (!this.textures.exists('priest') || !this.textures.exists('judge') || proof.panels.some((_, i) => !this.textures.exists('hall' + i))) return;
     this.cameras.main.setBounds(0, 0, SPAN, 720);
-    // The plate is never stretched: whole 1280 × 720 copies, tinted so the hall darkens toward the podium.
-    const tints = [0xfff1dc, 0xd9c9c9, 0xbfaed0];
-    for (let i = 0; i * 1280 < SPAN; i++) {
-      this.add.image(i * 1280, 0, 'hall').setOrigin(0).setDisplaySize(1280, 720).setTint(tints[i % tints.length]).setFlipX(i % 2 === 1);
-    }
+    // Register each torn paper edge to the same walkable baseline.
+    const edges = [0, 1300, 2450, SPAN];
+    const baseline = [756, 759, 750];
+    proof.panels.forEach((_, i) => {
+      const panel = this.add.image(edges[i], 0, 'hall' + i).setOrigin(0);
+      panel.setDisplaySize(edges[i + 1] - edges[i] + 1, panel.height * FLOOR / baseline[i]);
+    });
     const far = this.add.graphics().setScrollFactor(.55);
     for (let i = 0; i < 140; i++) far.fillStyle(0xffe1a8, .35).fillCircle(i * 19, 60 + (i * i * 41) % 460, 1 + i % 2);
     this.scenery();
     this.gate = this.add.graphics();
     this.walker = new LibraryWalker(this, 'priest', 185, FLOOR, this.bridge.paused, 145);
     this.judges = new ProofJudges(this, FLOOR, () => this.bridge.attacked());
-    // Banners in front of the actor, on their own plane.
-    const fore = this.add.graphics().setScrollFactor(1.15).setDepth(6);
-    for (let x = 300; x < SPAN + 600; x += 640) {
-      fore.fillStyle(0x3a0f18, .92).fillRect(x - 24, 0, 48, 120 + (x % 70));
-      fore.fillStyle(0xb98a4c).fillTriangle(x - 24, 120 + (x % 70), x + 24, 120 + (x % 70), x, 150 + (x % 70));
-    }
     this.pen = new DenialPen(this, () => !this.bridge.paused() && this.near === 'podium' && this.bridge.strikable()
       ? { words: podiumInk, commit: line => { if (crossesPodium(line)) this.bridge.strike(); } } : undefined);
     this.bridge.ready();
@@ -82,53 +79,28 @@ export class ProofScene extends Phaser.Scene {
     const [entry, desk, shade] = proof.safe;
     softShadow(g, entry.from, entry.to, 0, .5, 'right');
     g.fillStyle(0x0c0507, .3).fillEllipse((entry.from + entry.to) / 2, FLOOR, entry.to - entry.from, 30);
-    // Faded answer sheet on a lectern.
-    const s = proof.sheet.x;
-    g.fillStyle(0x3b2218).fillRect(s - 8, FLOOR - 150, 16, 150).fillRect(s - 50, FLOOR - 8, 100, 8);
-    g.fillStyle(0xe9dcc0, .9).fillRect(s - 70, FLOOR - 230, 140, 86).lineStyle(2, 0xb48b56).strokeRect(s - 70, FLOOR - 230, 140, 86);
-    for (let y = FLOOR - 216; y < FLOOR - 154; y += 12) g.lineStyle(2, 0x7b6a58, .6).lineBetween(s - 58, y, s + 34, y);
-    g.lineStyle(3, 0xb52a2a, .85).strokeCircle(s + 44, FLOOR - 166, 15);
-    // Empty board.
-    const b = proof.board.x;
-    g.fillStyle(0x3b2414).fillRect(b - 175, 176, 350, 214);
-    g.fillStyle(0x1f2b26).fillRect(b - 162, 189, 324, 188);
-    g.lineStyle(1, 0x7d9a8b, .25).strokeRect(b - 150, 200, 300, 166);
-    g.fillStyle(0x3b2414).fillRect(b - 8, 390, 16, FLOOR - 390);
-    // The judges' long table, a scroll on it.
-    const r = proof.evidence[0].x;
-    g.fillStyle(0x2d1517).fillRect(r - 150, FLOOR - 112, 300, 22).fillRect(r - 140, FLOOR - 90, 18, 90).fillRect(r + 122, FLOOR - 90, 18, 90);
-    g.fillStyle(0x5d1d27).fillRect(r - 150, FLOOR - 90, 300, 40);
-    g.fillStyle(0xeadcc0).fillRect(r - 40, FLOOR - 124, 80, 12).fillStyle(0xb48b56).fillCircle(r - 42, FLOOR - 118, 7).fillCircle(r + 42, FLOOR - 118, 7);
-    // The student's desk: tall, its top an ink-soaked page. Its shadow is shelter.
     softShadow(g, desk.from, desk.to, FLOOR - 176, .5, 'both');
-    g.fillStyle(0x3a2016).fillRect(desk.from - 6, FLOOR - 196, desk.to - desk.from + 12, 22);
-    g.fillRect(desk.from, FLOOR - 174, 14, 174).fillRect(desk.to - 14, FLOOR - 174, 14, 174);
-    g.fillStyle(0xe2d4b6).fillRect(desk.from + 30, FLOOR - 206, 90, 12);
-    g.fillStyle(0x10060c, .9).fillEllipse(desk.from + 86, FLOOR - 202, 40, 10);
-    // The answering book on a pedestal.
-    const k = proof.evidence[2].x;
-    g.fillStyle(0x2d1a17).fillRect(k - 30, FLOOR - 120, 60, 120).fillRect(k - 46, FLOOR - 130, 92, 12);
-    g.fillStyle(0xfff1c8, .16).fillCircle(k, FLOOR - 160, 70);
-    g.fillStyle(0xeadcc0).fillTriangle(k - 56, FLOOR - 150, k, FLOOR - 136, k, FLOOR - 160).fillTriangle(k + 56, FLOOR - 150, k, FLOOR - 136, k, FLOOR - 160);
-    g.lineStyle(2, 0x6b2a28).lineBetween(k, FLOOR - 160, k, FLOOR - 136);
-    // The central podium under a canopy; the canopy's shadow is shelter.
-    const p = proof.podium.x;
     softShadow(g, shade.from, shade.to, 158, .42, 'both');
-    g.fillStyle(0x0b0406, .5).fillEllipse((shade.from + shade.to) / 2, FLOOR, shade.to - shade.from, 40);
-    g.fillStyle(0x3d1219).fillRect(shade.from - 10, 130, shade.to - shade.from + 20, 26);
-    g.fillStyle(0xb98a4c).fillRect(shade.from - 10, 154, shade.to - shade.from + 20, 4);
-    g.fillStyle(0x31181a).fillRect(p - 70, FLOOR - 110, 140, 110).fillStyle(0x5a2128).fillRect(p - 84, FLOOR - 122, 168, 16);
-    g.lineStyle(2, 0xc69b5c).strokeRect(p - 62, FLOOR - 100, 124, 92);
   }
 
   private drawGate(open: boolean) {
     const g = this.gate!.clear();
-    const x = proof.gate.x;
-    g.fillStyle(open ? 0xffd98f : 0x1a0b0f, open ? .28 : .9).fillRoundedRect(x - 70, FLOOR - 300, 140, 300, { tl: 70, tr: 70, bl: 0, br: 0 });
-    g.lineStyle(4, 0xb98a4c).strokeRoundedRect(x - 70, FLOOR - 300, 140, 300, { tl: 70, tr: 70, bl: 0, br: 0 });
-    if (!open) {
-      g.lineStyle(3, 0x9b1f2a).strokeCircle(x, FLOOR - 170, 34).lineStyle(1, 0xe9b466).strokeCircle(x, FLOOR - 170, 24);
-      for (const dy of [-60, 0, 60]) g.lineStyle(3, 0x521421).lineBetween(x - 70, FLOOR - 170 + dy, x + 70, FLOOR - 170 - dy / 2);
+    // The lock is just to the right of the approach trigger.
+    const x = proof.gate.x + 23;
+    const y = FLOOR - 123;
+    if (open) {
+      for (let i = 0; i < 10; i++) {
+        g.fillStyle(0xffdf93, .09).fillEllipse(x, y, 156 - i * 10, 288 - i * 12);
+      }
+      g.lineStyle(2, 0xffebae).lineBetween(x, y - 88, x, FLOOR);
+    } else {
+      for (const dy of [-54, 54]) {
+        g.lineStyle(5, 0x48101b).lineBetween(x - 43, y + dy, x + 43, y - dy);
+        g.lineStyle(2, 0xcc4240).lineBetween(x - 43, y + dy, x + 43, y - dy);
+      }
+      g.fillStyle(0x711728).fillCircle(x, y, 20);
+      g.lineStyle(2, 0xd8a45e).strokeCircle(x, y, 17);
+      g.fillStyle(0xffd28b).fillTriangle(x, y - 12, x - 6, y, x + 6, y).fillTriangle(x, y + 12, x - 6, y, x + 6, y);
     }
   }
 

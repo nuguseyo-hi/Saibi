@@ -49,9 +49,9 @@
 
 /* ---- 8-6 증명의 강의실 ---- */
 .proof-layer{color:#f3e4c4}
-.proof-plate{position:absolute;translate:-50% -100%;display:grid;justify-items:center;gap:.2em;font-size:1.12cqw;white-space:nowrap;opacity:.62;transition:opacity .2s}
-.proof-plate span{background:#1d1015d9;border-bottom:1px solid #b98a4c;padding:.2em .8em;letter-spacing:.06em}
-.proof-plate small{font-size:.82em;color:#d8bd8a}
+.proof-plate{position:absolute;translate:-50% -100%;display:grid;justify-items:center;gap:.2em;font-size:1.12cqw;white-space:nowrap;opacity:.9;transition:opacity .2s}
+.proof-plate span{background:#170f0efa;border-bottom:1px solid #b98a4c;padding:.2em .8em;letter-spacing:.06em}
+.proof-plate small{font-size:.88em;color:#ecd3a0;background:#130d0be0;padding:.12em .6em}
 .proof-plate em{font-style:normal;margin-left:.7em;color:#ffd27c}
 .proof-plate[data-seen=true] span{color:#ffe3a2}
 .proof-plate[data-near=true]{opacity:1}
@@ -105,3 +105,7 @@
 .board-source[data-tied=true]{border-color:#f2c262}
 .board-source q{font-size:.85em;color:#f7e2b0}
 .board-source q b{color:#ffd27c}
+.swap-thread{position:relative;padding:.3em .8em;background:#23111bf5;border-block:1px solid #d9a764;pointer-events:auto}
+.swap-thread button{padding:.25em .7em;margin-right:.7em;background:#ead4a8;color:#3b1818;border:2px solid #ad8052;cursor:grab;touch-action:none}
+.swap-thread button:is(:focus-visible,:hover,[aria-pressed=true]){outline:2px solid #ffd384;color:#fff2c9;background:#78232d}
+.swap-line{position:absolute;overflow:visible;pointer-events:none;width:1px;height:1px;stroke:#ffd08c;stroke-width:3;filter:drop-shadow(0 0 4px #f87)}

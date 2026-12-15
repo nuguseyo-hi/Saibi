@@ -125,3 +125,12 @@ test('심사위원의 질문은 피난처·점프·폭 밖에서는 맞지 않�
   for (const zone of proof.safe) assert.ok(!questionHits((zone.from + zone.to) / 2, 0, (zone.from + zone.to) / 2));
   assert.ok(sheltered(proof.podium.x));
 });
+
+test('계단 수수께끼와 연단에서 연결할 두 어절이 빠진 콘텐츠를 거부한다', () => {
+  const stairs = structuredClone(raw);
+  stairs.library.stairs.steps[0].riddle = '';
+  assert.throws(() => parseChapter1(stairs), /stairs.steps/);
+  const podium = structuredClone(raw);
+  podium.library.proof.podium.swap.from = '책을 사용했다.';
+  assert.throws(() => parseChapter1(podium), /podium/);
+});
