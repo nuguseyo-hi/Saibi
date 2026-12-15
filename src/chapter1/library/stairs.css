@@ -21,12 +21,8 @@
 .borrowed[data-reduced=false] .borrow-stamp{animation:stamp-down .45s ease-out}
 @keyframes foil{from{filter:brightness(2);transform:scaleY(.25);box-shadow:0 0 3cqw #ffc658}}
 @keyframes stamp-down{from{opacity:0;scale:2}75%{scale:.93}}
-/* Day knowledge for the current step (or where to find it); answering never requires it. */
-.borrow-record{position:absolute;right:5%;top:15%;width:31%;padding:1.1cqw 1.6cqw 1.3cqw;background:#120f12e6;border:1px solid #b99258;box-shadow:inset 0 0 0 .28cqw #120f12,inset 0 0 0 calc(.28cqw + 1px) #b9925866,0 .6cqw 1.4cqw #000a;color:#f4e6c6;animation:borrow-record-in .35s ease-out}
-.borrow-record small{display:block;color:#d7b878;font-size:1cqw;letter-spacing:.12em}
-.borrow-record h3{margin:.4cqw 0 .7cqw;padding-bottom:.6cqw;border-bottom:1px solid #b9925877;font-size:1.55cqw;font-weight:normal;letter-spacing:.05em}
-.borrow-record p{margin:0;font-size:1.25cqw;line-height:1.65}
-.borrow-record[data-known=false] h3{color:#c9b9a0}
-.borrow-record[data-known=false] p{color:#d9cdb8;font-style:italic}
-.borrowed[data-reduced=true] .borrow-record{animation:none}
-@keyframes borrow-record-in{from{opacity:0;translate:0 -.6cqw}to{opacity:1;translate:0 0}}
+/* The book holds only the words picked up by day: up to nine, so it packs tighter as it fills. */
+.borrow-book{align-content:center}
+.borrow-book:is([data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"],[data-count="9"]){gap:2.5% 21%}
+.borrow-book:is([data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"],[data-count="9"]) button{font-size:1.38cqw}
+.borrow-empty{grid-column:1/-1;margin:0;text-align:center;color:#6b4a33;font-size:1.3cqw;font-style:italic}

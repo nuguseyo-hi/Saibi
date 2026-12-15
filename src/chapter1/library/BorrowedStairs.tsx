@@ -1,10 +1,9 @@
 import { useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { chapter1 } from '../content';
-import { accepts, left, stairs, top, width } from './stairs';
+import { accepts, left, stairs, top, width, wordText } from './stairs';
 import './stairs.css';
 
-const words = [2, 0, 3, 1].map(i => stairs.steps[i]);
 const student = chapter1.npcs.find(n => n.id === chapter1.accuse.confessor);
 
 function chime(index: number) {
@@ -21,7 +20,7 @@ function chime(index: number) {
 
 interface Props {
   count: number;
-  /** Clue ids the apostle holds: day knowledge shows in the record beside the current step. */
+  /** Words the apostle picked out of day text, in the order found: the only answers the book offers. */
   known: readonly string[];
   finished: boolean;
   disabled: boolean;
@@ -35,7 +34,7 @@ export function BorrowedStairs({ count, known, finished, reduced, disabled, adva
   const [copy, setCopy] = useState<{ x: number; y: number } | null>(null);
   const slot = useRef<HTMLButtonElement>(null);
   const current = stairs.steps[count];
-  const record = current && known.includes(current.clue) ? chapter1.clues.find(c => c.id === current.clue) : undefined;
+  const words = known.map(id => ({ id, answer: wordText(id) }));
 
   function place(id: string) {
     if (disabled || !current || !id) return;
@@ -54,7 +53,8 @@ export function BorrowedStairs({ count, known, finished, reduced, disabled, adva
 
   return <div className="borrowed" data-reduced={reduced} inert={disabled}>
     {!finished && <>
-      <div className="borrow-book" style={{ backgroundImage: `url(${chapter1.nightArt.apokrisis})` }}>
+      <div className="borrow-book" data-count={words.length} style={{ backgroundImage: `url(${chapter1.nightArt.apokrisis})` }}>
+        {!words.length && <p className="borrow-empty">아직 아무것도 적혀 있지 않다.</p>}
         {words.map(word => <button key={word.id} disabled={!current} aria-pressed={selected === word.id}
           onClick={e => { if (!e.detail) { select(word.id); setWrong(false); slot.current?.focus(); } }}
           onPointerDown={e => {
@@ -78,18 +78,12 @@ export function BorrowedStairs({ count, known, finished, reduced, disabled, adva
     </>}
     {stairs.steps.slice(0, count).map((step, i) =>
       <div className="borrow-tread" key={step.id} style={{ left: left(i)/12.8+'%', top: top(i)/7.2+'%', width: width/12.8+'%' }}>
-        {!finished && step.answer}
+        {!finished && wordText(step.word)}
       </div>)}
     {current && <div className="borrow-question" style={{ left: left(count)/12.8+'%', top: top(count)/7.2+'%' }}>
       <span aria-live="polite">{wrong ? '다른 답을 옮겨 보세요.' : current.question}</span>
       <button ref={slot} aria-disabled={!selected} aria-label={current.question + ' 빈칸'} onClick={() => place(selected)}>〔　　 〕</button>
     </div>}
-    {current && <aside className="borrow-record" key={current.id} data-known={!!record} aria-live="polite">
-      <small>✦　낮의 기록</small>
-      {record
-        ? <><h3>{current.source}</h3><p>{record.text.replace(/^[^:]{1,24}:\s*/, '')}</p></>
-        : <><h3>아직 모르는 기록</h3><p>{current.hint}</p></>}
-    </aside>}
     {copy && <span className="borrow-copy" style={{ left: copy.x, top: copy.y }}>{words.find(w => w.id === selected)?.answer}</span>}
     {finished && <strong className="borrow-stamp">{stairs.stamp}</strong>}
   </div>;

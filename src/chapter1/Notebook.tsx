@@ -59,7 +59,31 @@ function PersonPage({ npc, progress }: { npc: NpcDef; progress: Chapter1State })
   </>;
 }
 
-const labels = { clues: '단서 수첩', people: '인물 수첩' };
+/** Words picked out of day text (stair answers come from here) and what the offering coins bought. */
+function WordsPage({ progress }: { progress: Chapter1State }) {
+  const items = Object.entries(progress.items);
+  return <article>
+    <section>
+      <small>CHAPTER　I　 ─　 세루스</small>
+      <h1><em>{'적어 둔 낱말 ' + progress.words.length + '개'}</em>낱말</h1>
+      {progress.words.length
+        ? <ul className="word-chips">{progress.words.map(id => <li key={id}>{chapter1.words.find(w => w.id === id)!.text}</li>)}</ul>
+        : <p>책이나 신문, 사람들의 말 속에서 빛나는 낱말을 눌러 적어 둘 수 있다.</p>}
+    </section>
+    <section>
+      <div className="ribbon">✦</div>
+      <div className="tag">소지품</div>
+      <h2 className="title">헌금 동전 {progress.coins}닢</h2>
+      <div className="rule">✦</div>
+      {items.length
+        ? <ul className="item-list">{items.map(([id, n]) => { const item = chapter1.items.find(x => x.id === id)!; return <li key={id}><b>{item.name}</b> ×{n}<small>{item.text}</small></li>; })}</ul>
+        : <p className="desc">잡화점 진열대에서 산 물건은 대화를 마칠 때 선물할 수 있다.</p>}
+      <p className="hint">아침마다 헌금함에서 동전 {chapter1.rules.dailyCoins}닢을 받는다.</p>
+    </section>
+  </article>;
+}
+
+const labels = { clues: '단서 수첩', people: '인물 수첩', words: '낱말과 소지품' };
 const perPage = 4;
 const number = (i: number) => String(i + 1).padStart(2, '0');
 
@@ -73,7 +97,7 @@ export function Notebook({ initial, progress, reduced, close }: {
     return () => dialog.close();
   }, []);
   const [tab, setTab] = useState(initial);
-  const [indices, setIndices] = useState({ clues: 0, people: 0 });
+  const [indices, setIndices] = useState({ clues: 0, people: 0, words: 0 });
   const index = indices[tab];
   const select = (i: number) => setIndices({ ...indices, [tab]: i });
   const people = tab === 'people';
@@ -85,12 +109,12 @@ export function Notebook({ initial, progress, reduced, close }: {
   const pages = Math.ceil(entries.length / perPage);
   return <dialog className="c1-notebook" ref={ref} aria-label={labels[tab]} onCancel={close} data-reduced={reduced}>
     <main>
-      <nav aria-label="수첩 전환">{(['clues','people'] as const).map(id =>
+      <nav aria-label="수첩 전환">{(['clues','people','words'] as const).map(id =>
         <button key={id} aria-pressed={tab === id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>
-          <Icon id={id === 'clues' ? 'primer' : id} />{labels[id]}
+          <Icon id={id === 'clues' ? 'primer' : id === 'words' ? 'letter' : id} />{labels[id]}
         </button>)}</nav>
       <button className="close-book" onClick={close}>닫기 <b>Esc</b></button>
-      <article>
+      {tab === 'words' ? <WordsPage progress={progress} /> : <article>
         <section>
           <small>CHAPTER　I　 ─　 세루스</small>
           <h1><em>{people ? '만난 주민 ' + entries.length + '명' : '수집한 단서 ' + entries.length + '개'}</em>{labels[tab]}</h1>
@@ -112,7 +136,7 @@ export function Notebook({ initial, progress, reduced, close }: {
           {current ? 'role' in current ? <PersonPage npc={current} progress={progress} /> : <CluePage clue={current} progress={progress} />
             : <div className="hero"><Icon id={people ? 'people' : 'primer'} /></div>}
         </section>
-      </article>
+      </article>}
     </main>
   </dialog>;
 }

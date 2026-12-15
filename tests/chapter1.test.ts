@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { bookmarks } from '../src/chapter1/library/memories.ts';
 import raw from '../src/content/chapter1/chapter1.json' with { type: 'json' };
 import { chapter1, parseChapter1 } from '../src/chapter1/content.ts';
-import { belongsToRun, canAccuse, canInfiltrate, conversation, chatter, locationOpen, locationVisible, nodeMode, occupants } from '../src/chapter1/rules.ts';
+import { belongsToRun, canAccuse, canGift, canInfiltrate, conversation, chatter, locationOpen, locationVisible, nodeMode, occupants } from '../src/chapter1/rules.ts';
 import { createChapter1Store, decodeChapter1, CHAPTER1_SAVE_KEY } from '../src/chapter1/store.ts';
 
 type Store = ReturnType<typeof createChapter1Store>;
@@ -169,7 +169,7 @@ test('full day loop: village clues → anonymous confession → accusation → i
   assert.ok(p(s).flags.includes('knows_cottage'));
   visit(s, 'library', ['librarian', 'evan']);
   visit(s, 'cottage', ['window']);
-  assert.deepEqual([...p(s).clues].sort(), ['k_swallow', 'librarian_ink', 'mage_script', 'notice', 'tally'].sort());
+  assert.deepEqual([...p(s).clues].sort(), ['librarian_ink', 'mage_script', 'notice', 'tally'].sort());
 
   s.getState().beginNight();
   assert.ok(p(s).clues.includes('ink_sleeve'), 'the first night shows the inked sleeve');
@@ -548,25 +548,97 @@ test('파편의 대사와 문에 필요한 밤을 검증한다',()=>{
   assert.throws(()=>parseChapter1(wrong));
 });
 
-test('borrowed stairs: every answer is day knowledge from a book, the weekly sheet or a villager, read for free', () => {
+test('words: the stair answers are picked out of day text by hand; reading is free and the book holds only what was picked', () => {
   const { store: s } = setup();
   s.getState().start('세라', 'run-a');
   const steps = chapter1.library.stairs.steps;
-  assert.deepEqual(steps.map(step => step.answer), ['올빼미', '제비', '토끼', '여우']);
-  s.getState().enter('square');
-  for (const who of ['newsstand', 'martha', 'gren']) talkOut(s, who);
-  assert.ok(p(s).clues.includes('k_hare'), 'the weekly sheet on the stall reports the boat race');
+  assert.deepEqual(steps.map(step => chapter1.words.find(w => w.id === step.word)!.text), ['올빼미', '제비', '토끼', '여우']);
+  s.getState().enter('library');
+  s.getState().interact('shelf');
+  s.getState().collectWord('owl');
+  assert.deepEqual(p(s).words, [], 'only a word on the line being read can be picked');
+  s.getState().nextLine(); s.getState().nextLine();
+  assert.match(conversation(chapter1, p(s))!.line.text, /\[\[올빼미\]\]/);
+  s.getState().collectWord('crow');
+  assert.deepEqual(p(s).words, [], 'a word from an earlier line is gone');
+  s.getState().collectWord('owl');
+  s.getState().collectWord('owl');
+  assert.deepEqual(p(s).words, ['owl'], 'picked once');
+  assert.ok(!p(s).log.at(-1)!.text.includes('[['), 'the log keeps plain text');
+  finish(s);
   assert.equal(p(s).slot, 0, 'reading spends no time');
+  assert.equal(p(s).clues.length, 0, 'reading gives no record: the word is the only note');
+  // Reading again shows the same page, words included.
+  s.getState().interact('shelf');
+  assert.match(conversation(chapter1, p(s))!.line.text, /\[\[까마귀\]\]/);
+  s.getState().collectWord('crow');
+  assert.deepEqual(p(s).words, ['owl', 'crow']);
+});
+
+test('shop and gifts: offering coins buy gifts; a loved gift once a day opens the deeper talks behind the stair words', () => {
+  const { store: s, values } = setup();
+  s.getState().start('세라', 'run-a');
+  assert.equal(p(s).coins, chapter1.rules.dailyCoins);
+  s.getState().enter('square');
+  talkOut(s, 'martha');
+  assert.equal(p(s).affinity.martha, 20, 'meeting and the cottage rumour');
+  assert.ok(!p(s).talked.includes('martha_bread'), 'the bread stamp waits for more trust');
+  s.getState().buy('honey');
+  assert.deepEqual(p(s).items, {}, 'the counter is in the general store, not the square');
   s.getState().leave();
+  s.getState().enter('shop');
+  s.getState().buy('honey');
+  s.getState().buy('mint');
+  assert.deepEqual(p(s).items, { honey: 1, mint: 1 });
+  assert.equal(p(s).coins, 0);
+  s.getState().buy('mint');
+  assert.deepEqual(p(s).items, { honey: 1, mint: 1 }, 'no coins, no sale');
+  s.getState().leave();
+  s.getState().enter('tavern');
+  assert.equal(p(s).phase, 'location');
+  // Martha stands in the tavern in the evening.
+  s.getState().interact('martha');
+  assert.ok(canGift(chapter1, p(s)) === false || conversation(chapter1, p(s))!.atEnd);
+  while (!conversation(chapter1, p(s))!.atEnd) s.getState().nextLine();
+  s.getState().gift('honey');
+  assert.equal(p(s).pendingTalk?.giftId, 'honey');
+  assert.match(conversation(chapter1, p(s))!.line.text, /꿀/);
+  const saved = decodeChapter1(values.get(CHAPTER1_SAVE_KEY)!);
+  assert.equal(saved.pendingTalk?.giftId, 'honey', 'a gift mid-exchange survives a reload');
+  finish(s);
+  assert.deepEqual(p(s).items, { mint: 1 });
+  assert.equal(p(s).affinity.martha, 20 + chapter1.rules.giftLiked, 'already chatted today: only the gift counts');
+  s.getState().interact('martha');
+  while (!conversation(chapter1, p(s))!.atEnd) s.getState().nextLine();
+  assert.equal(canGift(chapter1, p(s)), false, 'one gift per person a day');
+  finish(s);
+  assert.ok(p(s).talked.includes('martha_bread'), 'trust earned: the bread stamp is told');
+  assert.ok(!p(s).words.includes('swallow'), 'hearing it is not enough; the word must be picked');
+  s.getState().leave();
+  assert.equal(p(s).phase, 'map');
+  endDay(s);
+  assert.equal(p(s).coins, chapter1.rules.dailyCoins, 'a new morning, a new offering');
+  assert.deepEqual(p(s).gifted, []);
+});
+
+
+test('v3 saves (12-15 knowledge records) become v4: a read record turns into its word, coins and gifts start fresh', () => {
+  const { store: s, values } = setup();
+  s.getState().start('세라', 'run-a');
   s.getState().enter('library');
   talkOut(s, 'shelf');
-  assert.equal(p(s).slot, 1, 'reading the crest book spends no time either');
-  for (const step of steps) {
-    assert.ok(p(s).clues.includes(step.clue), `${step.id} learned by day`);
-    const clue = chapter1.clues.find(c => c.id === step.clue)!;
-    assert.ok(clue.text.includes(step.answer) && !clue.present, `${step.id}: the record holds the answer and cannot be presented`);
+  const old = JSON.parse(values.get(CHAPTER1_SAVE_KEY)!);
+  old.version = 3;
+  for (const k of ['words', 'coins', 'items', 'gifted']) delete old.state[k];
+  old.state.clues = ['k_owl', ...old.state.clues];
+  const migrated = decodeChapter1(JSON.stringify(old));
+  assert.deepEqual(migrated.words, ['owl']);
+  assert.ok(!migrated.clues.includes('k_owl'));
+  assert.equal(migrated.coins, chapter1.rules.dailyCoins);
+  assert.deepEqual(migrated.items, {}); assert.deepEqual(migrated.gifted, []);
+  // A v4 save is strict about the new fields.
+  const now = JSON.parse(values.get(CHAPTER1_SAVE_KEY)!);
+  for (const [k, v] of [['words', ['nowhere']], ['coins', -1], ['items', { gold: 1 }], ['items', { honey: 0 }], ['gifted', ['stranger']]] as const) {
+    assert.throws(() => decodeChapter1(JSON.stringify({ ...now, state: { ...now.state, [k]: v } })), new RegExp(k));
   }
-  // Reading again repeats the page instead of granting anything new.
-  s.getState().interact('shelf');
-  assert.match(conversation(chapter1, p(s))!.line.text, /올빼미/);
 });

@@ -69,3 +69,8 @@ dialog.c1-notebook {
   .c1-notebook[data-reduced=false] section+section {transform-origin:left;animation:journal-leaf .24s ease-out}
 }
 @keyframes journal-leaf {from{transform:perspective(80cqw) rotateY(-15deg);filter:brightness(.8)}}
+
+.c1-notebook .word-chips{list-style:none;padding:0;margin:18px 0;display:flex;flex-wrap:wrap;gap:10px}
+.c1-notebook .word-chips li{padding:6px 14px;border:1px solid #8c705588;background:#f7ecd4;font-size:18px;letter-spacing:.06em}
+.c1-notebook .item-list{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}
+.c1-notebook .item-list small{display:block;opacity:.7;font-size:13px}

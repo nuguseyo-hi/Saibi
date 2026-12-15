@@ -230,7 +230,7 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
       {playing && <>
         {stacks && <ForbiddenStacks key={String(paused) + page.fields.map(f => f.word + f.crossed).join()} page={page} near={near} disabled={paused || finished}
           reduced={reduced} alter={alter} interact={interact} />}
-        {upstairs && <BorrowedStairs count={count} known={progress.clues} reduced={reduced} disabled={paused} finished={finished}
+        {upstairs && <BorrowedStairs count={count} known={progress.words} reduced={reduced} disabled={paused} finished={finished}
           advance={() => { setCount(count + 1); stage.current?.focus(); }} />}
         {concert && <div className="proof recital" data-reduced={reduced} data-quiet={unlocked} inert={paused || finished}>
           <ProofEdit key={String(cue.crossed) + cue.word + paused} concert record={cue} near={near}

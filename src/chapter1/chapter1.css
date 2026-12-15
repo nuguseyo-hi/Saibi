@@ -171,3 +171,25 @@
   .c1-location .c1-hint{white-space:nowrap}
   .c1-location .c1-feedback{top:16%}
 }
+
+/* Day activities: words to pick out of a line, gifts at the end of a conversation, the store counter. */
+.c1-word{display:inline;margin:0 .04em;padding:0 .2em;border:0;border-bottom:.14cqw dashed #e7bf68;background:#e7bf6826;color:#ffe3a2;font:inherit;cursor:pointer;border-radius:.2em;text-shadow:inherit}
+.c1-word:hover,.c1-word:focus-visible{background:#e7bf6855;color:#fff3cf;outline:none;box-shadow:0 0 .7cqw #ffc35a88}
+.c1-word[data-found=true]{border-bottom-style:solid;border-bottom-color:#9b8a6a;background:none;color:inherit;cursor:default}
+.c1-word[data-found=true]::after{content:'✓';margin-left:.15em;font-size:.7em;color:#d8bc7f}
+.c1-gift{align-self:flex-start;justify-self:start;width:fit-content;margin-top:.6cqw;padding:.5cqw 1.4cqw;border:1px solid #c69a55;background:#1d1520e6;color:#f1d9a3;font-size:max(12px,1.1cqw);letter-spacing:.08em;cursor:pointer;box-shadow:0 .3cqw .8cqw #000a}
+.c1-gift:hover,.c1-gift:focus-visible{background:#3a2531;color:#fff1cc}
+.c1-coins{align-self:center;color:#e3c99b;letter-spacing:.06em}
+.c1-coins::before{content:'◉ ';color:#d4a64a}
+.c1-shop{position:fixed;inset:0;margin:auto;height:fit-content;max-height:90vh;overflow:auto;width:min(640px,92vw);padding:26px 30px 22px}
+.c1-shop header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;border-bottom:1px solid #8c705566;padding-bottom:10px}
+.c1-shop h2{margin:0;font-size:24px;letter-spacing:.1em}
+.c1-shop header p{margin:0}
+.c1-shop ul{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
+.c1-shop li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:14px;padding:8px 4px;border-bottom:1px dotted #8c705555}
+.c1-shop li small{display:block;opacity:.75;font-size:13px;margin-top:2px}
+.c1-shop-own{font-size:13px;opacity:.8}
+.c1-shop li button{padding:6px 12px;border:1px solid #8c7055;background:#f3e4c4;color:#3b2619;cursor:pointer;white-space:nowrap}
+.c1-shop li button:disabled{opacity:.45;cursor:not-allowed}
+.c1-shop-note{font-size:14px;opacity:.85;min-height:1.4em}
+.c1-shop-close{float:right;padding:6px 18px}

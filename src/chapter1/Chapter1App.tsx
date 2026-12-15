@@ -8,7 +8,8 @@ import { GuardMeter } from '../prologue/GuardMeter';
 import { stageInput } from '../prologue/stageInput';
 import { chapter1 } from './content';
 import type { TalkLine } from './content';
-import { accusable, belongsToRun, canAccuse, canInfiltrate, entryLimit, conversation, locationOpen, locationVisible, metNpcs, nodeMode, occupants, presentable } from './rules';
+import { accusable, belongsToRun, canAccuse, canGift, canInfiltrate, entryLimit, conversation, lineWords, locationOpen, locationVisible, metNpcs, nodeMode, occupants, plainText, presentable } from './rules';
+import { ShopDialog, WordLine } from './DayActivities';
 import type { Chapter1State } from './rules';
 import { createChapter1Store } from './store';
 import type { TownScene } from './TownScene';
@@ -35,7 +36,7 @@ function speakerName(p: Chapter1State, id: string): string {
   if (id === chapter1.characterId) return p.identified ? chapter1.scenario.characters[0].name : chapter1.confessorName;
   return entityLabel(p, id);
 }
-const lineNode = (line: TalkLine, id: string): DialogueNode => ({ id, speaker: line.speaker === 'narrator' || line.speaker === 'player' ? line.speaker : 'theodor', text: line.text, next: 'next' });
+const lineNode = (line: TalkLine, id: string): DialogueNode => ({ id, speaker: line.speaker === 'narrator' || line.speaker === 'player' ? line.speaker : 'theodor', text: plainText(line.text), next: 'next' });
 
 function MapScreen({ openBook, openPeople, back }: { back: () => void; openBook: () => void; openPeople: () => void }) {
   const game = useStore(store), p = game.progress!, evening = p.slot >= chapter1.rules.slots.length;
@@ -54,7 +55,7 @@ function MapScreen({ openBook, openPeople, back }: { back: () => void; openBook:
     </div>
     {game.actionError && <p role="alert" className="c1-alert">{game.actionError}</p>}
     <div className="c1-map-foot">
-      <div><button onClick={back}>← 개인실</button><button onClick={openBook}>단서 수첩 {p.clues.length}</button><button onClick={openPeople}>인물 수첩 {metNpcs(chapter1, p).length}</button></div>
+      <div><button onClick={back}>← 개인실</button><button onClick={openBook}>단서 수첩 {p.clues.length}</button><span className="c1-coins">동전 {p.coins}</span><button onClick={openPeople}>인물 수첩 {metNpcs(chapter1, p).length}</button></div>
       <button className="pro-main-button" onClick={game.beginNight}>밤 · 고해실로 가기</button>
     </div>
     {!evening && <small className="c1-note">장소에서 나오면 다음 시간대로 넘어갑니다. 지금 밤으로 넘어가면 남은 시간대는 사라집니다.</small>}
@@ -86,9 +87,12 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
   }, [notes]);
   const [near, setNear] = useState<string | null>(null), [loaded, setLoaded] = useState(false), [loadError, setLoadError] = useState(false);
   const live = useRef({ convo, reduced }); live.current = { convo, reduced };
+  const [shopOpen, setShopOpen] = useState(false), [giving, setGiving] = useState(false);
   const talk = (who: string) => {
     if (live.current.convo) return;
     setNotes([]);
+    // The general store counter opens the shop; everything else is a conversation.
+    if (chapter1.objects.find(o => o.id === who)?.shop) { setShopOpen(true); return; }
     store.getState().interact(who);
   };
   const talkRef = useRef(talk); talkRef.current = talk;
@@ -119,6 +123,7 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
   const showChoices = !!convo?.choices;
   const next = () => {
     if (!p.pendingTalk || showChoices || store.getState().progress !== p) return;
+    setGiving(false);
     game.nextLine();
     const after = store.getState().progress!;
     if (!after.pendingTalk) {
@@ -143,19 +148,33 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
     <div ref={host} className="c1-stage" tabIndex={convo ? -1 : 0} aria-label={`${location.name}. A와 D 또는 방향키로 걷고, E로 말을 겁니다.`} />
     <img src={location.background} className="town-scenery" alt="" />
     <div className="scene-plaque"><span aria-hidden="true">{p.slot === 2 ? '☽' : '☀'}</span>
-      <div><small>{p.day}일차 · {slotName(p)}</small>{location.name}</div>
+      <div><small>{p.day}일차 · {slotName(p)} · 동전 {p.coins}</small>{location.name}</div>
     </div>
     {!convo && <button className="town-leave" onClick={game.leave}>← 지도 · {chapter1.rules.slots[p.slot + 1] ?? '해 질 녘'}으로</button>}
     {!loaded && !loadError && <p className="c1-loading">장소를 펼치는 중…</p>}
     {loadError && <p role="alert" className="c1-alert">장소를 불러오지 못했습니다. 새로고침해 주세요.</p>}
     <p className="c1-hint">{convo ? '' : nearLabel ? `E · ${nearLabel}${near === '__exit' ? '' : ' 살펴보기 / 말 걸기'}` : 'A / D　또는　← / →　걷기　　 E　대화 · 조사'}</p>
+    {shopOpen && <ShopDialog progress={p} buy={game.buy} close={() => setShopOpen(false)} />}
     {notes.length > 0 && <ul className="c1-feedback" role="status">{notes.map(n => <li key={n}>{n}</li>)}</ul>}
     {convo && line && <div className="c1-talk">
       {portrait && <img className="town-half-body" key={talker?.id} src={portrait} alt="" />}
       <div className="c1-talk-above">
         {showChoices && <ChoiceList choices={convo.choices!.map(c => ({ id: c.id, text: c.text, next: 'next' }))} choose={game.answer} />}
+        {giving && canGift(chapter1, p) && <ChoiceList choose={id => {
+          setGiving(false);
+          if (id === '__keep') return;
+          const who = p.pendingTalk!.who;
+          game.gift(id);
+          setNotes([`선물 · ${entityLabel(p, who)}에게 ${chapter1.items.find(x => x.id === id)!.name}`]);
+        }} choices={[...Object.entries(p.items).map(([id, n]) => ({ id, text: `${chapter1.items.find(x => x.id === id)!.name}　×${n}`, next: 'next' })),
+          { id: '__keep', text: '그만두기', next: 'next' }]} />}
+        {!giving && canGift(chapter1, p) && <button className="c1-gift" onClick={() => setGiving(true)}>✦ 선물하기</button>}
       </div>
-      <DialogueBox node={lineNode(line, `talk-${p.pendingTalk?.choiceId ?? "base"}-${p.pendingTalk?.index}`)} speaker={speakerName(p, line.speaker)} onNext={next} disabledNext={showChoices}
+      <DialogueBox node={lineNode(line, `talk-${p.pendingTalk?.giftId ?? p.pendingTalk?.choiceId ?? "base"}-${p.pendingTalk?.index}`)} speaker={speakerName(p, line.speaker)} onNext={next} disabledNext={showChoices || giving}
+        content={lineWords(chapter1, line.text).length ? <WordLine text={line.text} found={p.words} pick={id => {
+          game.collectWord(id);
+          if (store.getState().progress!.words.includes(id)) setNotes([`단어 · ${chapter1.words.find(w => w.id === id)!.text}`]);
+        }} /> : undefined}
         hint={showChoices ? '대답을 고르세요.' : atEnd ? '대화를 마치려면 다음 · Enter' : undefined} />
     </div>}
   </section>;

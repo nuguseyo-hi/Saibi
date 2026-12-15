@@ -12,7 +12,9 @@ import * as rules from './rules.ts';
 import type { Chapter1State } from './rules.ts';
 
 export const CHAPTER1_SAVE_KEY = 'saibi.chapter1.v1';
-const SAVE_VERSION = 3;
+const SAVE_VERSION = 4;
+/** Knowledge records of the 12-15 build (d956da1); the stairs now take words picked out of day text instead. */
+const RETIRED_CLUE_WORDS: Record<string, string> = { k_owl: 'owl', k_swallow: 'swallow', k_hare: 'hare', k_fox: 'fox' };
 /** Versions this build knows about but cannot convert (the 20-minute skeleton release). */
 const RETIRED_VERSIONS = ['chapter1-skeleton-1'];
 /** Older content this build converts on read (the original stays untouched until the next save). */
@@ -31,18 +33,25 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
   const e: unknown = JSON.parse(raw);
   if (record(e) && RETIRED_VERSIONS.includes(String(e.contentVersion))) bad('이전 버전(뼈대)의 제1장 저장이라 이어갈 수 없습니다');
   const migratable = record(e) && MIGRATABLE_VERSIONS.includes(String(e.contentVersion)) && record(e.state);
-  if (!record(e) || (e.version !== SAVE_VERSION && e.version !== 2 && e.version !== 1) || (e.contentVersion !== c.contentVersion && !migratable) || !record(e.state)) bad('버전');
+  if (!record(e) || (e.version !== SAVE_VERSION && e.version !== 3 && e.version !== 2 && e.version !== 1) || (e.contentVersion !== c.contentVersion && !migratable) || !record(e.state)) bad('버전');
   const s = e.state;
   // Saves from before run ids belong to the prologue's legacy run (see LEGACY_RUN_ID in the prologue store).
   if (!Object.hasOwn(s, 'runId')) s.runId = 'legacy';
   // chapter1-town-2 → town-3: same shape; people added later start as strangers.
   if (migratable && record(s.affinity)) for (const n of c.npcs) if (!Object.hasOwn(s.affinity, n.id)) s.affinity[n.id] = 0;
-  if (e.version !== SAVE_VERSION) {
+  if (e.version !== SAVE_VERSION && e.version !== 3) {
     if (s.phase === 'finale' || s.finale != null) bad('이전 결말');
     s.finale = null;
   }
+  // v4 adds collected words, offering coins, items and today's gifts. A knowledge record already read becomes its word.
+  if (e.version !== SAVE_VERSION) {
+    const clues = Array.isArray(s.clues) ? s.clues : [];
+    s.words = clues.filter(id => typeof id === 'string' && Object.hasOwn(RETIRED_CLUE_WORDS, id)).map(id => RETIRED_CLUE_WORDS[id as string]);
+    s.clues = clues.filter(id => !(typeof id === 'string' && Object.hasOwn(RETIRED_CLUE_WORDS, id)));
+    s.coins = c.rules.dailyCoins; s.items = {}; s.gifted = [];
+  }
   const keys = ['finale', 'phase', 'day', 'slot', 'locationId', 'guard', 'affinity', 'talked', 'chatted', 'pendingTalk', 'clues', 'presented', 'flags',
-    'identified', 'accusedTonight', 'nodeId', 'attempts', 'log', 'name', 'revision', 'runId'];
+    'identified', 'accusedTonight', 'nodeId', 'attempts', 'log', 'name', 'revision', 'runId', 'words', 'coins', 'items', 'gifted'];
   if (Object.hasOwn(s, 'entranceSealed')) {
     if (s.entranceSealed !== true || s.identified !== true) bad('서고 각인');
     keys.push('entranceSealed');
@@ -67,6 +76,10 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
   if (!record(s.affinity) || !sameSet(Object.keys(s.affinity), new Set(c.npcs.map(n => n.id)))
     || !Object.values(s.affinity).every(v => Number.isInteger(v) && Number(v) >= 0 && Number(v) <= c.rules.affinityMax)) bad('affinity');
 
+  if (!uniqueOf(s.words, new Set(c.words.map(w => w.id)))) bad('words');
+  if (!Number.isInteger(s.coins) || Number(s.coins) < 0 || Number(s.coins) > c.rules.coinMax) bad('coins');
+  if (!record(s.items) || !Object.entries(s.items).every(([id, n]) => c.items.some(x => x.id === id) && Number.isInteger(n) && Number(n) >= 1 && Number(n) <= 99)) bad('items');
+  if (!uniqueOf(s.gifted, new Set(c.npcs.map(n => n.id)))) bad('gifted');
   if (!uniqueOf(s.talked, new Set(c.talks.map(t => t.id)))) bad('talked');
   const talked = s.talked.map(id => c.talks.find(t => t.id === id)!);
   if (talked.some(t => t.fromDay !== undefined && t.fromDay > Number(s.day))) bad('talked 날짜');
@@ -114,9 +127,13 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
         !rules.occupants(c, state, state.locationId).some(o => o.id === cursor.who) ||
         typeof cursor.who !== 'string' || typeof cursor.prepaid !== 'boolean' ||
         !Number.isInteger(cursor.index) || Number(cursor.index) < 0) bad('대화 위치');
+    if (Object.keys(cursor).some(k => !['who', 'talkId', 'index', 'choiceId', 'prepaid', 'giftId'].includes(k))) bad('대화 필드');
     const view = rules.conversation(c, state)!;
     if (!view.line || (cursor.choiceId !== null && !view.choice)) bad('대화 문장');
-    if (cursor.prepaid) {
+    if (Object.hasOwn(cursor, 'giftId')) {
+      if (!view.item || cursor.talkId !== null || cursor.choiceId !== null || cursor.prepaid !== true || !(state.items[view.item.id] > 0)
+        || state.gifted.includes(cursor.who as string)) bad('선물');
+    } else if (cursor.prepaid) {
       if (!view.talk?.choices || view.talk.who !== cursor.who || !state.talked.includes(view.talk.id) ||
           (!view.choice && !view.atEnd)) bad('이전 대화');
     } else if ((rules.nextTalk(c, state, cursor.who)?.id ?? null) !== cursor.talkId) bad('대화 조건');
@@ -138,6 +155,9 @@ export interface Chapter1Store {
   enter: (locationId: string) => void;
   leave: () => void;
   interact: (who: string) => void;
+  collectWord: (wordId: string) => void;
+  buy: (itemId: string) => void;
+  gift: (itemId: string) => void;
   answer: (choiceId: string) => void;
   nextLine: () => void;
   beginNight: () => void;
@@ -192,6 +212,9 @@ export function createChapter1Store(storage?: StorageLike, c: Chapter1Content = 
       enter: id => act(s => rules.enter(c, s, id), '지금은 그곳에 갈 수 없습니다.'),
       leave: () => act(s => rules.leave(c, s)),
       interact: who => act(s => rules.interact(c, s, who)),
+      collectWord: id => act(s => rules.collectWord(c, s, id)),
+      buy: id => act(s => rules.buy(c, s, id), '동전이 모자랍니다.'),
+      gift: id => act(s => rules.gift(c, s, id)),
       answer: id => act(s => rules.answerTalk(c, s, id)),
       nextLine: () => act(s => rules.nextLine(c, s)),
       beginNight: () => act(s => rules.beginNight(c, s)),

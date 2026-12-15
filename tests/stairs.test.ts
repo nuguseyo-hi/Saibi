@@ -6,8 +6,8 @@ import { accepts, floorY, left, stairs, surface, top } from '../src/chapter1/lib
 
 test('빌려온 계단은 현재 빈칸의 답만 받고 미완성 계단을 넘지 못한다', () => {
   for (const [i, step] of stairs.steps.entries()) {
-    assert.ok(accepts(i, step.id));
-    assert.ok(!accepts(i + 1, step.id));
+    assert.ok(accepts(i, step.word));
+    assert.ok(!accepts(i + 1, step.word));
     assert.equal(surface(1200, i).gate, false);
     assert.equal(surface(1200, i).right, left(i));
     assert.equal(surface(left(i), i + 1).floor, top(i));
@@ -21,8 +21,21 @@ test('빌려온 계단은 현재 빈칸의 답만 받고 미완성 계단을 넘
 test('계단의 중복 답과 누락된 발판을 거부한다', () => {
   const data = structuredClone(raw);
   const steps = data.library.stairs.steps;
-  steps[1].answer = steps[0].answer;
+  steps[1].word = steps[0].word;
   assert.throws(() => parseChapter1(data), /library.stairs/);
   steps.splice(1, 1);
   assert.throws(() => parseChapter1(data), /library.stairs/);
+});
+
+test('계단의 답은 낮의 글에서 찾을 수 있는 낱말이어야 한다', () => {
+  const data = structuredClone(raw);
+  data.library.stairs.steps[0].word = 'nowhere';
+  assert.throws(() => parseChapter1(data), /library.stairs.owl.word/);
+  const hidden = structuredClone(raw);
+  hidden.words.push({ id: 'moon', text: '달' });
+  hidden.library.stairs.steps[0].word = 'moon';
+  assert.throws(() => parseChapter1(hidden), /낮에 찾을 수 없는 단어/);
+  const typo = structuredClone(raw);
+  typo.talks.find(t => t.id === 'shelf_crests')!.lines[2].text = '‘[[올뻬미]]’';
+  assert.throws(() => parseChapter1(typo), /모르는 단어/);
 });

@@ -12,6 +12,10 @@ export interface Chapter1State {
   guard: number; affinity: Record<string, number>;
   talked: string[]; chatted: string[]; pendingTalk: TalkCursor | null;
   clues: string[]; presented: string[]; flags: string[];
+  /** Words picked out of day text (`words` ids), in the order found. */
+  words: string[];
+  /** Offering coins, shop items held (id → count) and the people given a gift today. */
+  coins: number; items: Record<string, number>; gifted: string[];
   entranceSealed?: true;
   door?: import('./library/memories.ts').DoorProgress;
   identified: boolean; accusedTonight: boolean;
@@ -24,6 +28,8 @@ export interface TalkCursor {
   who: string; talkId: string | null; index: number; choiceId: string | null;
   /** Old saves already granted the base reward before the question. */
   prepaid: boolean;
+  /** A gift being handed over (`items` id); the exchange is the two gift lines. */
+  giftId?: string;
 }
 const clamp = (v: number, max = 100) => Math.max(0, Math.min(max, v));
 export function nodeMode(c: Chapter1Content, id: string): NodeMode { return c.nodeModes[id] ?? 'dialogue'; }
@@ -38,7 +44,7 @@ export function belongsToRun(p: Pick<Chapter1State, 'runId' | 'name'> | null, ru
 export function initialChapter1(c: Chapter1Content, name: string, runId: string): Chapter1State {
   return { finale: null, phase: 'map', day: 1, slot: 0, locationId: null, guard: c.rules.guardStart, affinity: Object.fromEntries(c.npcs.map(n => [n.id, 0])),
     talked: [], chatted: [], pendingTalk: null, clues: [], presented: [], flags: [], identified: false, accusedTonight: false,
-    nodeId: null, attempts: 0, log: [], name, revision: 1, runId };
+    nodeId: null, attempts: 0, log: [], name, revision: 1, runId, words: [], coins: c.rules.dailyCoins, items: {}, gifted: [] };
 }
 
 // ---- Day: map, locations, people ----
@@ -84,17 +90,21 @@ export function conversation(c: Chapter1Content, s: Chapter1State) {
   const { who, talkId, index, choiceId } = cursor;
   const talk = c.talks.find(t => t.id === talkId);
   const choice = talk?.choices?.find(x => x.id === choiceId);
-  const lines: TalkLine[] = choice
+  const item = cursor.giftId ? c.items.find(x => x.id === cursor.giftId) : undefined;
+  const npc = c.npcs.find(n => n.id === who);
+  const lines: TalkLine[] = item && npc
+    ? [{ speaker: 'player', text: `(${item.name}${objectParticle(item.name)} 건넨다.)` }, { speaker: who, text: npc.likes.includes(item.id) ? npc.gift.liked : npc.gift.normal }]
+    : choice
     ? [{ speaker: 'player', text: choice.text }, { speaker: who, text: choice.reply }]
     : talk?.lines ?? [{ speaker: isNpc(c, who) ? who : 'narrator', text: chatter(c, s, who) }];
   const atEnd = index === lines.length - 1;
-  return { line: lines[index], atEnd, choices: atEnd && !choice ? talk?.choices : undefined, talk, choice };
+  return { line: lines[index], atEnd, choices: atEnd && !choice && !item ? talk?.choices : undefined, talk: item ? undefined : talk, choice, item };
 }
 
 function showLine(c: Chapter1Content, s: Chapter1State, pendingTalk: TalkCursor): Chapter1State {
   const next = { ...s, pendingTalk };
   const { speaker, text } = conversation(c, next)!.line;
-  return { ...next, log: [...s.log, { speaker, text }] };
+  return { ...next, log: [...s.log, { speaker, text: plainText(text) }] };
 }
 
 export function interact(c: Chapter1Content, s: Chapter1State, who: string): Chapter1State | null {
@@ -114,6 +124,12 @@ export function nextLine(c: Chapter1Content, s: Chapter1State): Chapter1State | 
   if (!view.atEnd) return showLine(c, s, { ...cursor, index: cursor.index + 1 });
   const { who, prepaid } = cursor, { talk, choice } = view;
   const npc = isNpc(c, who), firstChat = npc && !s.chatted.includes(who);
+  if (view.item) {
+    const loved = c.npcs.find(n => n.id === who)!.likes.includes(view.item.id), left = (s.items[view.item.id] ?? 0) - 1;
+    const items = { ...s.items }; if (left > 0) items[view.item.id] = left; else delete items[view.item.id];
+    return { ...s, pendingTalk: null, items, gifted: [...s.gifted, who],
+      affinity: { ...s.affinity, [who]: clamp(s.affinity[who] + (loved ? c.rules.giftLiked : c.rules.giftNormal), c.rules.affinityMax) } };
+  }
   const base = prepaid ? 0 : talk ? talk.affinity : firstChat ? c.rules.dailyChatAffinity : 0;
   const afterBase = clamp(s.affinity[who] + base, c.rules.affinityMax);
   const add = (ids: string[], id?: string) => id && !ids.includes(id) ? [...ids, id] : ids;
@@ -121,6 +137,43 @@ export function nextLine(c: Chapter1Content, s: Chapter1State): Chapter1State | 
     affinity: npc ? { ...s.affinity, [who]: clamp(afterBase + (choice?.affinity ?? 0), c.rules.affinityMax) } : s.affinity,
     chatted: firstChat ? [...s.chatted, who] : s.chatted,
     clues: add(s.clues, talk?.clue), flags: add(s.flags, talk?.flag) };
+}
+// ---- Day activities: words, the shop, gifts ----
+/** Korean object particle for a noun: 을 after a final consonant, else 를. */
+export const objectParticle = (noun: string) => { const c = noun.charCodeAt(noun.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? '을' : '를'; };
+const MARKER = /\[\[([^\]]+)\]\]/g;
+/** Line text without word markers, for the log and anything read aloud. */
+export const plainText = (text: string) => text.replace(MARKER, '$1');
+/** The collectible words in a line, in order. */
+export function lineWords(c: Chapter1Content, text: string): string[] {
+  return [...text.matchAll(MARKER)].map(m => c.words.find(w => w.text === m[1])!.id);
+}
+/** Picks up a word that is on the line being read right now. Reading is free; it never spends time. */
+export function collectWord(c: Chapter1Content, s: Chapter1State, wordId: string): Chapter1State | null {
+  const line = conversation(c, s)?.line;
+  if (s.phase !== 'location' || !line || s.words.includes(wordId) || !lineWords(c, line.text).includes(wordId)) return null;
+  return { ...s, words: [...s.words, wordId] };
+}
+/** The shop counter stands in the current place right now. */
+export function atShop(c: Chapter1Content, s: Chapter1State): boolean {
+  return s.phase === 'location' && !s.pendingTalk && !!s.locationId && occupants(c, s, s.locationId).some(p => c.objects.find(o => o.id === p.id)?.shop);
+}
+export function buy(c: Chapter1Content, s: Chapter1State, itemId: string): Chapter1State | null {
+  const item = c.items.find(x => x.id === itemId);
+  if (!item || !atShop(c, s) || s.coins < item.price) return null;
+  return { ...s, coins: s.coins - item.price, items: { ...s.items, [item.id]: (s.items[item.id] ?? 0) + 1 } };
+}
+/** A gift can follow the last line of a conversation with a person, once per person a day. */
+export function canGift(c: Chapter1Content, s: Chapter1State): boolean {
+  const cur = s.pendingTalk, view = conversation(c, s);
+  return !!cur && !!view && view.atEnd && !view.choices && !view.item && isNpc(c, cur.who) && !s.gifted.includes(cur.who)
+    && Object.keys(s.items).length > 0;
+}
+/** Closes the current conversation (its rewards included), then hands the item over. */
+export function gift(c: Chapter1Content, s: Chapter1State, itemId: string): Chapter1State | null {
+  if (!canGift(c, s) || !(s.items[itemId] > 0)) return null;
+  const who = s.pendingTalk!.who, closed = nextLine(c, s)!;
+  return showLine(c, closed, { who, talkId: null, index: 0, choiceId: null, prepaid: true, giftId: itemId });
 }
 /** Night may begin from the map at any time; unused slots are simply lost. */
 export function beginNight(c: Chapter1Content, s: Chapter1State): Chapter1State | null {
@@ -192,5 +245,6 @@ export function failInfiltration(c: Chapter1Content, s: Chapter1State): Chapter1
 }
 export function endNight(c: Chapter1Content, s: Chapter1State): Chapter1State | null {
   if (s.phase !== 'night' || !s.nodeId || nodeMode(c, s.nodeId) !== 'end') return null;
-  return { ...s, phase: 'map', day: s.day + 1, slot: 0, locationId: null, chatted: [], attempts: 0, accusedTonight: false, nodeId: null };
+  return { ...s, phase: 'map', day: s.day + 1, slot: 0, locationId: null, chatted: [], gifted: [], coins: Math.min(c.rules.coinMax, s.coins + c.rules.dailyCoins),
+    attempts: 0, accusedTonight: false, nodeId: null };
 }

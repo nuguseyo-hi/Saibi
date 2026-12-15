@@ -12,8 +12,16 @@ export interface NpcDef {
    * Speakers without one use the prologue's plain dialogue frame. */
   portraits?: Record<string, string>;
   townPortraits?: Record<string, string>;
+  /** Shop items this person loves (`items` ids), and how they answer a loved or an ordinary gift. */
+  likes: string[];
+  gift: { liked: string; normal: string };
 }
-export interface ObjectDef { id: string; name: string; sprite?: string; height?: number; lift?: number }
+export interface ObjectDef { id: string; name: string; sprite?: string; height?: number; lift?: number;
+  /** The general store counter: E opens the shop instead of a conversation. */
+  shop?: true }
+/** A word the apostle can pick out of day text, written `[[text]]` in a line. Stair answers are words. */
+export interface WordDef { id: string; text: string }
+export interface ItemDef { id: string; name: string; price: number; text: string }
 export interface TownActivity {
   sprite: string; height: number; inset: number;
   effect?: 'music' | 'steam' | 'glow';
@@ -29,6 +37,8 @@ export interface TalkDef {
 export interface ClueDef { id: string; name: string; text: string; present?: { reply: string; guardDelta: number } }
 export interface Chapter1Rules {
   slots: string[]; guardStart: number; infiltrateAt: number; vaultAt: number; failGuard: number; attemptsPerNight: number; dailyChatAffinity: number; affinityMax: number;
+  /** Coins from the church offering box each morning (capped), and the affinity a loved or an ordinary gift adds. */
+  dailyCoins: number; coinMax: number; giftLiked: number; giftNormal: number;
 }
 export interface AccuseDef { confessor: string; requiresAll: string[]; requiresAny: string[]; correctGuard: number; wrongGuard: number; correct: string[]; wrong: string }
 export type NodeMode = 'dialogue' | 'present' | 'end';
@@ -68,15 +78,15 @@ export interface Chapter1Content {
     };
     stairs: {
       background: string; stamp: string; next: string; narration: string[];
-      /** Each answer is day knowledge: `clue` is the notebook record that teaches it, `source` names where it
-       * came from, `hint` tells a player who missed it where to look. Knowing it is not required to answer. */
-      steps: { id: string; question: string; answer: string; memory: string; clue: string; source: string; hint: string }[];
+      /** Each answer is a word (`words` id) found in day text; the book only offers words the apostle picked up. */
+      steps: { id: string; question: string; word: string; memory: string }[];
     };
     puppet: string; stamp: string; narration: string[];
   };
   room: { image: string; greeting: string; evening: string };
   contentVersion: string; title: string; characterId: string; confessorName: string; rules: Chapter1Rules;
   npcs: NpcDef[]; objects: ObjectDef[]; locations: LocationDef[]; talks: TalkDef[]; idle: Record<string, string[]>;
+  words: WordDef[]; items: ItemDef[];
   clues: ClueDef[]; accuse: AccuseDef; nights: { day: number; startNodeId: string }[]; repeatNightStartNodeId: string;
   nightArt: {
     transcript: string; anonymous: string; prayer: string;
@@ -144,8 +154,8 @@ export function parseChapter1(input: unknown): Chapter1Content {
     && Array.isArray(stairs.narration) && stairs.narration.length > 0 && stairs.narration.every(nonempty)
     && Array.isArray(stairs.steps) && stairs.steps.length === 4, 'library.stairs');
   uniqueIds(stairs.steps, 'library.stairs');
-  check(stairs.steps.every(step => [step.question, step.answer, step.memory].every(nonempty))
-    && new Set(stairs.steps.map(step => step.answer)).size === 4, 'library.stairs.steps');
+  check(stairs.steps.every(step => [step.question, step.word, step.memory].every(nonempty))
+    && new Set(stairs.steps.map(step => step.word)).size === 4, 'library.stairs.steps');
   const room = input.room;
   check(record(room) && asset(room.image) && nonempty(room.greeting) && nonempty(room.evening), 'room');
   const scenario = parseScenario(input.scenario);
@@ -155,6 +165,7 @@ export function parseChapter1(input: unknown): Chapter1Content {
   check(record(r) && Array.isArray(r.slots) && r.slots.length >= 1 && r.slots.every(nonempty) && int(r.guardStart, 0, 100) && int(r.infiltrateAt, 0, 100)
     && int(r.failGuard, 0, 100) && int(r.attemptsPerNight, 1, 10) && int(r.dailyChatAffinity, 0, 100) && int(r.affinityMax, 1, 1000) && r.guardStart > r.infiltrateAt, 'rules');
   check(int(r.vaultAt, 0, r.infiltrateAt), 'rules.vaultAt');
+  check(int(r.dailyCoins, 0, 100) && int(r.coinMax, r.dailyCoins as number, 999) && int(r.giftLiked, 0, 100) && int(r.giftNormal, 0, r.giftLiked as number), 'rules.coins/gifts');
   const memories = input.memories;
   check(record(memories) && Array.isArray(memories.fragments) && Array.isArray(memories.doors), 'memories');
   uniqueIds(memories.fragments, 'fragments');
@@ -176,8 +187,11 @@ export function parseChapter1(input: unknown): Chapter1Content {
   const npcIds = uniqueIds(input.npcs, 'npc');
   for (const n of input.npcs) check(record(n) && nonempty(n.name) && nonempty(n.role) && color(n.color) && color(n.accent) && typeof n.accusable === 'boolean', `npc ${String((n as Record<string, unknown>).id)}`);
   const entityIds = uniqueIds(input.objects, 'object', new Set(npcIds));
+  for (const o of input.objects as Record<string, unknown>[]) check(o.shop === undefined || o.shop === true, `object ${String(o.id)}.shop`);
   for (const n of input.npcs as Record<string, unknown>[]) {
     check(n.sprite === undefined || asset(n.sprite), `npc ${String(n.id)}.sprite`);
+    check(Array.isArray(n.likes) && n.likes.length > 0 && n.likes.every(x => typeof x === 'string') && record(n.gift)
+      && nonempty(n.gift.liked) && nonempty(n.gift.normal), `npc ${String(n.id)}.likes/gift`);
     check(n.townSprite === undefined || asset(n.townSprite), `npc ${String(n.id)}.townSprite`);
     check(n.portraits === undefined || (record(n.portraits) && asset(n.portraits.neutral) && Object.values(n.portraits).every(asset)), `npc ${String(n.id)}.portraits`);
     if (n.portraits) {
@@ -227,10 +241,12 @@ export function parseChapter1(input: unknown): Chapter1Content {
     if (c.present !== undefined) check(record(c.present) && nonempty(c.present.reply) && int(c.present.guardDelta, -100, 100), `clue ${c.id}.present`);
   }
 
-  const stairSteps = (input.library as Chapter1Content['library']).stairs.steps;
-  for (const step of stairSteps) check(clueIds.has(step.clue) && !input.clues.find(c => c.id === step.clue)!.present
-    && nonempty(step.source) && nonempty(step.hint), `library.stairs.${step.id} knowledge`);
-  check(new Set(stairSteps.map(step => step.clue)).size === stairSteps.length, 'library.stairs knowledge');
+  check(Array.isArray(input.words) && input.words.length > 0 && Array.isArray(input.items) && input.items.length > 0, 'words/items');
+  const wordIds = uniqueIds(input.words, 'word'), itemIds = uniqueIds(input.items, 'item');
+  check(input.words.every(w => record(w) && nonempty(w.text) && !/[[\]]/.test(w.text as string))
+    && new Set(input.words.map(w => w.text)).size === input.words.length, 'words');
+  for (const it of input.items) check(record(it) && nonempty(it.name) && nonempty(it.text) && int(it.price, 1, r.coinMax as number), `item ${String((it as Record<string, unknown>).id)}`);
+  for (const step of (input.library as Chapter1Content['library']).stairs.steps) check(wordIds.has(step.word), `library.stairs.${step.id}.word`);
 
   check(Array.isArray(input.locations) && input.locations.length > 0, 'locations');
   const flags = new Set<string>();
@@ -285,6 +301,17 @@ export function parseChapter1(input: unknown): Chapter1Content {
   }
   check(record(input.idle), 'idle');
   for (const id of entityIds) check(Array.isArray(input.idle[id]) && input.idle[id].length > 0 && input.idle[id].every(nonempty), `idle.${id}`);
+  // Collectible words are written [[text]]; every marker must name a known word, and every stair answer must be findable.
+  const texts = new Map((input.words as WordDef[]).map(w => [w.text, w.id])), found = new Set<string>();
+  const markedIn = (text: string, where: string) => {
+    check(!/\[\[(?![^\]]+\]\])/.test(text), `${where}: 닫히지 않은 단어 표시`);
+    for (const m of text.matchAll(/\[\[([^\]]+)\]\]/g)) { check(texts.has(m[1]), `${where}: 모르는 단어 ${m[1]}`); found.add(texts.get(m[1])!); }
+  };
+  for (const t of input.talks as TalkDef[]) for (const x of t.lines) markedIn(x.text, `talk ${t.id}`);
+  for (const [id, lines] of Object.entries(input.idle as Record<string, string[]>)) for (const x of lines) markedIn(x, `idle.${id}`);
+  for (const step of (input.library as Chapter1Content['library']).stairs.steps) check(found.has(step.word), `library.stairs.${step.id}: 낮에 찾을 수 없는 단어`);
+  for (const n of input.npcs as NpcDef[]) check(n.likes.every(x => itemIds.has(x)), `npc ${n.id}.likes`);
+  check((input.objects as ObjectDef[]).some(o => o.shop && placed.has(o.id)), 'shop counter');
   for (const l of input.locations as LocationDef[]) if (l.hiddenUntilFlag) check(flags.has(l.hiddenUntilFlag), `location ${l.id}: 열리는 경로 없음`);
 
   const nodeIds = new Set(scenario.nodes.map(n => n.id));
