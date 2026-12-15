@@ -68,7 +68,9 @@ export interface Chapter1Content {
     };
     stairs: {
       background: string; stamp: string; next: string; narration: string[];
-      steps: { id: string; question: string; answer: string; memory: string }[];
+      /** Each answer is day knowledge: `clue` is the notebook record that teaches it, `source` names where it
+       * came from, `hint` tells a player who missed it where to look. Knowing it is not required to answer. */
+      steps: { id: string; question: string; answer: string; memory: string; clue: string; source: string; hint: string }[];
     };
     puppet: string; stamp: string; narration: string[];
   };
@@ -224,6 +226,11 @@ export function parseChapter1(input: unknown): Chapter1Content {
     check(record(c) && nonempty(c.name) && nonempty(c.text), `clue ${String((c as Record<string, unknown>).id)}`);
     if (c.present !== undefined) check(record(c.present) && nonempty(c.present.reply) && int(c.present.guardDelta, -100, 100), `clue ${c.id}.present`);
   }
+
+  const stairSteps = (input.library as Chapter1Content['library']).stairs.steps;
+  for (const step of stairSteps) check(clueIds.has(step.clue) && !input.clues.find(c => c.id === step.clue)!.present
+    && nonempty(step.source) && nonempty(step.hint), `library.stairs.${step.id} knowledge`);
+  check(new Set(stairSteps.map(step => step.clue)).size === stairSteps.length, 'library.stairs knowledge');
 
   check(Array.isArray(input.locations) && input.locations.length > 0, 'locations');
   const flags = new Set<string>();

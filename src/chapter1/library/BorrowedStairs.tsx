@@ -21,18 +21,21 @@ function chime(index: number) {
 
 interface Props {
   count: number;
+  /** Clue ids the apostle holds: day knowledge shows in the record beside the current step. */
+  known: readonly string[];
   finished: boolean;
   disabled: boolean;
   reduced: boolean;
   advance: () => void;
 }
 
-export function BorrowedStairs({ count, finished, reduced, disabled, advance }: Props) {
+export function BorrowedStairs({ count, known, finished, reduced, disabled, advance }: Props) {
   const [selected, select] = useState('');
   const [wrong, setWrong] = useState(false);
   const [copy, setCopy] = useState<{ x: number; y: number } | null>(null);
   const slot = useRef<HTMLButtonElement>(null);
   const current = stairs.steps[count];
+  const record = current && known.includes(current.clue) ? chapter1.clues.find(c => c.id === current.clue) : undefined;
 
   function place(id: string) {
     if (disabled || !current || !id) return;
@@ -81,6 +84,12 @@ export function BorrowedStairs({ count, finished, reduced, disabled, advance }: 
       <span aria-live="polite">{wrong ? '다른 답을 옮겨 보세요.' : current.question}</span>
       <button ref={slot} aria-disabled={!selected} aria-label={current.question + ' 빈칸'} onClick={() => place(selected)}>〔　　 〕</button>
     </div>}
+    {current && <aside className="borrow-record" key={current.id} data-known={!!record} aria-live="polite">
+      <small>✦　낮의 기록</small>
+      {record
+        ? <><h3>{current.source}</h3><p>{record.text.replace(/^[^:]{1,24}:\s*/, '')}</p></>
+        : <><h3>아직 모르는 기록</h3><p>{current.hint}</p></>}
+    </aside>}
     {copy && <span className="borrow-copy" style={{ left: copy.x, top: copy.y }}>{words.find(w => w.id === selected)?.answer}</span>}
     {finished && <strong className="borrow-stamp">{stairs.stamp}</strong>}
   </div>;

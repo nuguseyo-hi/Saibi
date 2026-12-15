@@ -64,11 +64,11 @@ test('time slots: entering uses the slot, closed places stay shut, evening ends 
   s.getState().enter('cottage');
   assert.equal(p(s).phase, 'map', 'hidden until someone mentions it');
   s.getState().enter('library');
-  assert.deepEqual(occupants(chapter1, p(s), 'library').map(x => x.id), ['librarian', 'ida']);
+  assert.deepEqual(occupants(chapter1, p(s), 'library').map(x => x.id), ['librarian', 'ida', 'shelf']);
   s.getState().leave();
   assert.equal(p(s).slot, 1);
   s.getState().enter('library');
-  assert.deepEqual(occupants(chapter1, p(s), 'library').map(x => x.id), ['librarian', 'evan']);
+  assert.deepEqual(occupants(chapter1, p(s), 'library').map(x => x.id), ['librarian', 'evan', 'shelf']);
   s.getState().leave();
   s.getState().enter('library');
   assert.equal(p(s).phase, 'map', 'library is closed in the evening');
@@ -169,7 +169,7 @@ test('full day loop: village clues → anonymous confession → accusation → i
   assert.ok(p(s).flags.includes('knows_cottage'));
   visit(s, 'library', ['librarian', 'evan']);
   visit(s, 'cottage', ['window']);
-  assert.deepEqual([...p(s).clues].sort(), ['librarian_ink', 'mage_script', 'notice', 'tally'].sort());
+  assert.deepEqual([...p(s).clues].sort(), ['k_swallow', 'librarian_ink', 'mage_script', 'notice', 'tally'].sort());
 
   s.getState().beginNight();
   assert.ok(p(s).clues.includes('ink_sleeve'), 'the first night shows the inked sleeve');
@@ -546,4 +546,27 @@ test('파편의 대사와 문에 필요한 밤을 검증한다',()=>{
   const wrong = structuredClone(raw);
   wrong.memories.doors[1].answer = 'mine';
   assert.throws(()=>parseChapter1(wrong));
+});
+
+test('borrowed stairs: every answer is day knowledge from a book, the weekly sheet or a villager, read for free', () => {
+  const { store: s } = setup();
+  s.getState().start('세라', 'run-a');
+  const steps = chapter1.library.stairs.steps;
+  assert.deepEqual(steps.map(step => step.answer), ['올빼미', '제비', '토끼', '여우']);
+  s.getState().enter('square');
+  for (const who of ['newsstand', 'martha', 'gren']) talkOut(s, who);
+  assert.ok(p(s).clues.includes('k_hare'), 'the weekly sheet on the stall reports the boat race');
+  assert.equal(p(s).slot, 0, 'reading spends no time');
+  s.getState().leave();
+  s.getState().enter('library');
+  talkOut(s, 'shelf');
+  assert.equal(p(s).slot, 1, 'reading the crest book spends no time either');
+  for (const step of steps) {
+    assert.ok(p(s).clues.includes(step.clue), `${step.id} learned by day`);
+    const clue = chapter1.clues.find(c => c.id === step.clue)!;
+    assert.ok(clue.text.includes(step.answer) && !clue.present, `${step.id}: the record holds the answer and cannot be presented`);
+  }
+  // Reading again repeats the page instead of granting anything new.
+  s.getState().interact('shelf');
+  assert.match(conversation(chapter1, p(s))!.line.text, /올빼미/);
 });

@@ -188,10 +188,10 @@
       "next": "증명의 강의실",
       "narration": ["훌륭합니다! 역시 천재란 다르군요.", "그런데…… 방금 무슨 문제를 푸셨더라?"],
       "steps": [
-        { "id": "ice", "question": "물이 얼면 무엇이 되는가?", "answer": "얼음", "memory": "한 번만." },
-        { "id": "dawn", "question": "해가 뜨는 방향은?", "answer": "동쪽", "memory": "이번 시험까지만." },
-        { "id": "year", "question": "한 해는 몇 달인가?", "answer": "열두 달", "memory": "다음부터는 정말 공부할 거야." },
-        { "id": "name", "question": "답안을 쓴 사람은?", "answer": "테오도르", "memory": "이번만 넘기면 돼." }
+        { "id": "owl", "question": "백색 마탑의 첫 인장은?", "answer": "올빼미", "memory": "한 번만.", "clue": "k_owl", "source": "도서관 · 세루스 문장록", "hint": "도서관 서가의 《세루스 문장록》에서 읽을 수 있다." },
+        { "id": "swallow", "question": "나눔빵에 찍는 표식은?", "answer": "제비", "memory": "이번 시험까지만.", "clue": "k_swallow", "source": "마르타와의 대화", "hint": "광장의 빵집 주인 마르타에게 들을 수 있다." },
+        { "id": "hare", "question": "올해 우승한 배의 깃발은?", "answer": "토끼", "memory": "다음부터는 정말 공부할 거야.", "clue": "k_hare", "source": "광장 가판대 · 세루스 주보", "hint": "광장 가판대의 《세루스 주보》에 실려 있다." },
+        { "id": "fox", "question": "종 안쪽의 장인 표식은?", "answer": "여우", "memory": "이번만 넘기면 돼.", "clue": "k_fox", "source": "그렌과의 대화", "hint": "광장의 대장장이 그렌에게 들을 수 있다." }
       ]
     },
     "background": "/assets/chapter1/backgrounds/silent-library.webp",
@@ -424,6 +424,14 @@
       "sprite": "/assets/chapter1/objects/confessional.webp",
       "height": 312,
       "lift": 36
+    },
+    {
+      "id": "shelf",
+      "name": "서가 · 《세루스 문장록》"
+    },
+    {
+      "id": "newsstand",
+      "name": "가판대 · 《세루스 주보》"
     }
   ],
   "locations": [
@@ -498,6 +506,10 @@
               "height": 175,
               "inset": 38
             }
+          },
+          {
+            "id": "shelf",
+            "x": 420
           }
         ],
         [
@@ -518,6 +530,10 @@
               "height": 178,
               "inset": 38
             }
+          },
+          {
+            "id": "shelf",
+            "x": 420
           }
         ],
         null
@@ -558,6 +574,10 @@
           {
             "id": "board",
             "x": 1700
+          },
+          {
+            "id": "newsstand",
+            "x": 1420
           }
         ],
         [
@@ -582,6 +602,10 @@
           {
             "id": "board",
             "x": 1700
+          },
+          {
+            "id": "newsstand",
+            "x": 1420
           }
         ],
         [
@@ -598,6 +622,10 @@
           {
             "id": "board",
             "x": 1700
+          },
+          {
+            "id": "newsstand",
+            "x": 1420
           }
         ]
       ],
@@ -907,6 +935,23 @@
       ]
     },
     {
+      "id": "martha_bread",
+      "who": "martha",
+      "minAffinity": 0,
+      "affinity": 5,
+      "clue": "k_swallow",
+      "lines": [
+        {
+          "speaker": "martha",
+          "text": "이거? 나눔빵이야. 장날 끝나면 형편 어려운 집에 돌리지."
+        },
+        {
+          "speaker": "martha",
+          "text": "위에 제비를 찍어 둬. 봄마다 돌아오는 제비처럼, 나눈 빵도 언젠가 돌아온다고. 우리 어머니가 그러셨어."
+        }
+      ]
+    },
+    {
       "id": "children_meet",
       "who": "children",
       "minAffinity": 0,
@@ -1006,6 +1051,40 @@
       ]
     },
     {
+      "id": "shelf_crests",
+      "who": "shelf",
+      "minAffinity": 0,
+      "affinity": 0,
+      "clue": "k_owl",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "향토사 칸에 꽂힌 얇은 책, 《세루스 문장록》. 마을과 이웃 고장의 인장 그림이 모여 있다."
+        },
+        {
+          "speaker": "narrator",
+          "text": "‘백색 마탑의 첫 인장 — 첫 탑주는 밤새 제자들의 글을 지켜보는 올빼미를 새겼다.’"
+        }
+      ]
+    },
+    {
+      "id": "newsstand_weekly",
+      "who": "newsstand",
+      "minAffinity": 0,
+      "affinity": 0,
+      "clue": "k_hare",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "가판대에 묶음으로 놓인 《세루스 주보》. 누구나 서서 읽고 가는 모양이다."
+        },
+        {
+          "speaker": "narrator",
+          "text": "‘강 축제 나룻배 경주, 올해는 흰 토끼 깃발을 단 「발빠른 토끼호」 우승! 방앗간 집 형제의 쾌거.’"
+        }
+      ]
+    },
+    {
       "id": "window_tally",
       "who": "window",
       "minAffinity": 0,
@@ -1035,6 +1114,23 @@
         {
           "speaker": "gren",
           "text": "값은…… 빵 한 덩이면 되오. 마르타네 걸로."
+        }
+      ]
+    },
+    {
+      "id": "gren_bell",
+      "who": "gren",
+      "minAffinity": 0,
+      "affinity": 5,
+      "clue": "k_fox",
+      "lines": [
+        {
+          "speaker": "gren",
+          "text": "종 고리를 보러 올라갔다가 종 안쪽을 봤소. 처음 종을 부은 장인이 표식을 남겨 놨더군."
+        },
+        {
+          "speaker": "gren",
+          "text": "웅크린 여우 한 마리. 우리 쪽 장인들은 남 안 보이는 데다 제 표식을 새기지. 자랑은 쇠가 대신 하니까."
         }
       ]
     },
@@ -1244,6 +1340,12 @@
       "‘잃어버린 염소를 찾습니다. 이름은 버터.’",
       "장날 안내 아래에 누군가 낙서를 해 두었다. ‘밤의 고해실은 진짜다.’"
     ],
+    "shelf": [
+      "《세루스 문장록》을 다시 펼친다. 첫 탑주는 밤새 제자들의 글을 지켜보는 올빼미를 인장에 새겼다고 적혀 있다."
+    ],
+    "newsstand": [
+      "《세루스 주보》를 다시 훑는다. 강 축제 나룻배 경주의 우승은 흰 토끼 깃발의 ‘발빠른 토끼호’."
+    ],
     "window": [
       "창 너머는 조용하다.",
       "책상 위에 펼쳐진 기초 교본. 밑줄이 빼곡하다.",
@@ -1320,6 +1422,26 @@
       "id": "no_answer",
       "name": "정답 없는 하루",
       "text": "노엘은 ‘정답이 없는 하루를 어떻게 살아야 하느냐’고 중얼거렸다."
+    },
+    {
+      "id": "k_owl",
+      "name": "백색 마탑의 첫 인장",
+      "text": "《세루스 문장록》: 첫 탑주는 밤새 제자들의 글을 지켜보는 올빼미를 인장에 새겼다."
+    },
+    {
+      "id": "k_swallow",
+      "name": "나눔빵의 표식",
+      "text": "마르타: 나눔빵에는 제비를 찍는다. 봄마다 돌아오는 제비처럼, 나눈 빵도 언젠가 돌아온다고."
+    },
+    {
+      "id": "k_hare",
+      "name": "올해의 우승 깃발",
+      "text": "《세루스 주보》: 강 축제 나룻배 경주는 흰 토끼 깃발을 단 ‘발빠른 토끼호’가 우승했다."
+    },
+    {
+      "id": "k_fox",
+      "name": "종 안쪽의 표식",
+      "text": "그렌: 교회 종 안쪽에는 처음 종을 부은 장인의 표식, 웅크린 여우가 새겨져 있다."
     }
   ],
   "accuse": {
