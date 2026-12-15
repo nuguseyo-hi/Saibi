@@ -11,7 +11,7 @@ import { initialEnvironment } from '../src/prologue/environment.ts';
 type Store=ReturnType<typeof createPrologueStore>;
 function setup(){const values=new Map<string,string>();const storage={getItem:(k:string)=>values.get(k)??null,setItem:(k:string,v:string)=>{values.set(k,v);}};return{values,storage,s:createPrologueStore(storage)};}
 function advance(s:Store,id:string){for(let i=0;i<80&&s.getState().progress.nodeId!==id;i++)s.getState().advance(s.getState().progress.nodeId);assert.equal(s.getState().progress.nodeId,id);}
-function enter(s:Store){s.getState().start();advance(s,'rescue');s.getState().choose('rescue','yes');advance(s,'threat');s.getState().choose('threat','called');advance(s,'questions');for(const q of questions){s.getState().ask(q.id);s.getState().advance(q.nodeId);}s.getState().finishQuestions();s.getState().enter();cue(s);}
+function enter(s:Store){s.getState().start();advance(s,'rescue');s.getState().choose('rescue','yes');advance(s,'threat');s.getState().choose('threat','called');advance(s,'questions');for(const q of questions){s.getState().ask(q.id);s.getState().advance(q.nodeId);}s.getState().finishQuestions();s.getState().enter();assert.equal(s.getState().progress.cue,null);}
 function touch(s:Store,id:string){const o=dungeon.rooms.find(r=>r.id===s.getState().progress.dungeon.roomId)!.objects.find(o=>o.id===id)!;return s.getState().touch(id,null,false,o);}
 function erase(s:Store,word:string){const id=s.getState().progress.dungeon.roomId;return s.getState().editStroke(id,strokeAcross(id,word),strikeRoom(id).anchor);}
 function cue(s:Store){for(let i=0;i<5&&s.getState().progress.cue;i++)s.getState().cueNext();}
@@ -162,4 +162,20 @@ test('each new performance gets its own run id; saves from before run ids are th
  assert.equal(decodePrologue(values.get(PROLOGUE_SAVE_KEY)!).runId,second);
  const old=JSON.parse(values.get(PROLOGUE_SAVE_KEY)!);delete old.state.runId;assert.equal(decodePrologue(JSON.stringify(old)).runId,'legacy');
  old.state.runId='';assert.throws(()=>decodePrologue(JSON.stringify(old)));
+});
+
+test('corridor controls remain available on entry and when resuming retired tutorials',()=>{
+ const {s,values}=setup();enter(s);
+ const original=JSON.parse(values.get(PROLOGUE_SAVE_KEY)!);
+ for(const id of ['corridor_intro','corridor_hint']){
+  const old=structuredClone(original);
+  old.state.cue={id,index:0};
+  const restored=decodePrologue(JSON.stringify(old));
+  assert.equal(restored.cue,null);
+  assert.equal(restored.events.filter(x=>x===id).length,1);
+  assert.deepEqual(restored.corridor,original.state.corridor);
+ }
+ touch(s,'trust_bridge');
+ assert.equal(s.getState().progress.cue,null);
+ assert.equal(s.getState().progress.dungeon.stability,3);
 });

@@ -95,6 +95,11 @@ export function decodePrologue(raw:string):PrologueState {
  if(decoded.altar.light1Off!==altarInkOff('light1',decoded.altarStrokes.light1)||decoded.altar.light2Off!==altarInkOff('light2',decoded.altarStrokes.light2))throw new Error('제단 취소선과 조명 불일치');
  if(legacyGeometry)decoded.dungeon.position={...dungeon.rooms.find(r=>r.id===decoded.dungeon.roomId)!.start};
  decoded.dungeon.position=safeRealmPosition(decoded,decoded.dungeon.position,decoded.dungeon.roomId);
+ // The corridor tutorial now lives in the bookmark, including on older saves.
+ if(decoded.cue?.id==='corridor_intro'||decoded.cue?.id==='corridor_hint'){
+  decoded.events=[...new Set([...decoded.events,decoded.cue.id])];
+  decoded.cue=null;
+ }
  return decoded;
 }
 /** Removing a floor returns the observer to the nearest surviving edge, not a distant spawn. */
@@ -139,7 +144,7 @@ export function createPrologueStore(storage?:StorageLike) {
    ask:id=>{const p=get().progress,q=questions.find(q=>q.id===id);if(p.phase!=='story'||p.nodeId!=='questions'||!q)return;change(move({...p,questions:p.questions.includes(id)?p.questions:[...p.questions,id],log:[...p.log,{speaker:'player',text:q.text}]},q.nodeId));},
    collect:id=>{const p=get().progress;if(p.phase!=='story'||!meta[p.nodeId].segments?.some(s=>s.keywordId===id)||p.keywords.includes(id))return;change({...p,keywords:[...p.keywords,id]});},
    finishQuestions:()=>{const p=get().progress;if(p.phase==='story'&&p.nodeId==='questions'&&questions.every(q=>p.questions.includes(q.id)))change(move(p,'infiltrate'));},
-   enter:()=>{const p=get().progress;if(p.phase!=='story'||p.nodeId!=='infiltrate'||p.guard!==0)return;change({...p,phase:'dungeon',cue:{id:'corridor_intro',index:0}});},
+   enter:()=>{const p=get().progress;if(p.phase!=='story'||p.nodeId!=='infiltrate'||p.guard!==0)return;change({...p,phase:'dungeon',events:event(p.events,'corridor_intro'),cue:null});},
    name:value=>{const p=get().progress;if(p.phase!=='story'||meta[p.nodeId].mode!=='name')return;if(!validName(value)){set({actionError:'이름은 공백을 제외하고 1~20자로 입력해 주세요.'});return;}change(move({...p,name:value.trim()},getDialogue(scenario,p.nodeId).next!));},
    fall:()=>{const p=get().progress;if(!['dungeon','core'].includes(p.phase)||p.cue)return;const room=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;change({...p,dungeon:{...p.dungeon,position:safeRealmPosition(p,room.start,room.id)}});},
    altarEditInk:(id,stroke,position)=>{
@@ -216,7 +221,7 @@ export function createPrologueStore(storage?:StorageLike) {
     if(p.dungeon.roomId==='betrayal'&&remove&&id==='trust_bridge')return get().editCorridor('bridge',null,position);
     const o=near(id,position);if(!o)return null;
     if(p.dungeon.roomId==='betrayal'&&['trust_bridge','betrayal_door'].includes(id)){
-     if(!remove&&word===null&&!p.events.includes('corridor_hint')&&id==='trust_bridge'){change({...p,cue:{id:'corridor_hint',index:0}});return null;}
+     if(!remove&&word===null&&!p.events.includes('corridor_hint')&&id==='trust_bridge'){change({...p,events:event(p.events,'corridor_hint')});return corridor.ui.missing;}
      return get().editCorridor(id==='trust_bridge'?'bridge':'door',remove?null:word,position);
     }
     if(p.dungeon.roomId==='chapel'){

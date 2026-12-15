@@ -40,7 +40,7 @@ export class SideScrollScene extends Phaser.Scene {
   this.roomId=room.id;this.envKey='';this.nearId='';this.folding=false;this.oldCanceled=[];this.companions=[];this.lastCue='';
   this.inkLayer=undefined;this.corridorLayer=undefined;this.chapelLayer=undefined;
   this.physics.world.setBounds(62,70,room.width-124,850);
-  this.add.image(640,360,`side-bg-${room.id}`).setDisplaySize(1280,720).setScrollFactor(0);
+  this.add.image(640,room.id==='betrayal'?375:360,`side-bg-${room.id}`).setDisplaySize(1280,room.id==='betrayal'?750:720).setScrollFactor(0);
   this.shade=this.add.rectangle(640,360,1280,720,0x100d21,1).setScrollFactor(0).setDepth(1);
   this.terrainArt=this.add.container(0,0).setDepth(2);this.terrain=this.physics.add.staticGroup();
 
@@ -69,7 +69,12 @@ export class SideScrollScene extends Phaser.Scene {
   const rect=this.game.canvas.getBoundingClientRect(),p=this.cameras.main.getWorldPoint((clientX-rect.left)*1280/rect.width,(clientY-rect.top)*720/rect.height),word=strikeRoom('chapel').words.find(w=>w.id==='c_light1')!;
   return p.x>=word.x-12&&p.x<=word.x+word.w+12&&Math.abs(p.y-word.y)<35;
  }
- rejectWord(word:string){this.corridorLayer?.reject(word);}
+ dragWord(x?:number,y?:number){
+  const active=x!==undefined&&y!==undefined;
+  this.corridorLayer?.highlight(active?this.dropCorridor(x,y):null,active);
+  this.inkLayer?.highlightSlot(active&&this.dropChapel(x,y));
+ }
+ rejectWord(slot:CorridorSlot,word:string){this.corridorLayer?.reject(slot,word);}
  removeCorridor(){this.corridorLayer?.remove();}
  beginInk(){this.inkLayer?.beginKeyboard();}resetInk(){this.inkLayer?.reset();}
  private view(){
@@ -93,7 +98,7 @@ export class SideScrollScene extends Phaser.Scene {
   for(const gate of closedGates(this.roomId,env)){
    addSurface(gate,true);this.terrainArt.add(this.add.text(gate.x+gate.w/2,gate.y+18,[...gate.label].join('\n'),{fontFamily:'Memory Serif, serif',fontSize:'20px',lineSpacing:-4,color:'#f2ddbc'}).setOrigin(.5,0));
   }
-  if(this.roomId==='betrayal'){this.shade.setAlpha(.18);return;}
+  if(this.roomId==='betrayal'){this.shade.setAlpha(.04);return;}
   if(this.roomId==='chapel'){
    const live=surfaces('chapel',env),bridgeRect=sideRoom('chapel').bridge!,path=live.some(r=>r.y===bridgeRect.y&&r.x===bridgeRect.x),stairs=live.some(r=>chapelData.stairs.some(s=>s.x===r.x&&s.y===r.y));
    if(realm.lightOn){const light=this.add.graphics();light.fillStyle(0xeccc7a,.13);light.fillTriangle(100,130,40,605,760,605);light.fillStyle(0xffdf8d,.5);light.fillCircle(100,130,24);this.terrainArt.add(light);}
@@ -140,8 +145,8 @@ export class SideScrollScene extends Phaser.Scene {
   if(this.positionKey!==this.savedKey()){this.positionKey=this.savedKey();this.teleport(safeSidePosition(p.dungeon.position,this.roomId,env));}
   const body=this.body(),paused=this.bridge.paused()||(this.inkLayer?.editing??false)||!!this.corridorLayer?.busy;
   this.puppet.setPosition(this.actor.x,body.bottom).setFlipX(this.facing<0).setAngle(body.velocity.x&&!this.bridge.reduced()?this.facing*3:0);
-  if(paused){this.physics.world.pause();body.setVelocity(0);this.wasPaused=true;return;}
-  if(this.wasPaused){Object.values(this.keys).forEach(k=>k.reset());this.jumpQueued=0;this.wasPaused=false;}
+  if(paused){if(!this.wasPaused)Object.values(this.keys).forEach(k=>k.reset());this.physics.world.pause();body.setVelocity(0);this.wasPaused=true;return;}
+  if(this.wasPaused){this.jumpQueued=0;this.wasPaused=false;}
   this.physics.world.resume();
   const left=this.keys.A.isDown||this.keys.LEFT.isDown,right=this.keys.D.isDown||this.keys.RIGHT.isDown,axis=Number(right)-Number(left);
   body.setVelocityX(axis*config.speed);if(axis)this.facing=axis;

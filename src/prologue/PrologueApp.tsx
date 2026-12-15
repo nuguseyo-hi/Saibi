@@ -61,14 +61,14 @@ export default function PrologueApp(){
    <img className="pro-actor village-traveler" src="/assets/prologue/priest.svg" alt={`${p.name}, 최초의 사도`}/>}
  </div>;
  return <main className={`prologue-app ${reduced?'reduced-effects':''} phase-${p.phase} scene-${scene} ${p.phase==='story'&&['theatre','ruins'].includes(m.scene)?'framed-scene':''} ${curtain?'is-transitioning':''}`} >
-  {(menu || p.phase !== 'village') && <StageMenu reduced={reduced} toggleEffects={()=>setReduced(v=>!v)} onTitle={menu ? undefined : title}>
+  {(menu || (p.phase !== 'village' && scene !== 'dungeon')) && <StageMenu reduced={reduced} toggleEffects={()=>setReduced(v=>!v)} onTitle={menu ? undefined : title}>
     {!menu && p.phase==='story' && <>
       <button onClick={()=>setLedger(true)}>키워드 {p.keywords.length}/5</button>
       <button onClick={()=>setLog(true)}>대화 기록</button>
     </>}
   </StageMenu>}
   {menu?<section className="pro-title"><img src="/assets/prologue/theatre.svg" alt="붉은 막과 조잡한 인형극 무대"/><div><p>당신의 자리는 아직, 객석에 있습니다.</p><h1>니알라토텝의 사도</h1><p className="pro-subtitle">THE APOSTLE · PROLOGUE</p>{confirm?<div className="pro-confirm"><p>프롤로그 저장을 교체하고 새 공연을 시작할까요?<br/>제1장은 이번 공연에서 새로 시작됩니다.<br/>기존 에밀리아 테스트 저장은 유지됩니다.</p><button onClick={()=>setConfirm(false)}>취소</button><button onClick={()=>transition(start)}>새 공연 시작</button></div>:<><button className="pro-main-button" onClick={()=>game.hasSave||game.error?setConfirm(true):transition(start)}>막을 올리다</button>{game.hasSave&&<button onClick={()=>setMenu(false)}>이어서 관람하기</button>}<button className="pro-legacy-link" onClick={()=>setLegacy(true)}>기존 에밀리아 테스트 이어하기</button></>}</div></section>:
-   (p.phase==='dungeon'||p.phase==='core')?(p.dungeon.roomId==='altar'?<AltarDungeon store={store} reduced={reduced} onTitle={title}/>:<PrologueDungeon store={store} reduced={reduced} onTitle={title}/>):
+   (p.phase==='dungeon'||p.phase==='core')?(p.dungeon.roomId==='altar'?<AltarDungeon store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:<PrologueDungeon store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>):
    p.phase==='village'?<Chapter1App onTitle={title} toggleEffects={()=>setReduced(v=>!v)} name={p.name} runId={p.runId} reduced={reduced}/>:
    <section className={`pro-story ${m.scene==='theatre'&&theatreOpening&&p.nodeId==='myth_0'?'theatre-opening':''}`} key={m.scene}>
     {visual}

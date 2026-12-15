@@ -1,0 +1,64 @@
+/* Keep the authored 1280 × 720 hit space, with the HUD outside the canvas. */
+.prologue-app.scene-dungeon .side-dungeon,
+.prologue-app.scene-dungeon .side-frame {
+  position:relative;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;
+  padding:0;overflow:hidden;border:0;outline:none;box-shadow:none;aspect-ratio:auto;
+}
+.scene-dungeon .side-frame .phaser-host{height:clamp(100%,56.25vw,108%);top:0;bottom:auto}
+.scene-dungeon .side-frame .phaser-host canvas{
+  width:100%!important;height:100%!important;margin:0!important;
+}
+.scene-dungeon .side-dungeon .stage-bookmark{right:2%;width:min(4vw,7vh)}
+.dungeon-heading-ink{
+  position:absolute;top:0;left:0;z-index:9;pointer-events:none;
+  padding:2.6vh 5vw 4vh 2.8vw;color:#f5e5c0;text-shadow:0 2px 4px #140902,0 0 7px #160906;
+  background:radial-gradient(ellipse at top left,#200b0ef5,transparent 72%);
+}
+.dungeon-heading-ink h1{font-size:clamp(16px,min(2.25vw,4vh),56px);letter-spacing:.08em;margin:0}
+.dungeon-heading-ink span{color:#971f2b;-webkit-text-stroke:1px #f0bd73;font:clamp(15px,min(2.2vw,4vh),48px)/1.4 serif;letter-spacing:.22em}
+.dungeon-break{max-height:90dvh;max-width:94vw}
+.dungeon-break nav{width:min(86vw,490px)}
+.dungeon-break h2{color:#edc783;text-align:center;font-size:1.5em;margin:.5em}
+.dungeon-break summary{cursor:pointer;padding:.9em;text-align:center;border-bottom:1px solid #ab854e52}
+.dungeon-break details p,.dungeon-break blockquote{font-size:.93rem;line-height:1.8;margin:1em 0;color:#e4ccaa;word-break:keep-all}
+.word-tray{
+  position:absolute;z-index:8;bottom:5%;left:50%;translate:-50%;display:flex;gap:1vw;
+  align-items:center;white-space:nowrap;filter:drop-shadow(0 .45vw .25vw #0c0509aa);
+}
+.word-tray button{
+  position:relative;isolation:isolate;cursor:grab;padding:.86em 1.28em;line-height:1.2;
+  font-size:clamp(13px,min(1.78vw,3.4vh),46px);color:#27191a;rotate:-2deg;
+  transition:translate .18s,filter .18s,rotate .18s
+}
+.word-tray button:nth-child(even){rotate:1.8deg}
+.word-tray button::before,.word-tray button::after{
+  content:"";position:absolute;inset:0;z-index:-2;background:#b48957;
+  clip-path:polygon(2% 6%,14% 2%,18% 5%,35% 3%,39% 0,51% 4%,82% 2%,90% 5%,98% 2%,100% 18%,98% 47%,100% 57%,97% 92%,90% 98%,79% 95%,60% 100%,38% 95%,27% 99%,12% 95%,1% 99%,3% 83%,0 60%,2% 34%,0 28%)
+}
+.word-tray button::after{z-index:-1;inset:2px;background:#ead0a2 url('/assets/dungeon/paper-card.png') center/135% 155%}
+.word-tray kbd{font: .68em Georgia,serif;opacity:.7}
+.word-tray button:is(:hover,:focus-visible,[aria-pressed=true]){
+  translate:0 -.9vh;rotate:-4deg;filter:drop-shadow(0 0 .42vw #ffba47) brightness(1.1);
+}
+.word-tray button:is(:hover,:focus-visible,[aria-pressed=true])::before{background:#ffcd68}
+.scene-dungeon .side-dungeon .side-context{bottom:18%;left:50%;max-width:92%}
+.scene-dungeon .altar-boss .side-context{bottom:4%}
+.scene-dungeon .side-context button,.scene-dungeon .side-notice,.scene-dungeon .dungeon-caption{
+  background:linear-gradient(100deg,#170d0cf2,#291818f5,#150d0ef5);color:#ffedcc;
+  font-size:clamp(13px,1.22vw,32px);border:1px solid #b48d5c;box-shadow:0 3px 12px #0e07089c;
+}
+.scene-dungeon .side-dungeon .side-notice{top:3%;bottom:auto;max-width:54%;margin:0;pointer-events:none}
+.scene-dungeon .dungeon-caption{
+  position:absolute;z-index:12;bottom:4%;left:50%;translate:-50%;width:max-content;max-width:80%;
+  padding:.76em 1.65em;font-size:clamp(15px,1.48vw,34px);line-height:1.56;word-break:keep-all;text-wrap:balance
+}
+.dungeon-caption span{color:#edbf77}
+.scene-dungeon .pro-overlay{z-index:40}
+.reduced-effects .word-tray button{transition:none;translate:none}
+@media(max-aspect-ratio:4/3){
+  .word-tray button{padding:.75em .7em}
+  .scene-dungeon .side-frame .phaser-host{height:100%;top:0}
+}
+/* Keep the collected chapel word below the last permanent foothold. */
+.word-tray:has(button:only-child){bottom:1%}
+.word-tray button:only-child{font-size:min(1.6vw,2.8vh);padding:.6em 1.25em}

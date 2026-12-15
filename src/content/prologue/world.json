@@ -101,7 +101,7 @@
           "x": 120,
           "y": 396
         },
-        "backgroundImage": "/assets/prologue/dungeon-v2/betrayal.webp",
+        "backgroundImage": "/assets/prologue/dungeon-v2/corridor-stage.webp",
         "obstacles": [],
         "objects": [
           {

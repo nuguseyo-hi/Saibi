@@ -18,12 +18,12 @@ export class StrikeLayer {
  constructor(scene:Phaser.Scene,roomId:string,bridge:InkBridge){
   this.scene=scene;this.roomId=roomId;this.bridge=bridge;
   const room=strikeRoom(roomId),paper=scene.add.graphics().setDepth(4);
-  scene.add.text(room.bounds.x,room.bounds.y-20,room.title,{fontFamily:'Memory Serif, serif',fontSize:'19px',color:'#e8c798'}).setDepth(5);
+
   for(const word of room.words){
    paper.fillStyle(0xe9d9b7,.96);paper.fillPoints([{x:word.x-5,y:word.y-27},{x:word.x+word.w+6,y:word.y-23},{x:word.x+word.w+2,y:word.y+26},{x:word.x-4,y:word.y+23}],true);
    this.labels.set(word.id,scene.add.text(word.x+word.w/2,word.y,word.text,{fontFamily:'Memory Serif, serif',fontSize:'28px',color:'#392631'}).setOrigin(.5).setDepth(5));
   }
-  for(const c of room.connectors)scene.add.text(c.x,c.y,c.text,{fontFamily:'Memory Serif, serif',fontSize:'25px',color:'#e5d4b4'}).setOrigin(0,.5).setDepth(5);
+  for(const c of room.connectors)scene.add.text(c.x,c.y,c.text,{fontFamily:'Memory Serif, serif',fontSize:'25px',color:'#fff0cd',stroke:'#2a1716',strokeThickness:4}).setOrigin(0,.5).setDepth(5);
   this.art=scene.add.graphics().setDepth(35);
   scene.input.on('pointerdown',this.down);scene.input.on('pointermove',this.move);scene.input.on('pointerup',this.up);scene.input.on('pointerupoutside',this.cancel);
   scene.game.canvas.parentElement!.addEventListener('keydown',this.key,{capture:true});
@@ -93,6 +93,9 @@ export class StrikeLayer {
   this.art.lineStyle(this.editing?14:11,0xa42f53,.95);this.art.lineBetween(stroke.a.x,stroke.a.y,stroke.b.x,stroke.b.y);
   this.art.lineStyle(2,0xf5bbad,.8);this.art.lineBetween(stroke.a.x,stroke.a.y-2,stroke.b.x,stroke.b.y-2);
   for(const end of ['a','b'] as const){this.art.fillStyle(this.keyboard&&this.handle===end?0xffd77c:0xeccdb0);this.art.fillCircle(stroke[end].x,stroke[end].y,11);this.art.lineStyle(2,0x99374f);this.art.strokeCircle(stroke[end].x,stroke[end].y,11);}
+ }
+ highlightSlot(over:boolean){
+  this.labels.get('c_light1')?.setShadow(0,0,'#ffb32f',over?16:0,true,over);
  }
  hint(){return this.editing?inkUI.keyboard:inkUI.hint;}
 }
