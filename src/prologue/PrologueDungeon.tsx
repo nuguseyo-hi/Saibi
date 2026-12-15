@@ -1,3 +1,4 @@
+import {knowsDenial,nearChapelScript} from './powers';
 import {DungeonHud, type DungeonSettings} from './DungeonHud';
 import {chapel} from './chapel';
 import { useEffect, useRef, useState } from 'react';
@@ -48,7 +49,7 @@ export function PrologueDungeon({store,reduced,onTitle,toggleEffects}:DungeonSet
   const paused=()=>latest.current.performing||latest.current.pause||!!latest.current.p.cue||latest.current.p.dungeon.stability===0||document.hidden||!element.contains(document.activeElement);
   void Promise.all([import('phaser'),import('./SideScrollScene'),document.fonts.load('400 28px "Memory Serif"').catch(()=>[])]).then(([{default:Phaser},{SideScrollScene}])=>{
    if(disposed)return;
-   const instance=new SideScrollScene({read:()=>store.getState().progress,paused,reduced:()=>latest.current.reduced,
+   const instance=new SideScrollScene({learnDenial:point=>store.getState().learnDenial(point),read:()=>store.getState().progress,paused,reduced:()=>latest.current.reduced,
     corridor:(slot,remove,pos)=>insertRef.current(slot,remove,pos),interact:(o,pos)=>interactRef.current(o,pos),nearby:o=>{if(!disposed)setNearby(o);},checkpoint:pos=>store.getState().checkpoint(pos),
     edit:(stroke,point)=>editRef.current(stroke,point),preview:realm=>{if(!disposed)setPreview(realm?{room:store.getState().progress.dungeon.roomId,realm}:null);},
     fall:()=>{store.getState().fall();setNotice(inkUI.safe);},ready:()=>{if(!disposed){setLoaded(true);element.focus();}}
@@ -71,7 +72,7 @@ export function PrologueDungeon({store,reduced,onTitle,toggleEffects}:DungeonSet
   if(room.id==='chapel'&&e.key.toLowerCase()==='r'&&p.chapel.inserted&&!disabled){e.preventDefault();if(scene.current)setNotice(store.getState().touch('chapel_slot',null,true,scene.current.position())??'');return;}
   if(e.key==='Escape'){e.stopPropagation();pauseGame();}
  }}>
-  <DungeonHud title={room.name} life={p.dungeon.stability} reduced={reduced} toggleEffects={toggleEffects}
+  <DungeonHud progress={p} title={room.name} life={p.dungeon.stability} reduced={reduced} toggleEffects={toggleEffects}
     paused={pause} pause={pauseGame} resume={()=>{setPause(false);requestAnimationFrame(focus);}} onTitle={onTitle}>
     <p>{isCorridor?corridor.ui.keyboard:inkUI.keyboard}</p>
     <p>{isCorridor?corridor.ui.hint:inkUI.hint}</p>
@@ -80,14 +81,22 @@ export function PrologueDungeon({store,reduced,onTitle,toggleEffects}:DungeonSet
     {isCorridor&&<blockquote>{corridor.record}<br/>{corridor.intro.join(' ')}</blockquote>}
   </DungeonHud>
   <div className="dungeon-frame side-frame">
-   <div ref={host} className="phaser-host" tabIndex={0} role="application" aria-label={isCorridor?'배신의 회랑. 단어를 빈칸으로 끌거나 숫자로 선택 후 E 삽입, R 회수. 좌우 이동, Space 점프.':"심상세계. 좌우 이동, Space 점프. 취소선 가운데와 양 끝을 마우스로 끌어 편집. Q와 방향키로도 편집. E 조사, R 취소선 복원."} onPointerDownCapture={focus} onDragLeave={()=>scene.current?.dragWord()} onDragOver={e=>{if(!disabled){e.preventDefault();scene.current?.dragWord(e.clientX,e.clientY);}}} onDrop={e=>{e.preventDefault();scene.current?.dragWord();if(disabled)return;if(room.id==='chapel'){focus();if(e.dataTransfer.getData('text/saibi-word')==='darkness'&&scene.current?.dropChapel(e.clientX,e.clientY))setNotice(store.getState().touch('chapel_slot','darkness',false,scene.current.position())??'');return;}if(!isCorridor)return;const word=e.dataTransfer.getData('text/saibi-word');if(!available.some(k=>k.id===word))return;focus();const target=scene.current?.dropCorridor(e.clientX,e.clientY);if(target&&scene.current)insert(target,false,scene.current.position(),word);}}/>
+   <div ref={host} className="phaser-host" tabIndex={0} role="application" aria-label={isCorridor?'배신의 회랑. 단어를 빈칸으로 끌거나 숫자로 선택 후 E 삽입, R 회수. 좌우 이동, Space 점프.':"심상세계. 좌우 이동, Space 점프. Q 유지 후 드래그로 부정. F와 방향키로도 편집. E 조사, R 취소선 복원."} onPointerDownCapture={focus} onDragLeave={()=>scene.current?.dragWord()} onDragOver={e=>{if(!disabled){e.preventDefault();scene.current?.dragWord(e.clientX,e.clientY);}}} onDrop={e=>{e.preventDefault();scene.current?.dragWord();if(disabled)return;if(room.id==='chapel'){focus();if(e.dataTransfer.getData('text/saibi-word')==='darkness'&&scene.current?.dropChapel(e.clientX,e.clientY))setNotice(store.getState().touch('chapel_slot','darkness',false,scene.current.position())??'');return;}if(!isCorridor)return;const word=e.dataTransfer.getData('text/saibi-word');if(!available.some(k=>k.id===word))return;focus();const target=scene.current?.dropCorridor(e.clientX,e.clientY);if(target&&scene.current)insert(target,false,scene.current.position(),word);}}/>
    {!loaded&&<div className="dungeon-loading">{loadError?'무대를 불러오지 못했습니다. 새로고침해 주세요.':'기억의 문장을 펼치는 중…'}</div>}
    {!pause&&!p.cue&&loaded&&!performing&&!preview&&nearby&&
      !(nearby.id==='trust_bridge'&&p.corridor.bridgeWord)&&
      !(nearby.id==='betrayal_door'&&p.corridor.doorWord)&&
      !(nearby.id==='chapel_slot'&&!p.chapel.collected)&&<div className="side-context"><button onClick={()=>{focus();if(scene.current)interact(nearby,scene.current.position());}}><kbd>E</kbd> {nearby.title}</button></div>}
    {(notice||error)&&!p.cue&&!pause&&<p className="side-notice" role="status">{error??notice}</p>}
-   {p.cue&&!pause&&<button className="dungeon-caption" key={p.cue.id+p.cue.index}
+   {loaded&&!pause&&!p.cue&&room.id==='chapel'&&knowsDenial(p)&&nearChapelScript(p.dungeon.position)&&!p.ink.chapel&&!p.chapel.collected&&<div className="denial-tip"><kbd>Q</kbd> 부정 · 드래그</div>}
+   {p.cue?.id==='chapel_denial'&&p.cue.index===3&&!pause&&<button className="power-award"
+     onClick={()=>{store.getState().cueNext();requestAnimationFrame(focus);}}>
+     <img alt="" src={import.meta.env.BASE_URL+'assets/prologue/hand.svg'}/>
+     <img alt="" src={import.meta.env.BASE_URL+'assets/prologue/quill.svg'}/>
+     <small>권능 습득</small><strong>Ⅱ. 부정</strong>
+     <span>{narration.chapel_denial[3]}</span><kbd>Q 유지 + 마우스 드래그　◇</kbd>
+   </button>}
+   {p.cue&&!pause&&!(p.cue.id==='chapel_denial'&&p.cue.index===3)&&<button className="dungeon-caption" key={p.cue.id+p.cue.index}
     onClick={()=>{store.getState().cueNext();requestAnimationFrame(focus);}}>
     {narration[p.cue.id][p.cue.index]} <span aria-hidden="true">◇</span>
    </button>}

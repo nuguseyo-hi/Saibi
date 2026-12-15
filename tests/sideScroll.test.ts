@@ -1,3 +1,4 @@
+import {knowsDenial,nearChapelScript,powerCount,settleInk} from '../src/prologue/powers.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPrologueStore, decodePrologue, PROLOGUE_SAVE_KEY } from '../src/prologue/store.ts';
@@ -178,4 +179,35 @@ test('corridor controls remain available on entry and when resuming retired tuto
  touch(s,'trust_bridge');
  assert.equal(s.getState().progress.cue,null);
  assert.equal(s.getState().progress.dungeon.stability,3);
+});
+
+test('denial lesson requires the gate, restores mid-cue and unlocks only once',()=>{
+ const {s,storage}=setup();enter(s);chapel(s);
+ const gate={x:270,y:561};
+ assert.equal(powerCount(s.getState().progress),1);
+ assert.equal(nearChapelScript({x:1000,y:561}),false);
+ assert.equal(nearChapelScript(gate),true);
+ s.getState().learnDenial({x:180,y:561});
+ assert.equal(s.getState().progress.cue,null);
+ s.getState().learnDenial(gate);s.getState().cueNext();
+ const restored=createPrologueStore(storage);
+ assert.deepEqual(restored.getState().progress.cue,{id:'chapel_denial',index:1});
+ assert.equal(knowsDenial(restored.getState().progress),false);
+ cue(restored);restored.getState().learnDenial(gate);
+ assert.equal(restored.getState().progress.cue,null);
+ assert.equal(powerCount(restored.getState().progress),2);
+ assert.equal(powerCount(createPrologueStore(storage).getState().progress),2);
+});
+
+test('denial follows the drawn trace in either direction and rejects skipped text',()=>{
+ const words=strikeRoom('chapel').words,word=words.find(w=>w.id==='c_light1')!;
+ const a={x:290,y:115},b={x:352,y:115};
+ for(const trace of [[a,b],[b,a],[a,{x:321,y:123},b]]){
+  const line=settleInk(trace,words);
+  assert.ok(line&&validStroke(line,'chapel'));
+  assert.equal(wordCoverage(word,line),'full');
+ }
+ for(const trace of [[a],[a,{x:310,y:115}],[a,{x:321,y:50},b],[a,{x:NaN,y:115},b]]){
+  assert.equal(settleInk(trace,words),null);
+ }
 });

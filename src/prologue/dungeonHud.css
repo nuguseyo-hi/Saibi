@@ -62,3 +62,30 @@
 /* Keep the collected chapel word below the last permanent foothold. */
 .word-tray:has(button:only-child){bottom:1%}
 .word-tray button:only-child{font-size:min(1.6vw,2.8vh);padding:.6em 1.25em}
+
+/* The seals follow the stage, leaving the word tray and pointer targets clear. */
+.power-seals{position:absolute;z-index:9;display:flex;left:1.6%;bottom:3%;gap:.65em;pointer-events:none;font-size:min(1vw,1.85vh);color:#ffe8bf}
+.power-seals span{display:grid;justify-items:center;gap:.32em;text-shadow:0 1px 3px #100504,0 0 5px #000}
+.power-seals svg{box-sizing:border-box;width:3em;padding:.54em;border:1px solid #d7b074;border-radius:50%;background:#251817ef;box-shadow:inset 0 0 0 3px #291910,inset 0 0 0 4px #996f47,0 2px 6px #180b08;fill:none;stroke:currentColor;stroke-width:1.6}
+.phaser-host.denying canvas{filter:saturate(.55) contrast(1.08);cursor:url('/assets/prologue/quill.svg') 1 42,crosshair!important}
+.phaser-host.denying::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 8vw #720613b0}
+.side-dungeon:has(.denying) .power-seals span:nth-child(2) svg{background:#8b1421;box-shadow:0 0 1em #ff643e}
+.denial-tip{pointer-events:none;position:absolute;z-index:8;top:5%;left:25%;translate:-50%;padding:.38em .82em;background:#2b1313ed;color:#ffe7bf;border-inline:2px solid #c29763;font-size:clamp(12px,1.2vw,24px)}
+.denial-tip kbd{color:#ffc783}
+.denying~.denial-tip,.denying~.side-context{visibility:hidden}
+.scene-dungeon .power-award{position:absolute;z-index:14;top:51%;left:50%;translate:-50% -50%;display:grid;gap:.62em;justify-items:center;padding:2.2em 3em;font-size:clamp(14px,1.46vw,32px);background:linear-gradient(120deg,#251418fa,#130e12fa);border:1px solid #ffd698;outline:1px solid #be965b;outline-offset:-.42em;color:#f5e5c8;box-shadow:0 0 0 100vmax #14081175,0 2em 5em #120708;cursor:pointer}
+.power-award strong{font-size:2.1em;font-weight:400;letter-spacing:.16em}
+.power-award small,.power-award kbd{font:inherit;font-size:.82em;color:#e9bf85;letter-spacing:.14em}
+.power-award img{position:absolute;pointer-events:none}
+.power-award img:first-child{width:11em;bottom:96%;left:49%;filter:grayscale(1) invert(1) sepia(.2) drop-shadow(0 3px 4px #100805)}
+.power-award img:nth-child(2){width:4em;bottom:90%;left:44%}
+.power-award span{position:relative}
+.power-award span::after{content:'';position:absolute;inset:50% -3% auto;height:.16em;background:#da2d28;rotate:-2deg;transform-origin:left}
+@media(prefers-reduced-motion:no-preference){
+ .prologue-app:not(.reduced-effects) .power-award span::after{animation:ink-demo .46s .86s both}
+ .prologue-app:not(.reduced-effects) .power-award img:nth-child(2){animation:quill-fall .76s ease-out both}
+ .prologue-app:not(.reduced-effects) .power-seals span:last-child{animation:seal-hit .45s ease-out}
+}
+@keyframes ink-demo{from{scale:0 1}}
+@keyframes quill-fall{from{translate:1em -5em;rotate:32deg;opacity:0}}
+@keyframes seal-hit{from{scale:1.45;opacity:0;rotate:-9deg}}

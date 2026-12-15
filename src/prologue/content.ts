@@ -41,4 +41,6 @@ for(const r of worldRaw.sentenceRules){
 const textIds=new Set<string>();
 for(const t of worldRaw.texts){check(safeId(t.id)&&!textIds.has(t.id)&&dungeon.rooms.some(r=>r.id===t.roomId)&&['bold','strike','underline','bracket','plain'].includes(t.format),'text object');textIds.add(t.id);check([t.x,t.y,t.w,t.h].every(Number.isFinite)&&t.w>0&&t.h>0,'text rect');const raw:Record<string,unknown>=t;if(raw.stateKey!==undefined)check(Object.hasOwn(STATE_VALUES,String(raw.stateKey)),'text state');}
 export const rules=worldRaw.sentenceRules as SentenceRule[],texts=worldRaw.texts as TextObject[];
+const lesson=worldRaw.narration.chapel_denial;
+if(!Array.isArray(lesson)||lesson.length!==4||!lesson.every(v=>typeof v==='string'&&v.trim()))throw new Error('부정 습득 대사 오류');
 export const narration=worldRaw.narration,reverseMemory=worldRaw.reverseMemory,resistanceTexts=worldRaw.resistanceTexts;

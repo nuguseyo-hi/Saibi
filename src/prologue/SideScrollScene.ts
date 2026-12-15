@@ -1,3 +1,4 @@
+import {atLightGate,knowsDenial} from './powers';
 import {ChapelLayer} from './ChapelLayer';
 import Phaser from 'phaser';
 import type { DungeonObject, Point } from '../dungeon/model';
@@ -11,6 +12,7 @@ import { readRealm, roomEnvironment, strikeRoom } from './strikes';
 import type { InkStroke, InkRoom, Realm } from './strikes';
 import type { PrologueState } from './store';
 export interface SideBridge {
+ learnDenial:(position:Point)=>void;
  read:()=>PrologueState;paused:()=>boolean;reduced:()=>boolean;
  interact:(o:DungeonObject,p:Point)=>void;nearby:(o:DungeonObject|null)=>void;
  corridor:(slot:CorridorSlot,remove:boolean,position:Point)=>void;
@@ -55,7 +57,7 @@ export class SideScrollScene extends Phaser.Scene {
   this.cameras.main.setBounds(0,0,room.width,720);
   if(room.id==='betrayal'){this.corridorLayer=new CorridorLayer(this,{read:this.bridge.read,position:()=>this.position(),paused:this.bridge.paused,reduced:this.bridge.reduced,insert:this.bridge.corridor});this.subject.setVisible(false);this.subjectShadow.setVisible(false);this.strings.setVisible(false);}
   else this.inkLayer=new StrikeLayer(this,room.id,{read:this.bridge.read,position:()=>this.position(),suspended:this.bridge.paused,commit:s=>this.bridge.edit(s,this.position()),preview:this.bridge.preview});
-  if(room.id==='chapel'){this.subject.setVisible(false);this.subjectShadow.setVisible(false);this.strings.setVisible(false);this.truth.setVisible(false);this.chapelLayer=new ChapelLayer(this,this.bridge.read,()=>this.view().realm,id=>{if(!this.bridge.paused()){const o=this.objects().find(o=>o.id===id);if(o)this.bridge.interact(o,this.position());}},this.bridge.reduced);}
+  if(room.id==='chapel'){this.subject.setVisible(false);this.subjectShadow.setVisible(false);this.strings.setVisible(false);this.truth.setVisible(false);this.chapelLayer=new ChapelLayer(this,this.bridge.read,()=>this.view().realm,id=>{if(!this.bridge.paused()&&!this.inkLayer?.editing){const o=this.objects().find(o=>o.id===id);if(o)this.bridge.interact(o,this.position());}},this.bridge.reduced);}
   this.refresh();this.teleport(safeSidePosition(p.dungeon.position,room.id,roomEnvironment(room.id,p.ink,p.environment,p.corridor,p.chapel)));this.positionKey=this.savedKey();this.bridge.ready();
  }
  private body(){return this.actor.body as Phaser.Physics.Arcade.Body;}
@@ -146,6 +148,9 @@ export class SideScrollScene extends Phaser.Scene {
   const body=this.body(),paused=this.bridge.paused()||(this.inkLayer?.editing??false)||!!this.corridorLayer?.busy;
   this.puppet.setPosition(this.actor.x,body.bottom).setFlipX(this.facing<0).setAngle(body.velocity.x&&!this.bridge.reduced()?this.facing*3:0);
   if(paused){if(!this.wasPaused)Object.values(this.keys).forEach(k=>k.reset());this.physics.world.pause();body.setVelocity(0);this.wasPaused=true;return;}
+  if(this.roomId==='chapel'&&!knowsDenial(p)&&atLightGate(this.position())){
+   this.bridge.learnDenial(this.position());return;
+  }
   if(this.wasPaused){this.jumpQueued=0;this.wasPaused=false;}
   this.physics.world.resume();
   const left=this.keys.A.isDown||this.keys.LEFT.isDown,right=this.keys.D.isDown||this.keys.RIGHT.isDown,axis=Number(right)-Number(left);

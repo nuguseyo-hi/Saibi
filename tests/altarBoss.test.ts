@@ -1,3 +1,4 @@
+import {powerCount} from '../src/prologue/powers.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createPrologueStore,decodePrologue,PROLOGUE_SAVE_KEY} from '../src/prologue/store.ts';
@@ -92,4 +93,14 @@ test('altar-6 saves acquire matching physical strokes without resetting evidence
 });
 test('exit requires possession and completed narration; successful exit cannot commit twice',()=>{
  const {s}=setup();bossAct(s,'exit');assert.equal(s.getState().progress.phase,'dungeon');solveBoss(s);bossAct(s,'hand');bossAct(s,'exit');assert.equal(s.getState().progress.phase,'dungeon');finishBossCue(s);bossAct(s,'exit');assert.equal(s.getState().progress.nodeId,'return_0');const done=structuredClone(s.getState().progress);bossAct(s,'exit');assert.deepEqual(s.getState().progress,done);
+});
+
+test('engraving survives restoring the original belief without committing identity',()=>{
+ const {s,storage}=setup();
+ assert.equal(powerCount(s.getState().progress),3);
+ solveBoss(s);bossAct(s,'identity',true);bossAct(s,'belief',true);
+ const p=createPrologueStore(storage).getState().progress;
+ assert.equal(p.altar.torn,false);
+ assert.equal(powerCount(p),4);
+ assert.equal(p.editResult,null);
 });

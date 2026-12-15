@@ -1,3 +1,4 @@
+import {atLightGate,knowsDenial} from './powers.ts';
 import {initialAltarInk,validAltarInk,validAltarStroke,altarInkOff,altarInkAcross,altarInkPark} from './altarInk.ts';
 import type {AltarInk,AltarLightId} from './altarInk.ts';
 import {altarBoss,emptyAltar,validAltar,altarNear,altarSafe,changeAltar,altarDamage} from './altarBoss.ts';
@@ -57,7 +58,7 @@ export function decodePrologue(raw:string):PrologueState {
  for(const [key,values]of Object.entries(STATE_VALUES))if(!values.includes(String(s.environment[key])))throw new Error('잘못된 환경 상태');
  const d=s.dungeon;if(!record(d)||d.id!==dungeon.id||!record(d.position)||!dungeon.rooms.some(r=>r.id===d.roomId&&(legacyGeometry?Number.isFinite((d.position as Point).x)&&Number.isFinite((d.position as Point).y):validPosition(d.position as unknown as Point,r)))||!Number.isInteger(d.stability)||Number(d.stability)<0||Number(d.stability)>3||!Number.isFinite(d.lastHitAt))throw new Error('잘못된 던전');
  if(d.status!=='exploring'||d.outcomeId!==null||!Array.isArray(d.fragments)||d.fragments.length||!Array.isArray(d.inspected)||d.inspected.length||!record(d.puzzles)||Object.keys(d.puzzles).length)throw new Error('잘못된 던전 체크포인트');
- const allowedEvents=['guard_max','guard_zero','transfer','seal_broken','identity_unsealed','memory_seen','identity_committed','corridor_intro','corridor_hint','corridor_door','corridor_sun','corridor_exit','chapel_intro','chapel_dark','chapel_sun','chapel_stairs','chapel_exit',...rules.flatMap(r=>r.options.map(o=>o.resultId))];
+ const allowedEvents=['chapel_denial','engraving','guard_max','guard_zero','transfer','seal_broken','identity_unsealed','memory_seen','identity_committed','corridor_intro','corridor_hint','corridor_door','corridor_sun','corridor_exit','chapel_intro','chapel_dark','chapel_sun','chapel_stairs','chapel_exit',...rules.flatMap(r=>r.options.map(o=>o.resultId))];
  if(!unique(s.events,allowedEvents)||typeof s.name!=='string'||(s.name!==''&&!validName(s.name))||!['vessel','inquisitor'].includes(String(s.playableId))||typeof s.completed!=='boolean'||![0,1].includes(Number(s.resistance))||typeof s.resistance!=='number'||typeof s.sealFlipped!=='boolean'||typeof s.sealAttempted!=='boolean')throw new Error('잘못된 인물 상태');
  if(s.rejectedNode!==null&&!['reject_a','reject_b'].includes(String(s.rejectedNode)))throw new Error('잘못된 응답');
  if(s.doorOpensAt!==null&&!(typeof s.doorOpensAt==='number'&&Number.isFinite(s.doorOpensAt)&&s.doorOpensAt>0))throw new Error('잘못된 시간');
@@ -117,6 +118,7 @@ export function createPrologueStore(storage?:StorageLike) {
  return createStore<{
   progress:PrologueState;hasSave:boolean;error:string|null;actionError:string|null;
   start:()=>void;advance:(nodeId:string)=>void;choose:(nodeId:string,choiceId:string)=>void;ask:(id:string)=>void;collect:(id:string)=>void;finishQuestions:()=>void;enter:()=>void;name:(value:string)=>void;
+  learnDenial:(position:Point)=>void;
   altarEditInk:(id:AltarLightId,stroke:InkStroke,position:Point)=>string|null;
   altarAct:(id:AltarAction,position:Point,remove?:boolean)=>string|null;altarNext:()=>void;altarHit:(position:Point,elapsed:number,now:number)=>void;
   editCorridor:(slot:CorridorSlot,word:string|null,position:Point)=>string|null;
@@ -147,6 +149,11 @@ export function createPrologueStore(storage?:StorageLike) {
    enter:()=>{const p=get().progress;if(p.phase!=='story'||p.nodeId!=='infiltrate'||p.guard!==0)return;change({...p,phase:'dungeon',events:event(p.events,'corridor_intro'),cue:null});},
    name:value=>{const p=get().progress;if(p.phase!=='story'||meta[p.nodeId].mode!=='name')return;if(!validName(value)){set({actionError:'이름은 공백을 제외하고 1~20자로 입력해 주세요.'});return;}change(move({...p,name:value.trim()},getDialogue(scenario,p.nodeId).next!));},
    fall:()=>{const p=get().progress;if(!['dungeon','core'].includes(p.phase)||p.cue)return;const room=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;change({...p,dungeon:{...p.dungeon,position:safeRealmPosition(p,room.start,room.id)}});},
+   learnDenial:position=>{
+    const p=get().progress;
+    if(p.phase!=='dungeon'||p.dungeon.roomId!=='chapel'||p.cue||!p.dungeon.stability||knowsDenial(p)||!atLightGate(position))return;
+    change({...p,cue:{id:'chapel_denial',index:0},dungeon:{...p.dungeon,position:safeRealmPosition(p,position,'chapel')}});
+   },
    altarEditInk:(id,stroke,position)=>{
     const p=get().progress;if(p.phase!=='dungeon'||p.dungeon.roomId!=='altar'||p.cue||p.altarCue||p.dungeon.stability===0)return null;
     if(!['light1','light2'].includes(id)||!altarNear(id,position,p.altar))return altarBoss.ui.tooFar;
@@ -164,6 +171,7 @@ export function createPrologueStore(storage?:StorageLike) {
     const result=changeAltar(p.altar,id,remove);if(result.message)return result.message;
     if(JSON.stringify(p.altar)===JSON.stringify(result.state)&&!result.cue)return null;
     const next={...p,altar:result.state,altarCue:result.cue?{id:result.cue,index:0}:null,environment:{...p.environment,identity:result.state.possessed?'rewritten':result.state.inserted?'placed':result.state.torn?'unsealed':'sealed'},dungeon:{...p.dungeon,position:altarSafe(position,result.state)}};
+    if(!p.altar.torn&&result.state.torn)next.events=event(p.events,'engraving');
     if(!p.altar.possessed&&result.state.possessed){next.editResult=commitDraft(altarIdentityEvent,{identity:'apostle'},'first-identity').result;next.playableId='inquisitor';next.events=event(p.events,'identity_committed');}
     change(next);return null;
    },

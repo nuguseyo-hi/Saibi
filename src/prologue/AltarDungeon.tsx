@@ -27,15 +27,15 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
  const label=near==='identity'&&p.altar.inserted?'새 정체성 뽑기':data.objects.find(o=>o.id===near)?.label;
  return <section className="pro-dungeon side-dungeon altar-boss" onKeyDown={e=>{if(p.altarCue&&e.target===host.current&&['Enter',' '].includes(e.key)&&!e.repeat){e.preventDefault();store.getState().altarNext();return;}
   if(e.key==='Escape'){e.preventDefault();if(paused){setPaused(false);requestAnimationFrame(focus);}else stop();}}}>
-  <DungeonHud title="이름 없는 제단" life={p.dungeon.stability} reduced={reduced} toggleEffects={toggleEffects}
+  <DungeonHud progress={p} title="이름 없는 제단" life={p.dungeon.stability} reduced={reduced} toggleEffects={toggleEffects}
     paused={paused} pause={stop} resume={()=>{setPaused(false);requestAnimationFrame(focus);}} onTitle={onTitle}>
     <p>{data.ui.hint}</p><p>{data.ui.inkHint}</p><p>{data.ui.inkKeyboard}</p>
     <p>{p.altar.possessed?data.ui.locked:p.altar.inserted?data.ui.takeHand:p.altar.torn?data.ui.needIdentity:data.ui.goal}</p>
     <p>끊어진 근거 {Number(p.altar.reason1)+Number(p.altar.reason2)} / 2</p>
   </DungeonHud>
-  <div className="dungeon-frame side-frame"><div ref={host} tabIndex={0} role="application" aria-label="이름 없는 제단. 좌우 이동, Space 점프. 취소선을 드래그하거나 Q로 집고 방향키로 이동. E 단어 교환. 신념은 E를 길게 눌러 뜯기. R 복원." className="phaser-host" onPointerDownCapture={focus}/>
+  <div className="dungeon-frame side-frame"><div ref={host} tabIndex={0} role="application" aria-label="이름 없는 제단. 좌우 이동, Space 점프. Q 유지 후 드래그로 부정. F로 키보드 편집. E 단어 교환. 신념은 E를 길게 눌러 뜯기. R 복원." className="phaser-host" onPointerDownCapture={focus}/>
    {!ready&&<div className="dungeon-loading">{failed?'무대를 불러오지 못했습니다. 새로고침해 주세요.':'천사의 무대를 펼치는 중…'}</div>}
-   {ready&&!paused&&!p.altarCue&&p.dungeon.stability>0&&near&&<div className="side-context">{near==='belief'?<p>{data.ui.hold} <progress value={hold} max={1}/></p>:<button onClick={()=>{focus();scene.current?.activate();}}><kbd>E</kbd> {label}</button>}{p.altar.torn&&!p.altar.inserted&&near==='identity'&&<button onClick={()=>{focus();if(scene.current)setNotice(store.getState().altarAct('belief',scene.current.position(),true)??'');}}>기존 신념 되붙이기</button>}</div>}
+   {ready&&!paused&&!p.altarCue&&p.dungeon.stability>0&&near&&<div className="side-context">{near==='belief'?<p>{data.ui.hold} <progress value={hold} max={1}/></p>:<button onClick={()=>{focus();scene.current?.activate();}}>{near==='light1'||near==='light2'?label:<><kbd>E</kbd> {label}</>}</button>}{p.altar.torn&&!p.altar.inserted&&near==='identity'&&<button onClick={()=>{focus();if(scene.current)setNotice(store.getState().altarAct('belief',scene.current.position(),true)??'');}}>기존 신념 되붙이기</button>}</div>}
    {notice&&!p.altarCue&&!paused&&<p className="side-notice" role="status">{notice}</p>}
    {p.altarCue&&!paused&&<button className="dungeon-caption" onClick={()=>{store.getState().altarNext();requestAnimationFrame(focus);}}>
      {data.narration[p.altarCue.id][p.altarCue.index]} <span aria-hidden="true">◇</span>
