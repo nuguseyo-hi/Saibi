@@ -29,23 +29,44 @@
 .prologue-app:has(.side-dungeon) .stage-bookmark{right:1%;width:min(3.2vw,5svh)}
 .prologue-app:has(.side-dungeon) .pro-dungeon-head{padding-right:5vw}
 .prologue-app:has(>.pro-story,>.pro-title)>.stage-bookmark{top:calc(50% - var(--stage-height)/2)}
-/* Dialogue choices share an inked edge across the prologue, town and confessional. */
-.prologue-app :is(.pro-story,.c1-talk) .choices{display:grid;margin:0;padding:0;border:0;background:none;gap:1cqw;max-width:none}
+/* Printed answer ribbons with a brass keyline and a compass seal. */
+.prologue-app :is(.pro-story,.c1-talk) .choices{
+  display:grid;margin:0;padding:0;border:0;background:none;gap:.86cqw;max-width:none
+}
 .prologue-app :is(.pro-story,.c1-talk) .choice{
-  --rim:#b38850;isolation:isolate;position:relative;width:100%;border:0;background:none;
-  padding:.87cqw 2cqw .87cqw 5.8cqw;color:#f9eccf;font:inherit;font-size:1.79cqw;
-  line-height:1.45;word-break:keep-all;text-shadow:0 2px 3px #0009;box-shadow:none;filter:drop-shadow(0 .3cqw .26cqw #130903aa)
+  --edge:polygon(0 50%,2.4cqw 0,calc(100% - 1.4cqw) 0,100% 50%,calc(100% - 1.4cqw) 100%,2.4cqw 100%);
+  --ink:linear-gradient(100deg,#1b1011ed,#30201cec 56%,#170f12f7);
+  --gold:linear-gradient(90deg,#916739,#d6b579 24%,#967042 72%,#e1c286);
+  isolation:isolate;position:relative;width:100%;border:0;background:none;
+  padding:1.02cqw 4.2cqw 1.02cqw 6.4cqw;color:#f6e3c5;font:inherit;font-size:1.71cqw;
+  line-height:1.5;word-break:keep-all;text-shadow:0 2px 3px #0009;box-shadow:none;
+  filter:drop-shadow(0 .25cqw .23cqw #130903a8)
 }
-.prologue-app :is(.pro-story,.c1-talk) .choice:before{
-  content:"";position:absolute;inset:0;z-index:-1;border:.11cqw solid var(--rim);
-  background:linear-gradient(#170f13f8,#201519f8),url('/assets/dungeon/paper-card.png') center/cover;
-  clip-path:polygon(.6% 0,28% .6%,51% 0,83% .5%,99.5% 0,100% 13%,99.8% 40%,100% 84%,99.6% 100%,70% 99.5%,44% 100%,.4% 99%,0 85%,.24% 30%,0 15%)
+.prologue-app :is(.pro-story,.c1-talk) .choice:before,
+.prologue-app :is(.pro-story,.c1-talk) .choice:after{
+  content:"";position:absolute;inset:0;z-index:-2;clip-path:var(--edge);background:var(--gold)
 }
-.prologue-app .choice>:is(.choice-index,span:last-child){display:none}
-.prologue-app :is(.pro-story,.c1-talk) .choice:is(:focus,:hover){--rim:#ffd381;color:#fff8dd;outline:none}
-.prologue-app :is(.pro-story,.c1-talk) .choice:is(:focus,:hover):after{
-  content:"";position:absolute;left:2.3cqw;width:1cqw;height:1cqw;rotate:45deg;background:#f4c978;outline:1px solid #eaba68;outline-offset:.17cqw
+.prologue-app :is(.pro-story,.c1-talk) .choice:after{
+  inset:max(1px,.1cqw) .16cqw;z-index:-1;
+  background:var(--ink),url('/assets/dungeon/paper-card.png') center/cover;
+  box-shadow:inset 0 0 0 .28cqw #160d0c,inset 0 0 0 calc(.28cqw + 1px) #bd986481
 }
-.prologue-app .choices:has(.choice:hover) .choice:not(:hover):after{display:none}
+.prologue-app :is(.pro-story,.c1-talk) .choice>.choice-index{
+  display:block;position:absolute;left:.5cqw;width:4.3cqw;aspect-ratio:1;font-size:0;
+  background:url('/assets/chapter1/dialogue/compass.svg') center/contain no-repeat;
+  filter:sepia(.6) brightness(.78);scale:.75;transition:scale .18s,filter .18s
+}
+.prologue-app :is(.pro-story,.c1-talk) .choice>span:last-child{
+  position:absolute;right:1.6cqw;width:1.85cqw;height:1.85cqw;rotate:135deg;
+  font-size:0;background:url('/assets/chapter1/dialogue/corner.svg') center/contain;opacity:.85
+}
+.prologue-app :is(.pro-story,.c1-talk) .choice:enabled:is(:hover,:focus-visible,:focus:not(.choices:has(.choice:hover) *)){
+  --ink:linear-gradient(100deg,#481218ef,#7c282bf5 50%,#381418fa);
+  --gold:linear-gradient(90deg,#e7aa50,#fff0ad 45%,#f2be74);
+  color:#fff7d8
+}
+.prologue-app :is(.pro-story,.c1-talk) .choice:enabled:is(:hover,:focus-visible,:focus:not(.choices:has(.choice:hover) *))>.choice-index{
+  scale:1.1;filter:drop-shadow(0 0 .35cqw #e4a84475)
+}
 .prologue-app .pro-story .choice{font-size:1.45cqw}
 .prologue-app .pro-story .choice:active,.c1-talk .choice:active{filter:sepia(.5) brightness(1.3)}

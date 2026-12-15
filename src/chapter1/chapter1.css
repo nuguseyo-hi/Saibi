@@ -153,3 +153,21 @@
 .c1-map .c1-note{bottom:.35cqw;padding:0 3%;font-size:.97cqw;pointer-events:none;background:none}
 .c1-map .c1-slots li,.c1-map .c1-map-foot button,.c1-map .c1-pin b{font-size:1.23cqw;padding:.42cqw .82cqw!important}
 .c1-map .c1-pin small{font-size:.9cqw}
+
+/* Exploration uses the live viewport. Keep dialogue typesetting independent of camera size. */
+.prologue-app .c1-app:has(>.c1-location){width:100%;height:100dvh}
+.c1-app:has(>.c1-location)>.stage-bookmark{right:2%}
+.c1-location .c1-talk{
+  container-type:inline-size;
+  inset:auto 0 0;margin-inline:auto;width:min(100%,190dvh);height:min(100%,66vw)
+}
+.c1-location .scene-plaque{font-size:clamp(15px,1.55vw,3vh);gap:.85em;padding:.4em 1em}
+.c1-location .scene-plaque small{font-size:.72em}
+.c1-location .scene-plaque>span{font-size:1.9em}
+.c1-location :is(.town-leave,.c1-hint){font-size:clamp(12px,1.15vw,2.3vh);padding:.5em 1.15em}
+.c1-location .c1-feedback{top:4%;justify-content:center}
+@media(max-aspect-ratio:4/3){
+  .c1-location .town-leave{bottom:9%}
+  .c1-location .c1-hint{white-space:nowrap}
+  .c1-location .c1-feedback{top:16%}
+}

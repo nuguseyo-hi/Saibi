@@ -130,7 +130,7 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
         ready: () => { if (!disposed) { setLoaded(true); resumeWalking(); } },
       });
       phaser = new Phaser.Game({ type: Phaser.AUTO, parent: element, input: stageInput(element), width: 1280, height: 720, backgroundColor: '#18131b',
-        scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, audio: { noAudio: true }, scene: [scene] });
+        scale: { mode: Phaser.Scale.RESIZE }, audio: { noAudio: true }, scene: [scene] });
     }).catch(() => { if (!disposed) setLoadError(true); });
     return () => { document.removeEventListener('close', resumeWalking, true); disposed = true; phaser?.destroy(true); element.replaceChildren(); };
   }, [location.id]);
