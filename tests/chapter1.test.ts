@@ -335,7 +335,19 @@ test('everyday chatter rotates with day and time, gives no clues, and every plac
   s.getState().leave();
   assert.notEqual(chatter(chapter1, p(s), 'martha'), morning, 'a new time of day brings a new line');
   assert.ok(chapter1.idle.martha.some(line => line.includes('의문의 고해실')));
-  for (const l of chapter1.locations) assert.equal(l.width, 1280, `${l.id} fits one screen`);
+});
+
+test('town panoramas keep entrances and interaction points reachable at each time of day', () => {
+  for (const l of chapter1.locations) {
+    assert.equal(l.width, ['square','cottage'].includes(l.id) ? 2560 : 1920);
+    assert.ok(existsSync('public'+l.background));
+    for (const slot of l.slots) {
+      if (!slot) continue;
+      const xs = [l.exitX, ...slot.map(o => o.x)].sort((a,b)=>a-b);
+      assert.ok(xs[0]>=70 && xs[xs.length-1]<=l.width-70);
+      assert.ok(xs.every((x,i)=>!i || x-xs[i-1]>240));
+    }
+  }
 });
 
 test('a chapter1-town-2 save converts on read: same progress, new people start as strangers', () => {

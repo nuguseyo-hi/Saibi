@@ -13,7 +13,7 @@ export interface NpcDef {
 }
 export interface ObjectDef { id: string; name: string; sprite?: string; height?: number; lift?: number }
 export interface Placement { id: string; x: number }
-export interface LocationDef { background: string; id: string; name: string; style: string; width: number; blurb: string; hiddenUntilFlag?: string; map: { x: number; y: number }; slots: (Placement[] | null)[] }
+export interface LocationDef { background: string; id: string; name: string; style: string; width: number; exitX: number; blurb: string; hiddenUntilFlag?: string; map: { x: number; y: number }; slots: (Placement[] | null)[] }
 export interface TalkLine { speaker: string; text: string; expression?: string }
 export interface TalkChoice { id: string; text: string; affinity: number; reply: string }
 export interface TalkDef {
@@ -196,7 +196,7 @@ export function parseChapter1(input: unknown): Chapter1Content {
   uniqueIds(input.locations, 'location');
   const placed = new Set<string>();
   for (const l of input.locations) {
-    check(record(l) && asset(l.background) && nonempty(l.name) && nonempty(l.style) && nonempty(l.blurb) && int(l.width, 600, 6000), `location ${String((l as Record<string, unknown>).id)}`);
+    check(record(l) && asset(l.background) && nonempty(l.name) && nonempty(l.style) && nonempty(l.blurb) && int(l.width, 600, 6000) && int(l.exitX, 70, (l.width as number) - 70), `location ${String((l as Record<string, unknown>).id)}`);
     check(l.hiddenUntilFlag === undefined || safeId(l.hiddenUntilFlag), `location ${l.id}.hiddenUntilFlag`);
     check(record(l.map) && int(l.map.x, 5, 95) && int(l.map.y, 5, 95), `location ${l.id}.map`);
     check(Array.isArray(l.slots) && l.slots.length === slotCount && l.slots.some(s => s !== null), `location ${l.id}.slots`);
