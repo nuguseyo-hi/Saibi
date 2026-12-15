@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { bookmarks } from '../src/chapter1/library/memories.ts';
 import raw from '../src/content/chapter1/chapter1.json' with { type: 'json' };
 import { chapter1, parseChapter1 } from '../src/chapter1/content.ts';
 import { belongsToRun, canAccuse, canInfiltrate, conversation, chatter, locationOpen, locationVisible, nodeMode, occupants } from '../src/chapter1/rules.ts';
@@ -460,6 +461,13 @@ test('town activities have artwork for each NPC placement and reject invalid eff
   assert.throws(() => parseChapter1(invalid), /activity/);
 });
 
+test('서고 책갈피는 열린 방과 현재 봉인까지만 표시한다', () => {
+  assert.deepEqual(bookmarks(), ['entrance']);
+  assert.deepEqual(bookmarks({id:'stairs', open:true}), ['entrance','stairs']);
+  assert.deepEqual(bookmarks({id:'recital', open:false}), ['entrance','stairs','proof','door']);
+  assert.deepEqual(bookmarks({id:'vault', open:true}), ['entrance','stairs','proof','recital','vault']);
+});
+
 test('첫날 경계도 35로 서고 진입 → 두 번의 봉인 귀환 → 세 번째 고해로 금서고 개방', () => {
   const {store:s,values} = setup();
   const game = s.getState();
@@ -485,6 +493,18 @@ test('첫날 경계도 35로 서고 진입 → 두 번의 봉인 귀환 → 세 
   game.openDoor('stairs','mine');
   assert.deepEqual(saved(),before);
   game.openDoor('stairs','borrowed');
+  const stairs = saved();
+  game.finishStairs(3);
+  game.reachDoor('recital');
+  assert.deepEqual(saved(), stairs);
+  game.finishStairs(4);
+  const proof = saved();
+  assert.deepEqual(bookmarks(proof.door), ['entrance','stairs','proof']);
+  game.finishStairs(4);
+  assert.deepEqual(saved(), proof);
+  const invalid = JSON.parse(values.get(CHAPTER1_SAVE_KEY)!);
+  invalid.state.door.open = false;
+  assert.throws(() => decodeChapter1(JSON.stringify(invalid)));
   game.reachDoor('recital');
   game.openDoor('recital','book');
   assert.deepEqual(saved().door,{id:'recital',open:false});

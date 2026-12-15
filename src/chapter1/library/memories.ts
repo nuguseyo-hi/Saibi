@@ -2,7 +2,24 @@ import { getDialogue } from '../../domain/scenario.ts';
 import type { Chapter1Content, DoorId } from '../content.ts';
 import type { Chapter1State } from '../rules.ts';
 
-export interface DoorProgress { id: DoorId; open: boolean }
+export interface DoorProgress { id: DoorId; open: boolean; proofReached?: true }
+export const rooms = ['entrance', 'stairs', 'proof', 'recital', 'vault'] as const;
+export type RoomId = typeof rooms[number];
+export type Destination = RoomId | 'door';
+
+// A locked threshold is a destination of its own. Never include the room beyond it.
+export function bookmarks(door?: DoorProgress): Destination[] {
+  if (!door) return ['entrance'];
+  const index = rooms.indexOf(door.id);
+  if (!door.open) return [...rooms.slice(0,index), 'door'];
+  return rooms.slice(0,door.proofReached ? rooms.indexOf('proof')+1 : index+1);
+}
+
+export function finishStairs(c: Chapter1Content, s: Chapter1State, count: number): Chapter1State | null {
+  if (s.phase !== 'dungeon' || s.door?.id !== 'stairs' || !s.door.open || s.door.proofReached
+      || count !== c.library.stairs.steps.length) return null;
+  return { ...s, door:{ ...s.door, proofReached:true } };
+}
 
 // The existing log records all mandatory lines, including in pre-fragment saves.
 export function heard(c: Chapter1Content, s: Chapter1State) {
@@ -18,6 +35,7 @@ export function canRecall(c: Chapter1Content, s: Chapter1State, id: DoorId) {
 
 export function reachDoor(c: Chapter1Content, s: Chapter1State, id: DoorId): Chapter1State | null {
   if (s.phase !== 'dungeon' || !s.entranceSealed || (s.door && !s.door.open)) return null;
+  if (id === 'recital' && !s.door?.proofReached) return null;
   const index = c.memories.doors.findIndex(d => d.id === id);
   if (index < 0 || c.memories.doors[index-1]?.id !== s.door?.id) return null;
   return { ...s, door: { id, open:false } };

@@ -11,7 +11,8 @@ import { lectern, recital, sheltered } from './recital';
 
 import { atSource, vault } from './vault';
 
-export type RoomId = 'vault' | 'recital' | 'entrance' | 'stairs' | 'proof';
+import type { RoomId } from './memories';
+export type { RoomId } from './memories';
 export type Landmark = number | Site;
 interface Bridge extends PassageBridge {
   room: RoomId;

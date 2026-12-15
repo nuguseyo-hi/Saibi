@@ -1,4 +1,4 @@
-import { heard, openDoor, reachDoor } from './library/memories.ts';
+import { finishStairs, heard, openDoor, reachDoor } from './library/memories.ts';
 import type { DoorId } from './content.ts';
 import { createStore } from 'zustand/vanilla';
 import { getDialogue } from '../domain/scenario.ts';
@@ -49,7 +49,8 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
   }
   if (Object.hasOwn(s, 'door')) {
     const door = s.door;
-    if (!s.entranceSealed || !record(door) || Object.keys(door).length !== 2 ||
+    if (!s.entranceSealed || !record(door) || Object.keys(door).some(k=>!['id','open','proofReached'].includes(k)) ||
+        (Object.hasOwn(door,'proofReached') && (door.proofReached !== true || door.id !== 'stairs' || !door.open)) ||
         typeof door.open !== 'boolean' || !c.memories.doors.some(d => d.id === door.id)) bad('서고 봉인');
     keys.push('door');
   }
@@ -145,6 +146,7 @@ export interface Chapter1Store {
   present: (clueId: string) => void;
   accuse: (npcId: string) => void;
   infiltrate: () => void;
+  finishStairs: (count: number) => void;
   reachDoor: (id: DoorId) => void;
   openDoor: (id: DoorId, word: string) => void;
   sealEntrance: (draft: import("./library/passage.ts").Draft) => void;
@@ -198,6 +200,7 @@ export function createChapter1Store(storage?: StorageLike, c: Chapter1Content = 
       present: id => act(s => rules.present(c, s, id), '지금은 그 이야기를 꺼낼 수 없습니다.'),
       accuse: id => act(s => rules.accuse(c, s, id), '지금은 그를 지목할 수 없습니다.'),
       infiltrate: () => act(s => rules.infiltrate(c, s), '아직 그의 마음에 닿을 수 없습니다.'),
+      finishStairs: count => act(s => finishStairs(c,s,count)),
       reachDoor: id => act(s => reachDoor(c,s,id)),
       openDoor: (id,word) => act(s => openDoor(c,s,id,word)),
       sealEntrance: draft => act(s => s.phase === "dungeon" && !s.entranceSealed && draft === "seal" ? { ...s, entranceSealed: true } : null),

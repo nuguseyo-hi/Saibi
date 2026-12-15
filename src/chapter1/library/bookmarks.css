@@ -1,0 +1,23 @@
+.archive-index{position:absolute;z-index:5;top:3%;right:23%;background:#1c1011f5;border:1px solid #c49c64;
+ color:#fce5b9;font-size:1.25cqw;padding:.75cqw 1.25cqw;box-shadow:0 .2em .8em #15080aaa}
+.archive-index kbd{color:#e6b461;margin-right:.4em}
+.archive-index:hover{border-color:#ffe8b5}
+.archive-bookmarks{margin:auto;padding:.55em;width:min(77vw,137svh);font-size:min(1.42vw,2.52svh);
+ background:#441d1b;color:#332018;border:1px solid #dab475;box-shadow:0 1em 4em #050408ba}
+.archive-bookmarks::backdrop{background:#0d070abf;backdrop-filter:blur(4px)}
+.archive-binding{display:grid;grid-template-columns:42% 58%;position:relative;min-height:20em;
+ background:linear-gradient(90deg,#dec398,#faeac7 35%,#c3a477 41%,#795637 42%,#e6cfa5 44%,#f9e9c5 56%,#e6cea4);
+ border:double .22em #a58050}
+.archive-binding header{padding:2.5em 2em 4em}
+.archive-binding header small{font-size:.78em;letter-spacing:.15em;color:#754224}
+.archive-binding h2{margin:.35em 0 1em;font-size:1.7em;font-weight:600}
+.archive-binding p{font-size:.87em;line-height:1.75;margin:.8em 0;word-break:keep-all}
+.archive-binding nav{display:grid;align-content:center;padding:1.6em 2em}
+.archive-binding nav button{display:flex;align-items:center;gap:.9em;padding:.95em .6em;border-bottom:1px solid #9a774c88}
+.archive-binding nav span{font-size:.78em;opacity:.8}
+.archive-binding nav small{margin-left:auto;font-size:.74em}
+.archive-binding nav button[aria-current]{background:#6a2326;color:#fff0cf}
+.archive-binding nav button:not([aria-current]):hover{background:#a77b4b33}
+.archive-binding button:focus-visible{outline:2px solid #9e551b;outline-offset:1px}
+.archive-index-close{position:absolute;bottom:1.5em;left:2.35em;color:#70201c;font-size:.86em;border-bottom:1px solid}
+.c1-app:has(.archive-intro, .seal-preview) .archive-index { display: none; }

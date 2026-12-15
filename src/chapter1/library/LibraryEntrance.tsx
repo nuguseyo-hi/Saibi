@@ -1,7 +1,8 @@
 import { MemoryDoor } from './MemoryDoor';
 import type { Chapter1State } from '../rules';
 import type { DoorId } from '../content';
-import { heard } from './memories';
+import { ArchiveBookmarks } from './ArchiveBookmarks';
+import { bookmarks, heard, type Destination } from './memories';
 import { PassageHud, type Tool } from './PassageHud';
 import { revisePassage, type Draft, type Edit } from './passage';
 import { useEffect, useReducer, useRef, useState } from 'react';
@@ -24,24 +25,38 @@ const art = chapter1.library;
 
 interface LibraryProps {
   progress: Chapter1State;
+  finishStairs: (count: number) => void;
   reach: (id: DoorId) => void;
   open: (id: DoorId, word: string) => void;
   sealed: boolean; seal: (draft: Draft) => void; reduced: boolean; leave: () => void; finish: (page: Page) => void }
 
 export function LibraryEntrance(props: LibraryProps) {
-  const [inHall, setInHall] = useState(false);
+  const [revisit, setRevisit] = useState<RoomId | null>(null);
   const door = props.progress.door;
-  if (door && !door.open) return <MemoryDoor id={door.id} progress={props.progress} open={props.open} leave={props.leave} />;
-  const room = door?.id === 'stairs' && inHall ? 'proof' : door?.id ?? 'entrance';
-  function enter(next: Exclude<RoomId,'entrance'>) {
-    if (next === 'proof') setInHall(true);
+  const available = bookmarks(door);
+  const latest = available[available.length-1];
+  const room = revisit ?? latest;
+
+  function visit(place: Destination) {
+    if (!available.includes(place)) return;
+    setRevisit(place === latest || place === 'door' ? null : place);
+  }
+  function enter(next: Exclude<RoomId,'entrance'>, count: number) {
+    if (available.includes(next)) visit(next);
+    else if (latest === 'door') visit('door');
+    else if (next === 'proof') props.finishStairs(count);
     else props.reach(next);
   }
-  return <Room key={room} room={room} enter={enter} {...props} />;
+  return <>
+    {room === 'door'
+      ? <MemoryDoor id={door!.id} progress={props.progress} open={props.open} leave={props.leave} />
+      : <Room key={room} room={room} enter={enter} {...props} />}
+    <ArchiveBookmarks current={room} destinations={available} visit={visit} />
+  </>;
 }
 
 function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: LibraryProps & {
-  room: RoomId; enter: (room: Exclude<RoomId,'entrance'>) => void;
+  room: RoomId; enter: (room: Exclude<RoomId,'entrance'>, count: number) => void;
 }) {
   const stacks = room === 'vault';
   const [page, reviseText] = useReducer(revisePage, blankPage);
@@ -59,7 +74,7 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
   const steps = upstairs ? count : null;
   const stage = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const [opening, setOpening] = useState(!reduced && room === 'entrance');
+  const [opening, setOpening] = useState(!reduced && !sealed && room === 'entrance');
   const [near, setNear] = useState<Landmark>(null);
   const [line, setLine] = useState<number | null>(null);
   const [focused, setFocused] = useState(false);
@@ -160,12 +175,12 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
     else if (near === 'book') { reviseDraft('read'); setLine(0); }
     else if (editing && typeof near === 'number') edit({ type: 'collect', desk: near });
     else if (typeof near === 'number') dispatch({ type: 'read', index: near });
-    else if (near === 'gate' && !hall && !concert) enter(upstairs ? 'proof' : 'stairs');
+    else if (near === 'gate' && !hall && !concert) enter(upstairs ? 'proof' : 'stairs', count);
     else if (near === 'gate' && !finished) {
       if (unlocked) { setFinished(true); setLine(0); }
     }
-    else if (near === 'gate' && hall) enter('recital');
-    else if (near === 'gate' && concert) enter('vault');
+    else if (near === 'gate' && hall) enter('recital', count);
+    else if (near === 'gate' && concert) enter('vault', count);
     else if (near === 'back') leave();
   }
   const resume = () => { setPaused(false); stage.current?.focus(); };
