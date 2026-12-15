@@ -14,10 +14,11 @@ import { createChapter1Store } from './store';
 import type { TownScene } from './TownScene';
 import { StageMenu } from '../components/StageMenu';
 import './chapter1.css';
+import { Notebook } from './Notebook';
 import { MaskGallery } from './MaskGallery';
 import { FinaleScreen } from './FinaleScreen';
 import { LibraryEntrance } from './library/LibraryEntrance';
-import { PrivateRoom, RoomDialog, type RoomSettings } from './PrivateRoom';
+import { PrivateRoom, type RoomSettings } from './PrivateRoom';
 
 const store = createChapter1Store({ getItem: k => window.localStorage.getItem(k), setItem: (k, v) => window.localStorage.setItem(k, v) });
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -35,27 +36,6 @@ function speakerName(p: Chapter1State, id: string): string {
   return entityLabel(p, id);
 }
 const lineNode = (line: TalkLine, id: string): DialogueNode => ({ id, speaker: line.speaker === 'narrator' || line.speaker === 'player' ? line.speaker : 'theodor', text: line.text, next: 'next' });
-
-function ClueBook({ close }: { close: () => void }) {
-  const p = useStore(store).progress!;
-  return <RoomDialog title="단서 수첩" close={close}>
-      {p.clues.length === 0 ? <p>아직 아무것도 알아내지 못했다.</p> : <ul>{chapter1.clues.filter(c => p.clues.includes(c.id)).map(c =>
-        <li key={c.id}><b>{c.name}</b>{p.presented.includes(c.id) && <small> · 고해실에서 꺼냄</small>}{!c.present && <small> · 정체의 실마리</small>}<p>{c.text}</p></li>)}</ul>}
-      <small>단서는 밤의 고해성사에서 꺼낼 수 있습니다. ‘정체의 실마리’는 꺼낼 수는 없지만, 고해자가 누구인지 지목하는 근거가 됩니다.</small>
-  </RoomDialog>;
-}
-function PeopleBook({ close }: { close: () => void }) {
-  const p = useStore(store).progress!, met = metNpcs(chapter1, p);
-  return <RoomDialog title="인물 수첩" close={close}>
-      {met.length === 0 ? <p>아직 이야기를 나눈 사람이 없다.</p> : <ul>{chapter1.npcs.filter(n => met.includes(n.id)).map(n => {
-        const value = p.affinity[n.id];
-        return <li key={n.id}><b>{n.name}</b> <small>{n.role}{p.identified && n.id === chapter1.accuse.confessor ? ` · 고해자 ${chapter1.scenario.characters[0].name}` : ''}</small>
-          <small className="room-affinity">호감도 {value} / {chapter1.rules.affinityMax}</small>
-          <span className="c1-affinity" role="meter" aria-label={`${n.name} 호감도`} aria-valuemin={0} aria-valuemax={chapter1.rules.affinityMax} aria-valuenow={value}><i style={{ width: `${value / chapter1.rules.affinityMax * 100}%` }} /></span></li>;
-      })}</ul>}
-      <small>대화를 이어 가면 호감이 쌓이고, 더 깊은 이야기를 들려줍니다. 하루에 한 번은 짧은 인사만으로도 가까워집니다.</small>
-  </RoomDialog>;
-}
 
 function MapScreen({ openBook, openPeople, back }: { back: () => void; openBook: () => void; openPeople: () => void }) {
   const game = useStore(store), p = game.progress!, evening = p.slot >= chapter1.rules.slots.length;
@@ -258,7 +238,7 @@ function DayHub({ openBook, openPeople, openLog, ...settings }: RoomSettings & {
 export function Chapter1App({ name, runId, reduced, onTitle, toggleEffects }: RoomSettings & { name: string; runId: string }) {
   const game = useStore(store), saved = game.progress, p = belongsToRun(saved, runId, name) ? saved : null;
   const otherRun = !!saved && !p;
-  const [book, setBook] = useState(false), [people, setPeople] = useState(false), [log, setLog] = useState(false), [confirm, setConfirm] = useState(false);
+  const [book, setBook] = useState<'clues' | 'people' | null>(null), [log, setLog] = useState(false), [confirm, setConfirm] = useState(false);
   let body;
   if (!p) body = <section className="c1-intro">
     <div className="pro-paper">
@@ -274,7 +254,7 @@ export function Chapter1App({ name, runId, reduced, onTitle, toggleEffects }: Ro
   </section>;
   else if (p.phase === 'gallery') body = <MaskGallery game={game} reduced={reduced} />;
   else if (p.phase === 'map' || p.phase === 'afterword') body = <DayHub reduced={reduced} toggleEffects={toggleEffects} onTitle={onTitle}
-    openBook={() => setBook(true)} openPeople={() => setPeople(true)} openLog={() => setLog(true)} />;
+    openBook={() => setBook('clues')} openPeople={() => setBook('people')} openLog={() => setLog(true)} />;
   else if (p.phase === 'location') body = <LocationScreen key={`${p.day}-${p.slot}-${p.locationId}`} reduced={reduced} />;
   else if (p.phase === 'night') body = <NightScreen key={p.day} />;
   else if (p.phase === 'finale') body = <FinaleScreen game={game} reduced={reduced} onTitle={onTitle} openLog={() => setLog(true)} />;
@@ -283,14 +263,13 @@ export function Chapter1App({ name, runId, reduced, onTitle, toggleEffects }: Ro
     {body}
     <StageMenu reduced={reduced} toggleEffects={toggleEffects} onTitle={onTitle}>
       {p && <>
-        <button onClick={() => setBook(true)}>단서 수첩 {p.clues.length}</button>
-        <button onClick={() => setPeople(true)}>인물 수첩</button>
+        <button onClick={() => setBook('clues')}>단서 수첩 {p.clues.length}</button>
+        <button onClick={() => setBook('people')}>인물 수첩</button>
         <button onClick={() => setLog(true)}>대화 기록</button>
       </>}
     </StageMenu>
     <div className={`pro-save c1-save ${game.error && p ? 'error' : ''}`} role="status">{game.error && p ? <>{game.error}<button onClick={game.retrySave}>저장 재시도</button></> : p ? '제1장 진행 자동 저장됨' : ''}</div>
-    {book && p && <ClueBook close={() => setBook(false)} />}
-    {people && p && <PeopleBook close={() => setPeople(false)} />}
+    {book && p && <Notebook initial={book} progress={p} reduced={reduced} close={() => setBook(null)} />}
     {log && p && <DialogueLog entries={p.log.map(l => ({ ...l, kind: l.speaker === 'player' ? 'choice' : 'dialogue' }))} name={id => speakerName(p, id)} close={() => setLog(false)} />}
   </div>;
 }

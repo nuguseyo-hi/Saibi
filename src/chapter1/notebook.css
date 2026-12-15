@@ -1,0 +1,71 @@
+dialog.c1-notebook {
+  margin:auto; padding:0; border:none; background:transparent; color:#402c25;
+  width:min(100vw,177.77dvh); max-width:none; max-height:none; aspect-ratio:16/9;
+  font-family:"Memory Serif",serif; container-type:inline-size; overflow:hidden;
+}
+.c1-notebook::backdrop { background:#160d10b5; backdrop-filter:blur(12px) }
+.c1-notebook main {font-size:1.375cqw;line-height:1.35}
+.c1-notebook button {cursor:pointer}
+.c1-notebook button:focus-visible {outline:3px solid #cb8d36;outline-offset:2px}
+.c1-notebook button:disabled {opacity:.45;cursor:default}
+.c1-notebook main{position:absolute;inset:7.5cqw 10.0625cqw 5.3125cqw;background:#3c1f20;border-radius:1.0625cqw;box-shadow:0 1.75cqw 3.125cqw #090407db,0 0 0 0.25cqw #271310,inset 0 0 0 0.125cqw #b98f58,inset 0 0 0 0.5cqw #492429,inset 0 0 0 0.5625cqw #996337}
+.c1-notebook nav{position:absolute;left:2.9375cqw;top:-4.1875cqw;display:flex;gap:0.5625cqw;color:#dec6a1}
+.c1-notebook nav button{background:#2a2020;border:1px solid #a88052;border-radius:0.5625cqw 0.5625cqw 0 0;padding:0.8125cqw 2.375cqw;height:4.25cqw;display:flex;align-items:center;gap:0.875cqw;font-size:1.4375cqw;box-shadow:inset 0 0 0 0.3125cqw #281918,inset 0 0 0 0.375cqw #604635}
+.c1-notebook nav .active{background:#752832;color:#ffebba;box-shadow:inset 0 0 0 0.3125cqw #63232c,inset 0 0 0 0.375cqw #b88d57}
+.c1-notebook .close-book{position:absolute;right:0.5cqw;top:-3.75cqw;color:#f8e7c5;display:flex;gap:0.9375cqw;align-items:center;font-size:1.25cqw}
+.c1-notebook .close-book b{font:1.0625cqw Georgia;border:1px solid #c9ae7b;padding:0.25cqw 0.5625cqw;border-radius:0.25cqw}
+.c1-notebook article{position:absolute;inset:1.4375cqw 1.625cqw 1.8125cqw;display:flex;box-shadow:0 0.25cqw #a48b65,0 0.375cqw #ead9b0,0 0.5cqw #94805e,0 0.625cqw #c5ad83,0 0.875cqw 0.5625cqw #170d0b;border-radius:0.375cqw}
+.c1-notebook section{width:50%;position:relative;padding:3.5cqw 4.125cqw;background:linear-gradient(90deg,#d4bb91,#f4e7c9 5%,#f8efd9 55%,#efe1c2 91%,#c3a882 99%,#866440);border-radius:0.375cqw 0 0 0.375cqw}
+.c1-notebook section+section{background:linear-gradient(90deg,#9a7956,#d9c29b 3%,#f9efd7 11%,#f4e7ca 93%,#ddc6a1);border-radius:0 0.375cqw 0.375cqw 0}
+.c1-notebook section:before{content:"";position:absolute;inset:0;background:url(/assets/dungeon/paper-card.png) center/165% 140%;opacity:.27;mix-blend-mode:multiply}
+.c1-notebook section:after{content:"";position:absolute;inset:1.1875cqw;border:1px solid #99744768;outline:0.1875cqw double #99744744;outline-offset:0.25cqw;pointer-events:none}
+.c1-notebook section>*{position:relative}
+.c1-notebook :is(h1,h2,p){margin:0;font-weight:400}
+.c1-notebook h1{font-size:2.625cqw;letter-spacing:0.25cqw;margin:0.75cqw 0 1.625cqw}
+.c1-notebook small{font:1cqw Georgia;letter-spacing:0.1875cqw;color:#854136}
+.c1-notebook em{float:right;font:1.1875cqw "Memory Serif",serif;color:#7e5e43;margin-top:1.375cqw;letter-spacing:0}
+.c1-notebook .row{display:flex;align-items:center;gap:1.25cqw;height:5.375cqw;border-bottom:1px solid #a17f505e;padding:0 0.9375cqw;font-size:1.5cqw}
+.c1-notebook .row span{margin-left:auto;color:#815f44;font-size:1.125cqw}
+.c1-notebook .row.sel{background:linear-gradient(105deg,#551c24,#89353c);color:#fff1d3;box-shadow:inset 0 0 0 0.25cqw #67212a,inset 0 0 0 0.3125cqw #d8ad71,0 0.25cqw 0.375cqw #62352433;border:none}
+.c1-notebook .sel span{color:#f6daaa}
+.c1-notebook .avatar{height:4.0625cqw;width:4.0625cqw;background:#decca8;border:0.125cqw solid #b18d5f;border-radius:50%;object-fit:cover;object-position:top}
+.c1-notebook footer{position:absolute;bottom:2.625cqw;text-align:center;left:0;right:0;font:1.1875cqw Georgia;color:#785a3d;word-spacing:1cqw}
+.c1-notebook .ribbon{position:absolute;right:2.375cqw;top:-1.125cqw;background:linear-gradient(90deg,#45111b,#8e3037,#591924);width:3.1875cqw;height:6.875cqw;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);text-align:center;padding-top:2.5cqw;color:#ecc183;font-size:1.5625cqw}
+.c1-notebook .tag{display:flex;gap:0.9375cqw;align-items:center;text-transform:uppercase;color:#803437;letter-spacing:0.1875cqw;font-size:1.125cqw}
+.c1-notebook .tag:after{content:"";flex:1;border-top:1px solid #a77e4b99;margin-right:2.6875cqw}
+.c1-notebook .hero{height:17.8125cqw;display:flex;justify-content:center;align-items:center;margin-top:0.5625cqw}
+.c1-notebook .news{transform:rotate(-5deg);background:#e2cea2 url(/assets/dungeon/paper-card.png) center/145% 165%;box-shadow:0 0.375cqw 0.75cqw #49271055;width:19.25cqw;height:12.8125cqw;padding:0.9375cqw 1.3125cqw;color:#422e1e;filter:sepia(.32)}
+.c1-notebook .news h2{text-align:center;letter-spacing:0.75cqw;border-block:0.25cqw double;font-size:1.5625cqw;padding:0.3125cqw}
+.c1-notebook .print{float:left;width:5cqw;height:5.9375cqw;background:#c8b692;overflow:hidden;margin:0.8125cqw 0.9375cqw 0 0;border:0.1875cqw double #604327}
+.c1-notebook .print img{width:100%;filter:sepia(1) grayscale(.55) contrast(1.6);opacity:.79;mix-blend-mode:multiply}
+.c1-notebook .news p{font-size:1cqw;margin:0.8125cqw 0 0.4375cqw}
+.c1-notebook .lines{margin-left:5.9375cqw;height:4cqw;background:repeating-linear-gradient(#4e3929 0 0.125cqw,transparent 0.125cqw 0.375cqw);opacity:.6}
+.c1-notebook .seal{position:absolute;right:-1.1875cqw;bottom:-1.125cqw;color:#d6a969;background:radial-gradient(#632127,#8a2e30);width:4.5cqw;height:4.5cqw;border-radius:50%;font:2.5cqw/4.125cqw Georgia;text-align:center;border:0.25cqw double #b75742;box-shadow:0 0.1875cqw 0.375cqw #2e180f88,0 0 0 0.25cqw #78252a}
+.c1-notebook .title{font-size:2.25cqw;text-align:center;letter-spacing:0.1875cqw}
+.c1-notebook .rule{display:flex;align-items:center;gap:0.9375cqw;margin:0.5625cqw 0;color:#996132;font-size:1cqw}
+.c1-notebook .rule:before,.rule:after{content:"";flex:1;height:1px;background:#ab804887}
+.c1-notebook .desc{font-size:1.4375cqw;line-height:1.7;text-align:center}
+.c1-notebook .hint{position:absolute;bottom:3.1875cqw;left:0;right:0;text-align:center;color:#772e30;font-size:1.125cqw}
+.c1-notebook .person{height:19.375cqw;display:flex;justify-content:center;align-items:end;overflow:hidden;margin:-0.1875cqw 0 0.4375cqw;border-bottom:1px solid #af8753}
+.c1-notebook .person:before{content:"";position:absolute;width:16.25cqw;height:16.25cqw;border:0.25cqw double #b58b5099;border-radius:50%;background:#be924626;top:1.8125cqw;outline:1px solid #b58b5077;outline-offset:0.5625cqw}
+.c1-notebook .person img{position:relative;width:17.125cqw;transform:translateY(5.75cqw);filter:drop-shadow(0.1875cqw 0.125cqw 0.125cqw #4e281639)}
+.c1-notebook .job{text-align:center;font-size:1.125cqw;color:#7c5137;letter-spacing:0.1875cqw}
+.c1-notebook .meter{margin:1.25cqw 0.5cqw 0;font-size:1.3125cqw;color:#792a30}
+.c1-notebook .meter span{float:right;font:1.3125cqw Georgia}
+.c1-notebook .bar{height:0.6875cqw;background:#d9c59f;border:1px solid #a2835f;margin-top:0.625cqw}
+.c1-notebook .quote{font-size:1.1875cqw;text-align:center;margin-top:1.4375cqw}
+.c1-notebook .row {width:100%; text-align:left}
+.c1-notebook .row:not(.sel):hover {background:#ac74321c}
+.c1-notebook svg {width:2cqw}
+.c1-notebook nav svg {width:1.625cqw}
+.c1-notebook .hero svg {width:7cqw; margin:1.3cqw auto; color:#6f422c}
+.c1-notebook .hero>svg {opacity:.35}
+.c1-notebook .bar div {height:100%;background:#812632}
+.c1-notebook .desc {text-wrap:balance;word-break:keep-all}
+.c1-notebook footer button {font-size:1.8cqw;padding:0 1.5cqw}
+.c1-notebook .quote {word-break:keep-all;max-height:4.9cqw;overflow:auto}
+.c1-notebook .news p {font-size:.91cqw}
+@media (prefers-reduced-motion:no-preference) {
+  .c1-notebook[data-reduced=false] section+section {transform-origin:left;animation:journal-leaf .24s ease-out}
+}
+@keyframes journal-leaf {from{transform:perspective(80cqw) rotateY(-15deg);filter:brightness(.8)}}
