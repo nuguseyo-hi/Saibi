@@ -200,15 +200,15 @@
       "accent": "#d9c59a",
       "accusable": true,
       "sprite": "/assets/chapter1/standing/librarian.webp",
-      "dialogueFrames": {
-        "neutral": "/assets/chapter1/dialogue/noel-neutral.webp",
-        "smile": "/assets/chapter1/dialogue/noel-smile.webp",
-        "forced-smile": "/assets/chapter1/dialogue/noel-forced-smile.webp",
-        "relief": "/assets/chapter1/dialogue/noel-relief.webp",
-        "flinch": "/assets/chapter1/dialogue/noel-flinch.webp",
-        "fear": "/assets/chapter1/dialogue/noel-fear.webp",
-        "sad": "/assets/chapter1/dialogue/noel-sad.webp",
-        "confession": "/assets/chapter1/dialogue/noel-confession.webp"
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/noel-neutral.webp",
+        "smile": "/assets/chapter1/portraits/noel-smile.webp",
+        "forced-smile": "/assets/chapter1/portraits/noel-forced-smile.webp",
+        "relief": "/assets/chapter1/portraits/noel-relief.webp",
+        "flinch": "/assets/chapter1/portraits/noel-flinch.webp",
+        "fear": "/assets/chapter1/portraits/noel-fear.webp",
+        "sad": "/assets/chapter1/portraits/noel-sad.webp",
+        "confession": "/assets/chapter1/portraits/noel-confession.webp"
       }
     },
     {
@@ -219,8 +219,8 @@
       "accent": "#c9c1b0",
       "accusable": true,
       "sprite": "/assets/chapter1/standing/evan.webp",
-      "dialogueFrames": {
-        "neutral": "/assets/chapter1/dialogue/evan-neutral.webp"
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/evan-neutral.webp"
       }
     },
     {
@@ -231,9 +231,9 @@
       "accent": "#f0d9b5",
       "accusable": false,
       "sprite": "/assets/chapter1/standing/martha.webp",
-      "dialogueFrames": {
-        "neutral": "/assets/chapter1/dialogue/martha-neutral.webp",
-        "laugh": "/assets/chapter1/dialogue/martha-laugh.webp"
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/martha-neutral.webp",
+        "laugh": "/assets/chapter1/portraits/martha-laugh.webp"
       }
     },
     {
@@ -245,8 +245,8 @@
       "accusable": false,
       "small": true,
       "sprite": "/assets/chapter1/standing/children.webp",
-      "dialogueFrames": {
-        "neutral": "/assets/chapter1/dialogue/children-neutral.webp"
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/children-neutral.webp"
       }
     },
     {
@@ -257,8 +257,8 @@
       "accent": "#d2b67f",
       "accusable": true,
       "sprite": "/assets/chapter1/standing/bram.webp",
-      "dialogueFrames": {
-        "neutral": "/assets/chapter1/dialogue/bram-neutral.webp"
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/bram-neutral.webp"
       }
     },
     {
@@ -269,8 +269,8 @@
       "accent": "#e0c08a",
       "accusable": true,
       "sprite": "/assets/chapter1/standing/hos.webp",
-      "dialogueFrames": {
-        "neutral": "/assets/chapter1/dialogue/hos-neutral.webp"
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/hos-neutral.webp"
       }
     },
     {
@@ -281,8 +281,8 @@
       "accent": "#e0b48a",
       "accusable": true,
       "sprite": "/assets/chapter1/standing/gren.webp",
-      "dialogueFrames": {
-        "neutral": "/assets/chapter1/dialogue/gren-neutral.webp"
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/gren-neutral.webp"
       }
     },
     {
@@ -293,8 +293,8 @@
       "accent": "#d8c3a0",
       "accusable": true,
       "sprite": "/assets/chapter1/standing/kyle.webp",
-      "dialogueFrames": {
-        "neutral": "/assets/chapter1/dialogue/kyle-neutral.webp"
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/kyle-neutral.webp"
       }
     },
     {
@@ -305,8 +305,8 @@
       "accent": "#efd9b4",
       "accusable": false,
       "sprite": "/assets/chapter1/standing/ida.webp",
-      "dialogueFrames": {
-        "neutral": "/assets/chapter1/dialogue/ida-neutral.webp"
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/ida-neutral.webp"
       }
     },
     {
@@ -317,8 +317,8 @@
       "accent": "#f0d29b",
       "accusable": true,
       "sprite": "/assets/chapter1/standing/lio.webp",
-      "dialogueFrames": {
-        "neutral": "/assets/chapter1/dialogue/lio-neutral.webp"
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/lio-neutral.webp"
       }
     },
     {
@@ -329,8 +329,8 @@
       "accent": "#e9e0d0",
       "accusable": false,
       "sprite": "/assets/chapter1/standing/orna.webp",
-      "dialogueFrames": {
-        "neutral": "/assets/chapter1/dialogue/orna-neutral.webp"
+      "portraits": {
+        "neutral": "/assets/chapter1/portraits/orna-neutral.webp"
       }
     }
   ],
@@ -1397,7 +1397,6 @@
     "apokrisis": "/assets/chapter1/night/apokrisis.webp",
     "question": "/assets/chapter1/night/question.webp",
     "answer": "/assets/chapter1/night/answer.webp",
-    "anonymousFrame": "/assets/chapter1/night/anonymous-frame.webp",
     "expressions": {
       "n1_1": "fear",
       "n1_2": "sad",

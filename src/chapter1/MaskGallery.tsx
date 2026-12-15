@@ -15,6 +15,7 @@ function useWalk(active: boolean) {
     if (!active) return;
     let frame = 0, direction = 0, last = 0;
     function step(now: number) {
+      if (document.querySelector('dialog[open]')) return stop();
       const dx = Math.min(50, now - last) * direction * .026;
       last = now;
       setX(old => Math.min(95, Math.max(6, old + dx)));
@@ -23,7 +24,7 @@ function useWalk(active: boolean) {
     function stop() { cancelAnimationFrame(frame); direction = 0; }
     function key(e: KeyboardEvent) {
       const dir = ['ArrowLeft','KeyA'].includes(e.code) ? -1 : ['ArrowRight','KeyD'].includes(e.code) ? 1 : 0;
-      if (!dir || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (document.querySelector('dialog[open]') || !dir || e.altKey || e.ctrlKey || e.metaKey) return;
       e.preventDefault();
       if (e.type === 'keyup') { if (dir === direction) stop(); return; }
       if (e.repeat) return;

@@ -4,7 +4,7 @@
 .c1-app[data-slot="1"]{--sky:#355052;--glint:#ffedb6}
 .c1-app[data-slot="2"]{--sky:#662e31;--glint:#ffb376}
 .c1-app[data-slot="3"]{--sky:#242540;--glint:#cec8fd}
-.c1-map,.c1-location{max-width:1480px;margin:auto}
+
 .c1-map-head,.c1-location-head{border-bottom:1px solid #cfad7159;padding-bottom:10px}
 .c1-map-head h1,.c1-location-head h1{text-shadow:0 2px 6px #130d16}
 .c1-app .c1-eyebrow{color:var(--glint)}
@@ -51,41 +51,6 @@
 .c1-map-foot>div{display:flex;gap:18px}
 .c1-map-foot>div button{border-bottom:1px solid #8c7055;padding:8px 0;color:#e3c99b}
 
-/* Location: walking stage with a visual-novel box on top. */
-.c1-location{position:relative;padding:14px 3% 20px}
-.c1-location-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:10px}
-.c1-location-head h1{font-size:26px;margin:6px 0 0;color:#f0dfb8}
-.c1-location-head button{border-bottom:1px solid #8c7055;padding:8px 0;color:#e3c99b;font-size:14px}
-.c1-stage{position:relative;width:min(100%,calc((100svh - 196px)*1.77778));aspect-ratio:16/9;margin:auto;background:#18131b;outline:1px solid #b19162;box-shadow:0 0 0 5px #160f16,0 0 0 6px #ab845877,0 12px 30px #08041280}
-.c1-stage:focus-visible{outline:1px solid var(--glint)}
-.c1-stage canvas{display:block}
-.c1-loading{position:absolute;left:50%;top:45%;transform:translateX(-50%);color:#cdb282}
-.c1-hint{min-height:22px;margin:16px 0 0;text-align:center;font-size:14px;color:#cdb282}
-.c1-talk{position:absolute;left:5%;right:5%;bottom:30px;z-index:12}
-.c1-talk .choices{max-width:760px}
-/* Town dialogue uses the prologue's printed dialogue frame (theatre-v2/dialogue-frame.webp) with the same
-   name tiles; sizes are in cqw of the dialogue box itself (the prologue's are of its 1672-wide stage, panel 95.5%). */
-.c1-talk{container-type:inline-size}
-.c1-talk .dialogue-panel{position:relative;z-index:1;width:100%;aspect-ratio:2101/359;min-height:0;padding:0;border:0;box-shadow:none;backdrop-filter:none;background:url('/assets/prologue/theatre-v2/dialogue-frame.webp') 0 0/100% 100% no-repeat}
-.c1-talk .dialogue-panel:before,.c1-talk .dialogue-panel:after{display:none}
-.c1-talk .speaker{position:absolute;left:16.8%;top:12.81%;gap:0;letter-spacing:0;z-index:3}
-.c1-talk .speaker-line,.c1-talk .speaker-caption{display:none}
-.c1-talk .speaker-tiles{display:flex;gap:.52cqw;background:#0b0b0d;padding:0 .52cqw 0 0}
-.c1-talk .speaker-tiles>span{display:grid;place-items:center;width:3.05cqw;height:3.09cqw;background:#ede4cf;color:#141414;font-size:2.15cqw;line-height:1;box-shadow:inset 0 0 .3cqw #9c8f7466}
-.c1-talk .speaker-tiles>span:nth-child(even){background:#151518;color:#f2ead8;box-shadow:inset 0 0 0 1px #3a3a3e}
-.c1-talk .dialogue-text{position:absolute;left:16%;right:9.5%;top:38.5%;margin:0;min-height:0;font-size:max(13px,1.85cqw);line-height:1.6;color:#f7f2e7;text-shadow:0 .1cqw .15cqw #000c;letter-spacing:.02em}
-.c1-talk .dialogue-bottom{position:absolute;left:16%;right:8%;top:73.5%;color:#d8d1c4;font-size:max(10px,.82cqw);z-index:2}
-.c1-talk .next-button{font-size:max(12px,1.41cqw);color:#f4efe4;padding:.2cqw .4cqw;letter-spacing:.08em}
-/* Speakers with painted dialogue art (scripts/build-dialogue-art.py): the whole 1536×512 canvas is the box,
-   name plate and bust included, the head rising above the box. Text sits on the painted grey field
-   (x 130–1100, y 330–480 of the canvas); the invisible next button covers the painted ◇. */
-.c1-talk.has-frame .dialogue-panel{aspect-ratio:1536/512;background:var(--frame) 0 0/100% 100% no-repeat}
-.c1-talk.has-frame .speaker{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.c1-talk.has-frame .dialogue-text{left:9.4%;right:29.5%;top:66%;font-size:max(13px,1.72cqw)}
-.c1-talk.has-frame .dialogue-bottom{left:9.4%;right:29.5%;top:86.6%}
-.c1-talk.has-frame .next-button{color:transparent;text-shadow:none}
-.c1-talk.has-frame .c1-talk-above{position:absolute;left:9%;width:58%;bottom:15.2cqw;z-index:3}
-.c1-talk.has-frame .c1-talk-above .choices{margin:0}
 .c1-feedback{position:absolute;top:108px;left:50%;transform:translateX(-50%);z-index:12;pointer-events:none;display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 10px;padding:0}
 .c1-feedback li{padding:10px 20px;background:#251822f5;color:#fff0cb;font-size:16px;border:1px solid #dcb379;box-shadow:0 5px 18px #160d12aa;animation:c1-paper-in .35s ease-out}
 
@@ -98,23 +63,6 @@
 .c1-affinity i{display:block;height:100%;background:#7a3043}
 
 /* Night: a lattice window with a kneeling silhouette, dialogue below. */
-.c1-night{position:relative;height:calc(100svh - 64px);min-height:640px;overflow:hidden}
-.c1-night>.c1-backdrop{filter:brightness(.8)}
-.c1-prayer,.c1-apokrisis{position:absolute;pointer-events:none;filter:drop-shadow(0 8px 16px #080411be)}
-.c1-prayer{height:58%;left:50%;top:15%;translate:-50% 0;mask-image:linear-gradient(black 72%,transparent 99%)}
-.c1-apokrisis{width:min(23%,36vh);left:8%;top:17%;rotate:-7deg}
-@media(prefers-reduced-motion:no-preference){
- .is-named .c1-prayer,.c1-apokrisis{animation:c1-paper-in .8s ease-out}
-}
-.c1-dialogue .c1-night-frame{position:relative;inset:auto;margin:auto;max-width:min(1400px,155svh)}
-.c1-dialogue .c1-night-frame .dialogue-text{margin:0;right:32%;min-height:0;line-height:1.55;font-size:max(13px,1.63cqw)}
-.c1-night.is-named .c1-night-frame .speaker{clip-path:none;width:12.7%;height:10.6%;top:49.5%;left:16.65%;display:grid;place-items:center;background:#0d0909;color:#fff1d7;font-size:2.1cqw}
-.c1-night-frame .dialogue-hitarea{top:61%}
-.c1-night-frame.has-frame .c1-talk-above{left:1%;bottom:18cqw;width:55%}
-.c1-night-frame .choice{background:#1c1424ef}
-.c1-confessor{background:#1f1312db;padding:5px 12px;position:absolute;left:50%;top:calc(14% - 34px);transform:translateX(-50%);margin:0;font-size:14px;letter-spacing:.3em;color:#d8b779;z-index:6}
-.c1-night .pro-guard{display:block;top:3%;left:auto;right:3%;width:min(380px,28vw);padding:0;background:none;border:0;filter:drop-shadow(0 4px 6px #000c);z-index:6}
-.c1-dialogue{position:absolute;left:5%;right:5%;bottom:34px;width:auto;max-width:none;padding:0}
 .c1-reply{margin:0 auto 12px;max-width:900px;max-height:24vh;overflow:auto;padding:12px 20px;background:#1d1824f0;border:1px dashed #b49060;line-height:1.75;font-size:16px;animation:c1-paper-in .35s ease-out}
 .c1-reply p{margin:4px 0}
 .c1-reply b{display:inline-block;min-width:5.5em;margin-right:10px;font-size:12px;letter-spacing:.15em;color:#d8b779;font-weight:400}
@@ -132,13 +80,76 @@
 
 
 @keyframes c1-paper-in{from{opacity:0;transform:translateY(8px) rotate(-.6deg)}to{opacity:1;transform:none}}
-@media(max-width:850px){
- .c1-map{padding:16px 4% 70px}.c1-map-head h1{font-size:23px}.c1-pin{padding:5px}.c1-pin b{font-size:12px}.c1-pin:disabled small{display:none}
- .c1-night .pro-guard{width:240px}
- .c1-stage{width:100%}
- .c1-talk{left:2%;right:2%}
+/* Full-stage town and night scenes. Layout uses the same 16:9 box as the artwork. */
+.c1-location,.c1-night{position:relative;isolation:isolate;width:100%;height:100%;overflow:hidden}
+.c1-stage,.town-scenery{position:absolute;inset:0;width:100%;height:100%;outline:none}
+.c1-stage canvas{display:block}
+.town-scenery{opacity:0;pointer-events:none;object-fit:cover;transition:opacity .22s,scale .5s;filter:blur(.28cqw) brightness(.89)}
+[data-slot="2"] .town-scenery{filter:blur(.28cqw) brightness(.78) sepia(.29)}
+[data-talking=true] .town-scenery{opacity:1;scale:1.035}
+.c1-night:after,.c1-location:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 45%,#250d0440 88%,#1b0c08a6)}
+.scene-plaque,.town-leave,.c1-hint{position:absolute;z-index:3;color:#ffeac2;background:linear-gradient(#110d0bdd,#1d120bef),url('/assets/dungeon/paper-card.png') center/cover;border:1px solid #ca9e57;box-shadow:0 0 0 .22cqw #1c100e,0 .4cqw 1cqw #21090180;letter-spacing:.08em}
+.scene-plaque{top:3.3%;left:2%;display:flex;align-items:center;gap:1.3cqw;padding:.55cqw 1.5cqw;font-size:1.96cqw;text-align:center;border-radius:.22cqw 1.25cqw;line-height:1.5}
+.scene-plaque small{display:block;font-size:1.28cqw;color:#ecd4a6}
+.scene-plaque>span{font:3.6cqw/1 serif;color:#edbe64}
+.c1-night .scene-plaque{font-size:1.6cqw;padding:.4cqw 1.35cqw}
+.c1-night .scene-plaque>span{font-size:2.4cqw}
+.c1-hint,.town-leave{bottom:3.5%;font-size:1.25cqw;padding:.58cqw 1.4cqw;border-radius:.25cqw}
+.town-leave{left:2%}
+.town-leave:hover{color:white;filter:brightness(1.35)}
+.c1-hint{left:50%;translate:-50%;margin:0}
+.c1-hint:empty{display:none}
+.c1-loading,.c1-location>.c1-alert{position:absolute;top:40%;width:100%;text-align:center}
+.c1-night .c1-backdrop{filter:brightness(.86)}
+.c1-prayer,.c1-apokrisis{position:absolute;pointer-events:none;filter:drop-shadow(0 .6cqw 1cqw #080411be)}
+.c1-prayer{height:69%;left:50%;top:14.5%;translate:-50% 0}
+.is-named .c1-prayer{animation:c1-paper-in .55s ease-out}
+.c1-apokrisis{width:20%;left:5%;top:21%;rotate:-7deg;animation:c1-paper-in .55s ease-out}
+.c1-night .pro-guard{display:flex;flex-direction:column-reverse;gap:0;top:2%;left:auto;right:6%;width:25%;padding:0;background:none;border:0;filter:drop-shadow(0 .25cqw .3cqw #000c)}
+.c1-night .guard-readout{font-size:1.48cqw;margin:0 0 -.45cqw}
+.c1-talk{position:absolute;inset:0;z-index:10;pointer-events:none}
+.c1-talk .dialogue-panel,.c1-talk-above,.c1-talk .c1-alert{pointer-events:auto}
+.c1-talk .dialogue-panel{
+  position:absolute;inset:auto 3.5% 4.6%;min-height:0;height:23.5%;padding:0;color:#ffefd0;
+  border:.24cqw double #e4bf79;outline:.42cqw solid #120c0b;outline-offset:0;
+  box-shadow:0 0 0 .54cqw #865b30,0 1cqw 1.6cqw #130702b0,inset 0 0 2.5cqw #150c0bb8;
+  background:linear-gradient(105deg,#211817e6,#1f1616f5),url('/assets/dungeon/paper-card.png') center/cover;backdrop-filter:none;
+  animation:c1-paper-in .28s ease-out
 }
-
-@media(min-width:1050px){
- .c1-dialogue .c1-reply{width:36%;margin-left:0;max-height:31svh}
+.c1-talk .dialogue-panel:before,.c1-talk .dialogue-panel:after,.c1-talk .dialogue-bottom:before,.c1-talk .dialogue-bottom:after{
+  content:"";position:absolute;inset:0 auto auto 0;width:5.65cqw;height:5.65cqw;border:none;
+  background:url('/assets/chapter1/dialogue/corner.svg') center/contain no-repeat;pointer-events:none
 }
+.c1-talk .dialogue-panel:after,.c1-talk .dialogue-bottom:after{left:auto;right:0;scale:-1 1}
+.c1-talk .dialogue-bottom:before,.c1-talk .dialogue-bottom:after{top:auto;bottom:0;transform:scaleY(-1)}
+.c1-talk .speaker{position:absolute;left:8%;bottom:96%;z-index:3;display:flex;align-items:center;padding:.55cqw 2.2cqw .55cqw 3.4cqw;min-width:14%;justify-content:center;letter-spacing:.08em;font-size:1.87cqw;line-height:1.3;color:#ffedc5;background:#150f0c;border:1px solid #e4ba72;box-shadow:0 0 0 .29cqw #100a09;border-radius:0 1.2cqw 0 0}
+.c1-talk .speaker-line{position:absolute;left:-1.5cqw;width:3.52cqw;height:3.52cqw;rotate:45deg;background:#c69351 url('/assets/chapter1/dialogue/corner.svg') 0 0/55% 55% repeat;box-shadow:0 0 0 .3cqw #110d0a;border:1px solid #f6d696}
+.c1-talk .speaker-caption,.c1-talk .dialogue-bottom>span,.c1-talk .next-button:disabled{display:none}
+.c1-talk .dialogue-text{position:absolute;inset:18% 6.6% auto;min-height:0;margin:0;font-size:1.94cqw;line-height:1.5;letter-spacing:.025em;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;color:#fff0d9;text-shadow:0 .1cqw .16cqw #100903}
+.c1-night.is-named .dialogue-text{max-width:72%}
+.c1-night .c1-talk:has(.c1-present) .dialogue-bottom>span{display:block;position:absolute;left:6.6%;bottom:9%;color:#debd8e;font-size:1.16cqw}
+.c1-talk .dialogue-bottom{position:static}
+.c1-talk .next-button{position:absolute;right:7%;bottom:6%;font-size:1.1cqw;color:#f2d198;padding:.3cqw}
+.town-portrait{position:absolute;bottom:4.95%;right:4.2%;height:78%;max-width:39%;object-fit:contain;object-position:center bottom;z-index:2;filter:drop-shadow(-.45cqw .12cqw .45cqw #11060894);animation:c1-paper-in .25s ease-out}
+.c1-talk:has(.town-portrait) .dialogue-text{right:40%}
+.c1-talk:has(.town-portrait) .next-button{right:41%}
+.c1-talk-above{position:absolute;bottom:36%;left:10%;width:49%;display:grid;gap:1cqw;animation:c1-paper-in .26s ease-out}
+.c1-talk-above .choices{width:100%}
+.c1-night .c1-talk-above{left:25%;width:50%;max-height:51%;overflow:auto;padding:.4cqw}
+.c1-night .c1-talk-above:has(.c1-present,.c1-end-actions,.c1-reply){left:18%;width:64%;background:#160e10e8;border-block:1px solid #b28b52;padding:1cqw 1.5cqw}
+.c1-talk-above :is(.c1-present,.c1-reply,.c1-end-actions){margin:0;width:100%;max-width:none;gap:.65cqw;justify-content:center}
+.c1-talk-above :is(.c1-present,.c1-reply,.c1-end-actions) button{font-size:1.32cqw;padding:.65cqw 1cqw!important}
+.c1-talk-above :is(.c1-present span,.c1-present em,.c1-end-actions small){font-size:1.12cqw;text-align:center}
+.c1-talk-above .c1-reply{font-size:1.35cqw;max-height:15cqw;padding:.5cqw 1cqw}
+.c1-talk .c1-alert{position:absolute;top:13%;left:25%;width:50%;text-align:center}
+.c1-night .c1-talk .choice{font-size:1.71cqw;padding:.65cqw 1.6cqw .65cqw 5.1cqw}
+.c1-app .c1-map{position:relative;isolation:isolate;width:100%;height:100%;padding:0}
+.c1-map .c1-map-paper{position:absolute;inset:0;width:100%;min-width:0;margin:0;z-index:-1;box-shadow:none}
+.c1-map .c1-map-head,.c1-map .c1-map-foot,.c1-map .c1-note{position:absolute;left:0;right:0;margin:0;padding:1cqw 8% 1cqw 3%;background:linear-gradient(90deg,#130b0bd9,#180f10ce);color:#fee5b4}
+.c1-map .c1-map-head{top:0;align-items:center}
+.c1-map .c1-map-head h1{font-size:1.7cqw;margin:.18cqw 0}
+.c1-map .c1-eyebrow{font-size:1cqw}
+.c1-map .c1-map-foot{bottom:0;font-size:1.2cqw;padding-bottom:2.1cqw}
+.c1-map .c1-note{bottom:.35cqw;padding:0 3%;font-size:.97cqw;pointer-events:none;background:none}
+.c1-map .c1-slots li,.c1-map .c1-map-foot button,.c1-map .c1-pin b{font-size:1.23cqw;padding:.42cqw .82cqw!important}
+.c1-map .c1-pin small{font-size:.9cqw}

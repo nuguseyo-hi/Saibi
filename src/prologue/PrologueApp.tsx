@@ -10,10 +10,12 @@ import {AltarDungeon} from './AltarDungeon';
 import { PrologueDungeon } from './PrologueDungeon';
 import { EDIT_DURATION, INTERVENTION_DURATION, INTERVENTION_REDUCED_DURATION, RewriteText, RoleHandoff } from './PrologueEditing';
 import './prologue.css';
+import { StageMenu } from '../components/StageMenu';
 import './ruins.css';
 import { TheatreStage } from './TheatreStage';
 import { GuardMeter } from './GuardMeter';
 import { Chapter1App } from '../chapter1/Chapter1App';
+import './stage.css';
 /** Night prayer ruins: delivered background and portraits (scripts/build-night-art.py). */
 const RUINS='/assets/prologue/ruins-v2/';
 const store=createPrologueStore({getItem:key=>window.localStorage.getItem(key),setItem:(key,value)=>window.localStorage.setItem(key,value)});
@@ -26,7 +28,7 @@ export default function PrologueApp(){
  const [theatreOpening,setTheatreOpening]=useState(false);
  const [rewriteFinished,setRewriteFinished]=useState(''),[handoffReady,setHandoffReady]=useState(''),[curtain,setCurtain]=useState('');
  const [flight,setFlight]=useState<{text:string;x:number;y:number;dx:number;dy:number}|null>(null);
- const collect=(id:string,button:HTMLButtonElement)=>{if(p.keywords.includes(id))return;const from=button.getBoundingClientRect(),to=document.querySelector('.pro-toolbar')!.getBoundingClientRect();if(!reduced)setFlight({text:keywords.find(k=>k.id===id)!.label,x:from.left,y:from.top,dx:to.right-from.left-80,dy:to.top-from.top});game.collect(id);};
+ const collect=(id:string,button:HTMLButtonElement)=>{if(p.keywords.includes(id))return;const from=button.getBoundingClientRect(),to=document.querySelector('.stage-bookmark')!.getBoundingClientRect();if(!reduced)setFlight({text:keywords.find(k=>k.id===id)!.label,x:from.left,y:from.top,dx:to.right-from.left-80,dy:to.top-from.top});game.collect(id);};
  const transitionBusy=useRef(false),transitionTimers=useRef<ReturnType<typeof setTimeout>[]>([]);
  useEffect(()=>()=>transitionTimers.current.forEach(clearTimeout),[]);
  // The refused answer keeps a short hand-and-ink rewrite even with reduced effects.
@@ -59,7 +61,12 @@ export default function PrologueApp(){
    <img className="pro-actor village-traveler" src="/assets/prologue/priest.svg" alt={`${p.name}, 최초의 사도`}/>}
  </div>;
  return <main className={`prologue-app ${reduced?'reduced-effects':''} phase-${p.phase} scene-${scene} ${p.phase==='story'&&['theatre','ruins'].includes(m.scene)?'framed-scene':''} ${curtain?'is-transitioning':''}`} >
-  <header className="pro-header"><span>THE FIRST ACT <i/> {menu?'기억은 누구의 것인가':p.phase==='village'?`제1장 · ${p.name}`:'프롤로그 · 최초의 사도'}</span><nav><button aria-pressed={reduced} onClick={()=>setReduced(v=>!v)}>연출 {reduced?'약하게':'보통'}</button>{!menu&&<button onClick={title}>타이틀</button>}</nav></header>
+  {(menu || p.phase !== 'village') && <StageMenu reduced={reduced} toggleEffects={()=>setReduced(v=>!v)} onTitle={menu ? undefined : title}>
+    {!menu && p.phase==='story' && <>
+      <button onClick={()=>setLedger(true)}>키워드 {p.keywords.length}/5</button>
+      <button onClick={()=>setLog(true)}>대화 기록</button>
+    </>}
+  </StageMenu>}
   {menu?<section className="pro-title"><img src="/assets/prologue/theatre.svg" alt="붉은 막과 조잡한 인형극 무대"/><div><p>당신의 자리는 아직, 객석에 있습니다.</p><h1>니알라토텝의 사도</h1><p className="pro-subtitle">THE APOSTLE · PROLOGUE</p>{confirm?<div className="pro-confirm"><p>프롤로그 저장을 교체하고 새 공연을 시작할까요?<br/>제1장은 이번 공연에서 새로 시작됩니다.<br/>기존 에밀리아 테스트 저장은 유지됩니다.</p><button onClick={()=>setConfirm(false)}>취소</button><button onClick={()=>transition(start)}>새 공연 시작</button></div>:<><button className="pro-main-button" onClick={()=>game.hasSave||game.error?setConfirm(true):transition(start)}>막을 올리다</button>{game.hasSave&&<button onClick={()=>setMenu(false)}>이어서 관람하기</button>}<button className="pro-legacy-link" onClick={()=>setLegacy(true)}>기존 에밀리아 테스트 이어하기</button></>}</div></section>:
    (p.phase==='dungeon'||p.phase==='core')?(p.dungeon.roomId==='altar'?<AltarDungeon store={store} reduced={reduced} onTitle={title}/>:<PrologueDungeon store={store} reduced={reduced} onTitle={title}/>):
    p.phase==='village'?<Chapter1App onTitle={title} toggleEffects={()=>setReduced(v=>!v)} name={p.name} runId={p.runId} reduced={reduced}/>:
@@ -73,7 +80,7 @@ export default function PrologueApp(){
      {m.mode==='name'&&<form className="pro-name" onSubmit={e=>{e.preventDefault();game.name(name);}}><label htmlFor="apostle-name">새로운 이름</label><input id="apostle-name" value={name} onChange={e=>setName(e.target.value)} maxLength={20} autoComplete="off" autoFocus placeholder="1~20자"/><button type="submit">이름을 주다</button></form>}
      <DialogueBox theatre={m.scene==='theatre'||m.scene==='ruins'} hint={m.mode==='transfer'&&!p.altar.possessed&&handoffReady!==p.nodeId?'좌우 방향키로 금발 인물을 움직여 보세요.':m.mode==='rewrite'&&!edited?'다음 또는 Enter로 편집을 완성하고, 한 번 더 누르면 진행합니다.':m.mode==='questions'?'세 질문을 모두 확인하면 다음 장면으로 진행할 수 있습니다.':m.mode==='infiltrate'?'금발 인물을 클릭해 심상세계로 들어가세요.':m.mode==='name'?'이름을 입력하고 확인하세요.':undefined} node={p.nodeId==='forced_yes'?{...n,speaker:'narrator',text:getDialogue(scenario,'rescue').text}:n} speaker={speaker(p.nodeId==='forced_yes'?'narrator':n.speaker)} disabledNext={!['dialogue','rewrite','transfer'].includes(m.mode)||(m.mode==='transfer'&&!p.altar.possessed&&handoffReady!==p.nodeId)} onNext={next} content={m.mode==='rewrite'?(p.nodeId==='forced_yes'?getDialogue(scenario,'rescue').text:<RewriteText before={m.before??(p.rejectedNode?getDialogue(scenario,p.rejectedNode).text:'')} after={n.text} done={edited} hand={m.event==='guard_zero'}/>):m.segments?<>{m.segments.map(s=>s.keywordId?<button className={`collect-word ${p.keywords.includes(s.keywordId)?'collected':''}`} key={s.id} onClick={event=>collect(s.keywordId!,event.currentTarget)} aria-label={`${s.text} ${p.keywords.includes(s.keywordId)?'수집됨':'키워드 수집'}`}>{s.text}{p.keywords.includes(s.keywordId)&&<sup>✓</sup>}</button>:<span key={s.id}>{s.text}</span>)}</>:undefined}/>
      {game.actionError&&<p role="alert">{game.actionError}</p>}
-     <div className="pro-toolbar"><span>{m.mode==='infiltrate'?'금발 인물에 마우스를 올리고 클릭하세요.':m.segments?'밑줄 친 단어를 클릭해 기억하세요. 다음 대사로 넘어가도 읽은 키워드는 보관됩니다.':'클릭 또는 Enter로 진행'}</span><div><button onClick={()=>setLedger(true)}>키워드 {p.keywords.length}/5</button><button onClick={()=>setLog(true)}>대화 기록</button></div></div>
+
     </div>
    </section>}
   {curtain&&<Curtain id={curtain}/>}

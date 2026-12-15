@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import type Phaser from 'phaser';
 import { ChoiceList, DialogueBox, DialogueLog } from '../components/Dialogue';
@@ -12,6 +12,7 @@ import { accusable, belongsToRun, canAccuse, canInfiltrate, conversation, locati
 import type { Chapter1State } from './rules';
 import { createChapter1Store } from './store';
 import type { TownScene } from './TownScene';
+import { StageMenu } from '../components/StageMenu';
 import './chapter1.css';
 import { MaskGallery } from './MaskGallery';
 import { FinaleScreen } from './FinaleScreen';
@@ -115,6 +116,10 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
     let disposed = false, phaser: Phaser.Game | undefined;
     const element = host.current!;
     const paused = () => !!live.current.convo || document.hidden || !element.contains(document.activeElement);
+    const resumeWalking = () => {
+      if (!live.current.convo && !document.querySelector('dialog[open]')) element.focus();
+    };
+    document.addEventListener('close', resumeWalking, true);
     void Promise.all([import('phaser'), import('./TownScene'), document.fonts.load('400 20px "Memory Serif"').catch(() => [])]).then(([{ default: Phaser }, { TownScene }]) => {
       if (disposed) return;
       const s = store.getState().progress!;
@@ -122,12 +127,12 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
         location, slot: s.slot, resumeWho: s.pendingTalk?.who, occupants: occupants(chapter1, s, location.id), npc: id => chapter1.npcs.find(n => n.id === id), object: id => chapter1.objects.find(o => o.id === id),
         label: id => entityLabel(store.getState().progress!, id), paused, reduced: () => live.current.reduced,
         near: id => { if (!disposed) setNear(id); }, interact: id => talkRef.current(id), exit: () => store.getState().leave(),
-        ready: () => { if (!disposed) { setLoaded(true); if (!element.parentElement?.querySelector(".choices")) element.focus(); } },
+        ready: () => { if (!disposed) { setLoaded(true); resumeWalking(); } },
       });
       phaser = new Phaser.Game({ type: Phaser.AUTO, parent: element, input: stageInput(element), width: 1280, height: 720, backgroundColor: '#18131b',
         scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, audio: { noAudio: true }, scene: [scene] });
     }).catch(() => { if (!disposed) setLoadError(true); });
-    return () => { disposed = true; phaser?.destroy(true); element.replaceChildren(); };
+    return () => { document.removeEventListener('close', resumeWalking, true); disposed = true; phaser?.destroy(true); element.replaceChildren(); };
   }, [location.id]);
   const line = convo?.line;
   const atEnd = convo?.atEnd;
@@ -153,28 +158,30 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
   }, [!!convo]);
   const nearLabel = near === null ? null : near === '__exit' ? '나가기' : entityLabel(p, near);
   const talker = line && chapter1.npcs.find(n => n.id === line.speaker);
-  const frame = talker?.dialogueFrames?.[line?.expression ?? 'neutral'] ?? talker?.dialogueFrames?.neutral;
-  return <section className="c1-location">
-    <div className="c1-location-head">
-      <div><p className="c1-eyebrow">DAY {pad(p.day)} · {slotName(p)}</p><h1>{location.name}</h1></div>
-      <button disabled={!!p.pendingTalk} onClick={() => store.getState().leave()}>← 지도 · {chapter1.rules.slots[p.slot + 1] ?? "해 질 녘"}으로</button>
+  const portrait = talker?.portraits?.[line?.expression ?? 'neutral'] ?? talker?.portraits?.neutral;
+  return <section className="c1-location" data-talking={!!convo}>
+    <div ref={host} className="c1-stage" tabIndex={convo ? -1 : 0} aria-label={`${location.name}. A와 D 또는 방향키로 걷고, E로 말을 겁니다.`} />
+    <img src={location.background} className="town-scenery" alt="" />
+    <div className="scene-plaque"><span aria-hidden="true">{p.slot === 2 ? '☽' : '☀'}</span>
+      <div><small>{p.day}일차 · {slotName(p)}</small>{location.name}</div>
     </div>
-    <div ref={host} className="c1-stage" tabIndex={0} aria-label={`${location.name}. A와 D 또는 방향키로 걷고, E로 말을 겁니다.`} />
+    {!convo && <button className="town-leave" onClick={game.leave}>← 지도 · {chapter1.rules.slots[p.slot + 1] ?? '해 질 녘'}으로</button>}
     {!loaded && !loadError && <p className="c1-loading">장소를 펼치는 중…</p>}
     {loadError && <p role="alert" className="c1-alert">장소를 불러오지 못했습니다. 새로고침해 주세요.</p>}
     <p className="c1-hint">{convo ? '' : nearLabel ? `E · ${nearLabel}${near === '__exit' ? '' : ' 살펴보기 / 말 걸기'}` : 'A / D　또는　← / →　걷기　　 E　대화 · 조사'}</p>
     {notes.length > 0 && <ul className="c1-feedback" role="status">{notes.map(n => <li key={n}>{n}</li>)}</ul>}
-    {convo && line && <div className={`c1-talk${frame ? ' has-frame' : ''}`} style={frame ? { '--frame': `url('${frame}')` } as CSSProperties : undefined}>
+    {convo && line && <div className="c1-talk">
+      {portrait && <img key={portrait} className="town-portrait" src={portrait} alt="" />}
       <div className="c1-talk-above">
         {showChoices && <ChoiceList choices={convo.choices!.map(c => ({ id: c.id, text: c.text, next: 'next' }))} choose={game.answer} />}
       </div>
-      <DialogueBox theatre node={lineNode(line, `talk-${p.pendingTalk?.choiceId ?? "base"}-${p.pendingTalk?.index}`)} speaker={speakerName(p, line.speaker)} onNext={next} disabledNext={showChoices}
+      <DialogueBox node={lineNode(line, `talk-${p.pendingTalk?.choiceId ?? "base"}-${p.pendingTalk?.index}`)} speaker={speakerName(p, line.speaker)} onNext={next} disabledNext={showChoices}
         hint={showChoices ? '대답을 고르세요.' : atEnd ? '대화를 마치려면 다음 · Enter' : undefined} />
     </div>}
   </section>;
 }
 
-function NightScreen({ openBook, openLog }: { openBook: () => void; openLog: () => void }) {
+function NightScreen() {
   const game = useStore(store), p = game.progress!;
   const node = getDialogue(chapter1.scenario, p.nodeId!), mode = nodeMode(chapter1, node.id);
   const [reply, setReply] = useState<{ nodeId: string; lines: TalkLine[] } | null>(null);
@@ -183,57 +190,52 @@ function NightScreen({ openBook, openLog }: { openBook: () => void; openLog: () 
   const ready = canInfiltrate(chapter1, p), accusing = canAccuse(chapter1, p), offers = presentable(chapter1, p);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || !['Enter', ' '].includes(e.key) || (e.target as HTMLElement).closest('button,input,textarea,dialog') || document.querySelector('.pro-ledger-overlay,dialog[open]')) return;
+      if (naming || e.repeat || !['Enter', ' '].includes(e.key) || (e.target as HTMLElement).closest('button,input,textarea,dialog') || document.querySelector('.pro-ledger-overlay,dialog[open]')) return;
       if (node.next && !node.choices && mode !== 'end') { e.preventDefault(); game.advance(node.id); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [node.id, mode]);
+  }, [node.id, mode, naming]);
   const record = (action: () => void, skipPlayer: boolean) => {
     const before = store.getState().progress!.log.length;
     action();
     setReply({ nodeId: node.id, lines: store.getState().progress!.log.slice(before + (skipPlayer ? 1 : 0)) });
   };
   const art = chapter1.nightArt;
-  const frames = chapter1.npcs.find(n => n.id === chapter1.accuse.confessor)?.dialogueFrames;
-  const frame = node.speaker !== chapter1.characterId ? undefined
-    : p.identified ? frames?.[art.expressions[node.id] ?? 'neutral'] : art.anonymousFrame;
+  const portraits = chapter1.npcs.find(n => n.id === chapter1.accuse.confessor)?.portraits;
+  const portrait = p.identified ? portraits?.[art.expressions[node.id]] ?? art.prayer : art.anonymous;
   const infiltrateReason = !p.identified ? '누구의 마음인지 알아야 손을 댈 수 있다. 먼저 고해자의 정체를 밝혀라.'
     : p.guard > chapter1.rules.infiltrateAt ? `경계도가 ${chapter1.rules.infiltrateAt} 이하가 되어야 마음에 닿을 수 있다.`
     : p.attempts >= chapter1.rules.attemptsPerNight ? '오늘 밤은 더 시도할 수 없다.' : `경계가 충분히 풀렸다. 오늘 남은 시도 ${chapter1.rules.attemptsPerNight - p.attempts}회.`;
   return <section className={`c1-night ${p.identified ? 'is-named' : ''}`}>
     <img className="c1-backdrop" src="/assets/chapter1/backgrounds/night.webp" alt="촛불이 켜진 세루스 교회의 고해실" />
-    <img className="c1-prayer" key={String(p.identified)} src={p.identified ? art.prayer : art.anonymous} alt="" />
+    <img className="c1-prayer" key={portrait} src={portrait} alt="" />
     {art.bookNodes.includes(node.id) && <img className="c1-apokrisis" src={art.apokrisis} alt="펼쳐진 아포크리시스" />}
-    <p className="c1-confessor">{speakerName(p, chapter1.characterId)}</p>
+    <div className="scene-plaque"><span aria-hidden="true">☾</span>{['첫', '두', '세', '네', '다섯'][p.day - 1] ?? p.day} 번째 밤</div>
     <GuardMeter shown={p.guard} rewriting={false} />
-    <div className="pro-dialogue c1-dialogue">
-      {shown && shown.length > 0 && <div className="c1-reply" aria-live="polite">{shown.map((l, i) => <p key={i}><b>{speakerName(p, l.speaker)}</b>{l.text}</p>)}</div>}
-      {naming && <div className="c1-present" aria-label="고해자 지목">
-        <span>고해자는……</span>
-        {accusable(chapter1, p).map(id => { const n = chapter1.npcs.find(x => x.id === id)!; return <button key={id} onClick={() => { record(() => game.accuse(id), false); setNaming(false); }}>{n.role} {n.name}</button>; })}
-        <button className="c1-cancel" onClick={() => setNaming(false)}>그만두기</button>
-      </div>}
-      {!naming && mode !== 'dialogue' && (mode === 'present' || accusing) && <div className="c1-present" aria-label="고해실에서 할 수 있는 일">
-        {mode === 'present' && <><span>꺼낼 이야기</span>
-          {offers.length === 0 ? <em>꺼낼 단서가 없다.</em> : offers.map(id => <button key={id} onClick={() => record(() => game.present(id), true)}>{chapter1.clues.find(c => c.id === id)!.name}</button>)}</>}
-        {accusing && <button className="c1-accuse" onClick={() => setNaming(true)}>고해자의 정체를 지목하다</button>}
-      </div>}
-      <div className={frame ? 'c1-talk has-frame c1-night-frame' : undefined}
-        style={frame ? { '--frame': `url('${frame}')` } as CSSProperties : undefined}>
-        <div className="c1-talk-above">
-          {node.choices && <ChoiceList choices={node.choices} choose={id => game.choose(node.id, id)} />}
-          {mode === 'end' && <div className="c1-end-actions">
-            <button className="pro-main-button" onClick={game.endNight}>고해를 마치다 · 다음 날로</button>
-            <button className="c1-infiltrate" disabled={!ready} onClick={game.infiltrate}>그의 마음에 손을 대다</button>
-            <small>{infiltrateReason}</small>
-          </div>}
-        </div>
-        <DialogueBox node={node} speaker={speakerName(p, node.speaker)} onNext={() => game.advance(node.id)} disabledNext={mode === 'end'}
-          hint={mode === 'present' ? '단서를 꺼내거나, 그대로 다음으로 넘어가세요.' : mode === 'end' ? '고해를 마치면 다음 날 아침이 됩니다.' : undefined} />
+    <div className="c1-talk">
+      <div className="c1-talk-above">
+        {shown && shown.length > 0 && <div className="c1-reply" aria-live="polite">{shown.map((l, i) => <p key={i}><b>{speakerName(p, l.speaker)}</b>{l.text}</p>)}</div>}
+        {naming && <div className="c1-present" aria-label="고해자 지목">
+          <span>고해자는……</span>
+          {accusable(chapter1, p).map(id => { const n = chapter1.npcs.find(x => x.id === id)!; return <button key={id} onClick={() => { record(() => game.accuse(id), false); setNaming(false); }}>{n.role} {n.name}</button>; })}
+          <button className="c1-cancel" onClick={() => setNaming(false)}>그만두기</button>
+        </div>}
+        {!naming && mode !== 'dialogue' && (mode === 'present' || accusing) && <div className="c1-present" aria-label="고해실에서 할 수 있는 일">
+          {mode === 'present' && <><span>꺼낼 이야기</span>
+            {offers.length === 0 ? <em>꺼낼 단서가 없다.</em> : offers.map(id => <button key={id} onClick={() => record(() => game.present(id), true)}>{chapter1.clues.find(c => c.id === id)!.name}</button>)}</>}
+          {accusing && <button className="c1-accuse" onClick={() => setNaming(true)}>고해자의 정체를 지목하다</button>}
+        </div>}
+        {node.choices && <ChoiceList choices={node.choices} choose={id => game.choose(node.id, id)} />}
+        {mode === 'end' && <div className="c1-end-actions">
+          <button className="pro-main-button" onClick={game.endNight}>고해를 마치다 · 다음 날로</button>
+          <button className="c1-infiltrate" disabled={!ready} onClick={game.infiltrate}>그의 마음에 손을 대다</button>
+          <small>{infiltrateReason}</small>
+        </div>}
       </div>
+      <DialogueBox node={node} speaker={speakerName(p, node.speaker)} onNext={() => game.advance(node.id)} disabledNext={mode === 'end' || naming}
+        hint={mode === 'present' ? '단서를 꺼내거나, 그대로 다음으로 넘어가세요.' : mode === 'end' ? '고해를 마치면 다음 날 아침이 됩니다.' : undefined} />
       {game.actionError && <p role="alert" className="c1-alert">{game.actionError}</p>}
-      <div className="pro-toolbar"><span>DAY {pad(p.day)} · 밤 · 고해실</span><div><button onClick={openBook}>단서 수첩 {p.clues.length}</button><button onClick={openLog}>대화 기록</button></div></div>
     </div>
   </section>;
 }
@@ -274,11 +276,18 @@ export function Chapter1App({ name, runId, reduced, onTitle, toggleEffects }: Ro
   else if (p.phase === 'map' || p.phase === 'afterword') body = <DayHub reduced={reduced} toggleEffects={toggleEffects} onTitle={onTitle}
     openBook={() => setBook(true)} openPeople={() => setPeople(true)} openLog={() => setLog(true)} />;
   else if (p.phase === 'location') body = <LocationScreen key={`${p.day}-${p.slot}-${p.locationId}`} reduced={reduced} />;
-  else if (p.phase === 'night') body = <NightScreen key={p.day} openBook={() => setBook(true)} openLog={() => setLog(true)} />;
+  else if (p.phase === 'night') body = <NightScreen key={p.day} />;
   else if (p.phase === 'finale') body = <FinaleScreen game={game} reduced={reduced} onTitle={onTitle} openLog={() => setLog(true)} />;
   else body = <LibraryEntrance reduced={reduced} leave={game.leavePreview} finish={game.beginFinale} />;
   return <div className="c1-app" data-slot={p?.slot ?? 0}>
     {body}
+    <StageMenu reduced={reduced} toggleEffects={toggleEffects} onTitle={onTitle}>
+      {p && <>
+        <button onClick={() => setBook(true)}>단서 수첩 {p.clues.length}</button>
+        <button onClick={() => setPeople(true)}>인물 수첩</button>
+        <button onClick={() => setLog(true)}>대화 기록</button>
+      </>}
+    </StageMenu>
     <div className={`pro-save c1-save ${game.error && p ? 'error' : ''}`} role="status">{game.error && p ? <>{game.error}<button onClick={game.retrySave}>저장 재시도</button></> : p ? '제1장 진행 자동 저장됨' : ''}</div>
     {book && p && <ClueBook close={() => setBook(false)} />}
     {people && p && <PeopleBook close={() => setPeople(false)} />}

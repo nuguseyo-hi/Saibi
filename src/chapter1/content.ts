@@ -7,9 +7,9 @@ export interface NpcDef {
   id: string; name: string; role: string; color: string; accent: string; accusable: boolean; small?: boolean;
   /** Full-body town figure; without one the scene draws a paper silhouette. */
   sprite?: string;
-  /** Painted dialogue boxes (name plate + bust, 1536×512) by expression; `neutral` is the default.
+  /** Transparent busts by expression; `neutral` is the default.
    * Speakers without one use the prologue's plain dialogue frame. */
-  dialogueFrames?: Record<string, string>;
+  portraits?: Record<string, string>;
 }
 export interface ObjectDef { id: string; name: string; sprite?: string; height?: number; lift?: number }
 export interface Placement { id: string; x: number }
@@ -65,7 +65,7 @@ export interface Chapter1Content {
   npcs: NpcDef[]; objects: ObjectDef[]; locations: LocationDef[]; talks: TalkDef[]; idle: Record<string, string[]>;
   clues: ClueDef[]; accuse: AccuseDef; nights: { day: number; startNodeId: string }[]; repeatNightStartNodeId: string;
   nightArt: {
-    transcript: string; anonymous: string; prayer: string; anonymousFrame: string;
+    transcript: string; anonymous: string; prayer: string;
     apokrisis: string; question: string; answer: string;
     expressions: Record<string, string>; bookNodes: string[];
   };
@@ -148,7 +148,7 @@ export function parseChapter1(input: unknown): Chapter1Content {
   const entityIds = uniqueIds(input.objects, 'object', new Set(npcIds));
   for (const n of input.npcs as Record<string, unknown>[]) {
     check(n.sprite === undefined || asset(n.sprite), `npc ${String(n.id)}.sprite`);
-    check(n.dialogueFrames === undefined || (record(n.dialogueFrames) && asset(n.dialogueFrames.neutral) && Object.values(n.dialogueFrames).every(asset)), `npc ${String(n.id)}.dialogueFrames`);
+    check(n.portraits === undefined || (record(n.portraits) && asset(n.portraits.neutral) && Object.values(n.portraits).every(asset)), `npc ${String(n.id)}.portraits`);
   }
   for (const o of input.objects) {
     check(record(o) && nonempty(o.name), 'object name');
@@ -220,7 +220,7 @@ export function parseChapter1(input: unknown): Chapter1Content {
     // An expression must exist as a portrait of the person who speaks the line.
     for (const x of t.lines as Record<string, unknown>[]) if (x.expression !== undefined) {
       const speaker = (input.npcs as NpcDef[]).find(n => n.id === x.speaker);
-      check(typeof x.expression === 'string' && !!speaker?.dialogueFrames?.[x.expression], `talk ${t.id}: 표정 ${String(x.expression)}`);
+      check(typeof x.expression === 'string' && !!speaker?.portraits?.[x.expression], `talk ${t.id}: 표정 ${String(x.expression)}`);
     }
     for (const key of ['clue', 'requiresClue'] as const) if (t[key] !== undefined) check(clueIds.has(String(t[key])), `talk ${t.id}.${key}`);
     if (t.flag !== undefined) { check(safeId(t.flag), `talk ${t.id}.flag`); flags.add(t.flag); }
@@ -254,9 +254,9 @@ export function parseChapter1(input: unknown): Chapter1Content {
   check((input.npcs as NpcDef[]).find(n => n.id === a.confessor)!.accusable && (input.npcs as NpcDef[]).filter(n => n.accusable).length >= 2, 'accuse candidates');
 
   const art = input.nightArt;
-  check(record(art) && nonempty(art.transcript) && ['anonymous','prayer','anonymousFrame','apokrisis','question','answer'].every(k => asset(art[k])), 'nightArt');
+  check(record(art) && nonempty(art.transcript) && ['anonymous','prayer','apokrisis','question','answer'].every(k => asset(art[k])), 'nightArt');
   check(Array.isArray(art.bookNodes) && art.bookNodes.every(id => nodeIds.has(id)), 'nightArt.bookNodes');
-  const frames = (input.npcs as NpcDef[]).find(n => n.id === a.confessor)?.dialogueFrames;
+  const frames = (input.npcs as NpcDef[]).find(n => n.id === a.confessor)?.portraits;
   check(record(art.expressions) && frames, 'nightArt.expressions');
   for (const [id, expression] of Object.entries(art.expressions)) {
     const n = scenario.nodes.find(node => node.id === id);

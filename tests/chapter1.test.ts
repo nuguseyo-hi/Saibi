@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import raw from '../src/content/chapter1/chapter1.json' with { type: 'json' };
@@ -408,4 +409,16 @@ test('서고 입구는 유효한 배경과 인형, 비어 있지 않은 나레�
   for (const change of [{ background: 'outside.webp' }, { puppet: '/assets/../hero.png' }, { narration: [] }, { narration: [''] }]) {
     assert.throws(() => parseChapter1({ ...raw, library: { ...raw.library, ...change } }), /library/);
   }
+});
+
+test('주민 흉상 파일과 기본 표정을 검증한다', () => {
+  for (const npc of chapter1.npcs) {
+    for (const path of Object.values(npc.portraits ?? {})) {
+      assert.ok(existsSync(new URL('../public' + path, import.meta.url)), path);
+    }
+  }
+  const missing = structuredClone(raw);
+  const npc = missing.npcs.find(n => n.portraits)!;
+  Object.assign(npc, { portraits: { smile: npc.portraits!.neutral } });
+  assert.throws(() => parseChapter1(missing), /portraits/);
 });

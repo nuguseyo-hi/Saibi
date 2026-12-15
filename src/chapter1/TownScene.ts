@@ -52,7 +52,7 @@ export class TownScene extends Phaser.Scene {
         if (this.bridge.npc(o.id)) this.add.ellipse(o.x + 77, GROUND + 15, 228, 22, 0x392238, .32).setAngle(9).setDepth(3);
       }
     }
-    this.drawExit();
+
     for (const o of this.bridge.occupants) this.drawOccupant(o);
     const target = this.bridge.occupants.find(o => o.id === this.bridge.resumeWho);
     const player = this.add.image(target ? target.x - 90 : 260, GROUND + 6, 'town-player').setOrigin(.5, 1).setDepth(8);
@@ -66,9 +66,7 @@ export class TownScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.player, true, .12, 1, 0, 120);
     this.bridge.ready();
   }
-  private drawExit() {
-    this.add.text(EXIT_X, 240, '나가기 · 지도', { fontFamily: 'Memory Serif, serif', fontSize: '18px', color: '#f1e2bf', backgroundColor: '#2b1f1bcc', padding: { x: 8, y: 4 } }).setOrigin(.5).setDepth(4);
-  }
+
   /** Paper-cut silhouettes: robe, head, offset shadow. Placeholder until real character art. */
   private drawOccupant(o: Placement) {
     const npc = this.bridge.npc(o.id), object = this.bridge.object(o.id), c = this.add.container(o.x, GROUND).setDepth(6);
@@ -80,7 +78,7 @@ export class TownScene extends Phaser.Scene {
       if (npc && !this.bridge.reduced()) this.tweens.add({ targets: image, scaleY: image.scaleY * 1.012, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       const top = GROUND - (object?.lift ?? 0) - image.displayHeight;
       this.labels.set(o.id, this.add.text(o.x, top - 24, this.bridge.label(o.id),
-        { fontFamily: 'Memory Serif, serif', fontSize: '18px', color: '#2c2028', backgroundColor: '#fff1d5f5', padding: { x: 12, y: 5 } }).setOrigin(.5).setDepth(7));
+        { fontFamily: 'Memory Serif, serif', fontSize: '18px', color: '#2c2028', backgroundColor: '#fff1d5f5', padding: { x: 12, y: 5 } }).setOrigin(.5).setDepth(7).setVisible(false));
       return;
     }
     if (npc) {
@@ -115,12 +113,12 @@ export class TownScene extends Phaser.Scene {
     }
     const label = this.add.text(o.x, GROUND - (npc?.small ? 150 : o.id === 'window' ? 350 : o.id === 'confessional' ? 355 : o.id === 'board' ? 270 : 230), this.bridge.label(o.id),
       { fontFamily: 'Memory Serif, serif', fontSize: '18px', color: '#2c2028', backgroundColor: '#fff1d5f5', padding: { x: 12, y: 5 } }).setOrigin(.5).setDepth(7);
-    this.labels.set(o.id, label);
+    this.labels.set(o.id, label.setVisible(false));
   }
   update() {
     if (!this.player) return;
     const paused = this.bridge.paused();
-    for (const [id, text] of this.labels) { const next = this.bridge.label(id); if (text.text !== next) text.setText(next); }
+
     if (paused) { this.wasPaused = true; return; }
     if (this.wasPaused) { Object.values(this.keys).forEach(k => k.reset()); this.wasPaused = false; }
     const axis = Number(this.keys.D.isDown || this.keys.RIGHT.isDown) - Number(this.keys.A.isDown || this.keys.LEFT.isDown);
@@ -133,6 +131,10 @@ export class TownScene extends Phaser.Scene {
     const nearest = targets.filter(t => Math.abs(t.x - this.player.x) <= REACH).sort((a, b) => Math.abs(a.x - this.player.x) - Math.abs(b.x - this.player.x))[0];
     const id = nearest?.id ?? '';
     if (id !== this.nearId) { this.nearId = id; this.bridge.near(id || null); }
+    for (const [key, text] of this.labels) {
+      text.setVisible(id === key);
+      if (id === key && text.text !== this.bridge.label(key)) text.setText(this.bridge.label(key));
+    }
     this.prompt.setVisible(!!nearest);
     if (nearest) this.prompt.setPosition(nearest.x, (this.labels.get(nearest.id)?.y ?? 240) - 40 + Math.sin(this.time.now / 300) * 4);
     if (nearest && Phaser.Input.Keyboard.JustDown(this.keys.E)) {
