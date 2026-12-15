@@ -18,6 +18,7 @@ import './library.css';
 import { BorrowedStairs } from './BorrowedStairs';
 import { reviseClaim, stairs } from './stairs';
 import { StairClaim, type ClaimTool } from './StairClaim';
+import { powerKey, useMisfire } from './PowerMisfire';
 
 import { ForbiddenStacks } from './ForbiddenStacks';
 import { type Page, blankPage, complete, revisePage, vault, type PageAction } from './vault';
@@ -75,6 +76,7 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
   const [finished, setFinished] = useState(false);
   const [claimDraft, reviseClaimDraft] = useReducer(reviseClaim, 'claim');
   const [claimTool, setClaimTool] = useState<ClaimTool>(null);
+  const [misfire, fire] = useMisfire();
   const narration = stacks ? vault.narration : concert ? recital.narration : upstairs ? stairs.narration : art.narration;
   const steps = upstairs ? count : null;
   const stage = useRef<HTMLDivElement>(null);
@@ -230,6 +232,8 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
             }
             if (e.code === 'KeyW' && claimDraft === 'struck') { setClaimTool('W'); return; }
             if (e.code === 'KeyC' && claimDraft === 'placed') { setClaimTool('C'); return; }
+            const power = powerKey(e.code);
+            if (power) { fire(power); return; }
             if (e.code === 'KeyR') { claimEdit('restore'); return; }
           }
           if (tool) {
@@ -246,10 +250,17 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
               if (e.key === 'Enter') reviseDraft('strike');
               return;
             }
-            if ((near === 'W' || near === 'F' || near === 'C') && e.code === 'Key'+near) setTool(near);
+            if ((near === 'W' || near === 'F' || near === 'C') && e.code === 'Key'+near) { setTool(near); return; }
             if (near === 'R' && e.code === 'KeyR') apply('restore');
           }
           if (e.key === 'Escape') { setPaused(!paused); return; }
+          // Any power, any time: a key the room did not use just misfires.
+          const power = powerKey(e.code);
+          if (power && !paused && line === null && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            const used = stacks ? !finished && (power === 'Q' || power === 'W')
+              : concert ? !finished && power === 'Q' && !cue.crossed : false;
+            if (!used) { fire(power); return; }
+          }
           if (stacks && !paused && !finished) {
             const key = e.key.toLowerCase();
             if (key === 'r') alter({ type: 'restore' });
@@ -301,6 +312,7 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
               : !finished ? '→　계단을 올라 빛나는 문으로' : focused ? 'A D  /  ← →　이동　　 Space　점프　　 E　조사　　 Esc　일시정지' : '화면을 클릭하거나 Tab 키로 탐색을 재개하세요'}</div>}
           </>}
       </>}
+      {playing && misfire}
       {status === 'failed' ? <p className="archive-resume" role="alert">서고를 불러오지 못했습니다. 새로고침하거나 고해실로 돌아가세요.</p>
         : !playing && <div className="archive-intro" data-animate={status === 'ready' && intro}>
           <div className="archive-volume" aria-hidden="true">

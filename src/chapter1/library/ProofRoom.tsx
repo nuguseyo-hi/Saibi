@@ -10,6 +10,7 @@ import {
   type PodiumEdit, type ProofSite,
 } from './proof';
 import { ProofBoard } from './ProofBoard';
+import { powerKey, useMisfire } from './PowerMisfire';
 import { recital } from './recital';
 import './library.css';
 import './passage.css';
@@ -42,6 +43,7 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
   const [edits, setEdits] = useState<PodiumEdit[]>([]);
   const [whisper, setWhisper] = useState<string | null>(null);
   const [miss, setMiss] = useState(false);
+  const [misfire, fire] = useMisfire();
   const told = useRef(new Set<string>());
   const shown: PodiumEdit[] = done ? ['strike', ...proof.podium.confession.slots.map(id => `insert:${id}` as const), 'swap'] : edits;
 
@@ -137,10 +139,14 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
     }
   }
 
+  /** True when the key did something here; Q, W, F and C that did nothing misfire instead. */
   function podiumKey(code: string) {
+    if (code === 'KeyR') {
+      if (done || near !== 'podium' || !edits.length) return false;
+      setEdits(podiumUndo); return true;
+    }
     if (done || near !== 'podium' || !ready) return false;
-    if (code === 'KeyR') { setEdits(podiumUndo); return true; }
-    if (code === 'KeyW' && edits.includes('strike') && !edits.includes('swap')) {
+    if (code === 'KeyW' && edits.includes('strike') && !proof.podium.confession.slots.every(s => edits.includes(`insert:${s}`))) {
       if (!canName) {
         play(told.current.has('nameless') ? null : 'nameless', [...proof.nameless.map(text => ({ speaker: '', text })),
           ...(told.current.has('nameless') ? [] : say(proof.narration.nameless))]);
@@ -148,9 +154,9 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
       } else setTool('W');
       return true;
     }
-    if (code === 'KeyF' && !edits.includes('swap')) {
+    if (code === 'KeyF') {
       const next = podiumNext(edits, 'swap', canName);
-      if (next === edits) return true;
+      if (next === edits) return false;
       setEdits(next);
       play('swap', say(proof.narration.swap));
       return true;
@@ -211,6 +217,8 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
             return;
           }
           if (podiumKey(e.code)) { e.preventDefault(); return; }
+          const power = powerKey(e.code);
+          if (power && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); fire(power); return; }
           if (['e', 'E', 'Enter'].includes(e.key)) { e.preventDefault(); interact(); }
         }} />
       <div className="archive-heading"><small>{chapter1.library.title}</small><h2>{proof.title}</h2></div>
@@ -251,6 +259,7 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
             <kbd>E</kbd> {near === 'back' ? '고해실로 돌아가기' : recital.title + ' 진입'}</button>}
           <div className="archive-help" aria-live="polite">{hint}</div>
         </>)}
+      {playing && !script && misfire}
       {whisper && !script && <p className="proof-whisper" aria-live="polite"><b>{proof.speakers.narrator}</b> {whisper}</p>}
       {status === 'failed' ? <p className="archive-resume" role="alert">서고를 불러오지 못했습니다. 새로고침하거나 고해실로 돌아가세요.</p>
         : !playing && <p className="archive-resume">서고를 펼치는 중…</p>}

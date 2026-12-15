@@ -354,6 +354,12 @@
     "background": "/assets/chapter1/backgrounds/silent-library.webp",
     "puppet": "/assets/prologue/dungeon-v2/blond-side.webp",
     "stamp": "정답입니다.",
+    "misfire": {
+      "Q": "붉은 잉크가 허공에서 말라 버린다. 그을 문장이 없다.",
+      "W": "불러낸 기억이 붙을 자리를 찾지 못하고 흩어진다.",
+      "F": "맞바꿀 두 말이 보이지 않는다.",
+      "C": "아직 새길 만큼 완성된 문장이 없다."
+    },
     "narration": [
       "이런, 제법 대단한 학자의 머릿속에 들어온 모양이군요!",
       "책이 이렇게나 많은데…….",

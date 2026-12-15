@@ -45,3 +45,11 @@
 @keyframes archive-turn{0%{transform:rotateY(0);opacity:0}12%,86%{opacity:1}100%{transform:rotateY(-178deg);opacity:0}}
 @keyframes archive-dive{0%{transform:scale(.55) rotate(-6deg);opacity:0}19%,64%{transform:scale(1);opacity:1}100%{transform:translate(100%, -56%) scale(4)}}
 @keyframes archive-fade{0%,76%{opacity:1}100%{opacity:0}}
+/* A power used with nothing to act on. */
+.power-misfire{position:absolute;left:50%;top:22%;translate:-50% 0;z-index:5;margin:0;display:flex;align-items:center;gap:.6em;white-space:nowrap;pointer-events:none;
+ font-size:1.2cqw;color:#f0dcc0;background:#1a0d12e8;border-block:1px solid #9b6b45;padding:.45em 1.3em;animation:misfire 1.7s ease-out both}
+.power-misfire svg{width:1.6em;height:1.6em;fill:none;stroke:#c9a06a;stroke-width:1.6;opacity:.7}
+.power-misfire b{color:#c9a06a;font-weight:normal}
+@keyframes misfire{0%{opacity:0;transform:translateX(-.5em)}8%{opacity:1;transform:translateX(.4em)}14%{transform:translateX(-.2em)}20%{transform:none}80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.power-misfire{animation:none}}
+[data-reduced=true] .power-misfire{animation:none}

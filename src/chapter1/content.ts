@@ -90,6 +90,8 @@ export interface Chapter1Content {
       nameless: string[];
       narration: Record<'enter' | 'memory' | 'attack' | 'testimonies' | 'nameless' | 'swap' | 'engrave', string[]>;
     };
+    /** What each power says when used with nothing to act on (any library room, any time). */
+    misfire: Record<'Q' | 'W' | 'F' | 'C', string>;
     stairs: {
       background: string; stamp: string; next: string; narration: string[];
       /** Each answer is a word (`words` id) found in day text; the book only offers words the apostle picked up. */
@@ -130,6 +132,7 @@ export function parseChapter1(input: unknown): Chapter1Content {
   const library = input.library;
   check(record(library) && asset(library.background) && asset(library.puppet)
     && [library.title, library.entrance, library.next, library.stamp].every(nonempty)
+    && record(library.misfire) && ['Q', 'W', 'F', 'C'].every(k => nonempty((library.misfire as Record<string, unknown>)[k]))
     && Array.isArray(library.narration) && library.narration.length > 0
     && library.narration.every(nonempty), 'library');
   const vault = library.vault;
