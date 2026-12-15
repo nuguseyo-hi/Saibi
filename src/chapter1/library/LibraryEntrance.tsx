@@ -9,10 +9,9 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import type Phaser from 'phaser';
 import { stageInput } from '../../prologue/stageInput';
 import { chapter1 } from '../content';
-import { ProofEdit } from './ProofEdit';
-import { changeCue, openingCue, recital } from './recital';
+import { RecitalStage, useRecital } from './RecitalStage';
+import { lectern, recital } from './recital';
 import { ProofRoom } from './ProofRoom';
-import type { EditAction } from './recital';
 import type { Landmark, RoomId } from './LibraryScene';
 import './library.css';
 import { BorrowedStairs } from './BorrowedStairs';
@@ -56,21 +55,18 @@ export function LibraryEntrance(props: LibraryProps) {
       : room === 'proof' ? <ProofRoom key={room} progress={props.progress} reduced={props.reduced} leave={props.leave}
         examine={props.examine} link={props.link} enter={() => enter('recital', 0)}
         engrave={() => { props.engrave(); setRevisit('proof'); /* stay for the closing lines; the gate now opens */ }} />
-      : <Room key={room} room={room} enter={enter} {...props} />}
+      : <Room sealRecital={() => { props.reach('vault'); setRevisit('recital'); }} key={room} room={room} enter={enter} {...props} />}
     <ArchiveBookmarks current={room} destinations={available} visit={visit} />
   </>;
 }
 
-function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: LibraryProps & {
-  room: Exclude<RoomId, 'proof'>; enter: (room: Exclude<RoomId,'entrance'>, count: number) => void;
+function Room({ progress, sealed, seal, room, enter, reduced, leave, finish, sealRecital }: LibraryProps & {
+  sealRecital: () => void; room: Exclude<RoomId, 'proof'>; enter: (room: Exclude<RoomId,'entrance'>, count: number) => void;
 }) {
   const stacks = room === 'vault';
   const [page, reviseText] = useReducer(revisePage, blankPage);
   const upstairs = room === 'stairs';
   const concert = room === 'recital';
-  const [cue, direct] = useReducer(changeCue, openingCue);
-  const editing = concert;
-  const unlocked = cue.word === 'placed';
   const title = stacks ? vault.title : concert ? recital.title : upstairs ? art.next : art.entrance;
   const [count, setCount] = useState(0);
   const [finished, setFinished] = useState(false);
@@ -124,10 +120,16 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
     if (tool === 'C' && !paused && near === 'C') seal(passage);
     closeTool();
   }
+  const play = useRecital(progress, near, () => stage.current?.focus(), () => {
+    sealRecital();
+    setLine(0);
+  });
+  const unlocked = play.state === 'sealed';
+  const quiet = concert && (unlocked || play.state === 'swapped');
   const intro = opening && !reduced;
   const playing = status === 'ready' && !intro;
-  const live = useRef({ reduced, steps, unlocked, passage, claim: claimDraft, frozen: true });
-  live.current = { reduced, steps, unlocked, passage, claim: claimDraft, frozen: !!tool || !!claimTool || (finished && !upstairs) || !playing || paused || !focused || line !== null };
+  const live = useRef({ reduced, steps, play, quiet, passage, claim: claimDraft, frozen: true });
+  live.current = { reduced, steps, play, quiet, passage, claim: claimDraft, frozen: !!play.tool || !!tool || !!claimTool || (finished && !upstairs) || !playing || paused || !focused || line !== null };
 
   useEffect(() => {
     let disposed = false, game: Phaser.Game | undefined;
@@ -142,7 +144,9 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
         claim: () => live.current.claim,
         strikeClaim: () => { if (!disposed) reviseClaimDraft('strike'); },
         pan: x => host.parentElement?.style.setProperty('--pan', (-x / 12.8).toFixed(3) + '%'),
-        quiet: () => live.current.unlocked,
+        quiet: () => live.current.quiet,
+        canDeny: () => live.current.play.state === 'applause',
+        deny: () => live.current.play.move('strike'),
         steps: () => live.current.steps,
         paused: () => live.current.frozen || document.hidden || document.activeElement !== host,
         reduced: () => live.current.reduced,
@@ -178,12 +182,6 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
     return () => clearTimeout(timer);
   }, [intro, reduced, status]);
 
-  function edit(action: EditAction) {
-    if (!editing || paused || finished) return;
-    direct(action);
-    stage.current?.focus();
-  }
-
   function alter(action: PageAction) {
     if (!stacks || paused || finished) return;
     reviseText(action);
@@ -199,12 +197,9 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
     }
     else if (stacks && typeof near === 'number') alter({ type: 'collect', index: near });
     else if (near === 'book') { reviseDraft('read'); setLine(0); }
-    else if (editing && typeof near === 'number') edit({ type: 'collect', desk: near });
+    else if (concert && near === lectern) play.move('collect');
     else if (near === 'gate' && !concert) enter(upstairs ? 'proof' : 'stairs', count);
-    else if (near === 'gate' && !finished) {
-      if (unlocked) { setFinished(true); setLine(0); }
-    }
-    else if (near === 'gate' && concert) enter('vault', count);
+    else if (near === 'gate' && unlocked) enter('vault', count);
     else if (near === 'back') leave();
   }
   const resume = () => { setPaused(false); stage.current?.focus(); };
@@ -214,6 +209,10 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
         onPointerDown={() => stage.current?.focus()} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         onKeyDown={e => {
           if (e.repeat || !playing) return;
+          if (concert && !paused && line === null && !e.altKey && !e.ctrlKey && !e.metaKey && play.key(e)) {
+            e.preventDefault();
+            return;
+          }
           if (claimTool) {
             e.preventDefault();
             if (e.key === 'Escape') { setClaimTool(null); stage.current?.focus(); }
@@ -257,8 +256,7 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
           // Any power, any time: a key the room did not use just misfires.
           const power = powerKey(e.code);
           if (power && !paused && line === null && !e.ctrlKey && !e.metaKey && !e.altKey) {
-            const used = stacks ? !finished && (power === 'Q' || power === 'W')
-              : concert ? !finished && power === 'Q' && !cue.crossed : false;
+            const used = stacks && !finished && (power === 'Q' || power === 'W');
             if (!used) { fire(power); return; }
           }
           if (stacks && !paused && !finished) {
@@ -270,12 +268,6 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
               alter({ type: 'insert', index, wordId: vault.slots[index].id });
             }
           }
-          if (editing && !paused && !finished) {
-            const key = e.key.toLowerCase();
-            if (key === 'r') edit({ type: 'restore' });
-            if (key === 'q') edit({ type: 'strike' });
-            if (key === '1') edit({ type: 'insert' });
-          }
           if (!paused && ['e','E','Enter'].includes(e.key)) { e.preventDefault(); interact(); }
         }} />
       <div className="archive-heading"><small>{art.title}</small><h2>{title}</h2></div>
@@ -285,11 +277,7 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
           reduced={reduced} alter={alter} interact={interact} />}
         {upstairs && <BorrowedStairs count={count} known={progress.words} near={near === 'step'} reduced={reduced} disabled={paused} finished={finished}
           advance={() => { setCount(count + 1); stage.current?.focus(); }} />}
-        {concert && <div className="proof recital" data-reduced={reduced} data-quiet={unlocked} inert={paused || finished}>
-          <ProofEdit key={String(cue.crossed) + cue.word + paused} record={cue} near={near}
-            edit={edit} disabled={paused || finished} interact={interact} />
-          {!unlocked && !paused && <small className="recital-hint">Space　칭찬 뛰어넘기　·　연단은 안전합니다</small>}
-        </div>}
+        {concert && <RecitalStage play={play} busy={paused || line !== null} />}
         {upstairs && count === stairs.steps.length && claimDraft !== 'engraved' && !paused && line === null && <StairClaim draft={claimDraft} near={near === 'claim'}
           tool={claimTool} heard={heard(chapter1, progress).map(f => f.id)} edit={claimEdit} open={t => { setClaimTool(t); if (!t) stage.current?.focus(); }} engrave={engraveClaim} />}
         {entrance && !paused && line === null && <PassageHud draft={passage} near={near} tool={tool}
@@ -300,10 +288,10 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: L
           </button> : <>
             {(near === 'back' || near === 'gate' || near === 'book') && (!stacks || near !== 'book' || complete(page)) && <button className={'archive-action ' + near} onClick={interact}
               disabled={near === 'gate' && concert && !unlocked}>
-              {near === 'gate' && concert && !unlocked ? '박수를 멈추세요' : <>
+              {near === 'gate' && concert && !unlocked ? '← 연단에서 낭독을 마치세요' : <>
                 <kbd>E</kbd> {stacks && near === 'book' ? (finished ? '고해실로 돌아가기' : '마지막 문장 확정')
                   : near === 'book' ? '책 조사하기'
-                  : near === 'gate' && concert ? (finished ? vault.title + ' 진입' : '낭독 마치기')
+                  : near === 'gate' && concert ? vault.title + ' 봉인으로'
                   : near === 'gate' ? (upstairs ? stairs.next : art.next) + ' 진입' : '고해실로 돌아가기'}
               </>}
             </button>}

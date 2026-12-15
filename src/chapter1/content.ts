@@ -1,5 +1,5 @@
 import raw from '../content/chapter1/chapter1.json' with { type: 'json' };
-import { parseScenario, getNode } from '../domain/scenario.ts';
+import { parseScenario, getDialogue, getNode } from '../domain/scenario.ts';
 import type { Scenario } from '../domain/scenario.ts';
 import { nonempty, record, safeId } from '../domain/validation.ts';
 
@@ -69,7 +69,9 @@ export interface Chapter1Content {
     };
     recital: {
       title: string; background: string; praise: string[]; speed: number; interval: number;
-      heading: string; quiet: string; edit: WordEdit; narration: string[];
+      heading: string; quiet: string; edit: WordEdit;
+      gallery: string; fragment: string; before: string; after: string; miss: string;
+      roles: string[]; rewards: string[]; seal: string; echo: string; narration: string[];
     };
     /** 8-6 증명의 강의실: a wide hall walked left to right, see docs/CHAPTER1.md. All x are world px. */
     proof: {
@@ -146,7 +148,10 @@ export function parseChapter1(input: unknown): Chapter1Content {
     && Math.abs(vault.slots[0].x - vault.slots[1].x) > 200
     && vault.slots[0].word !== vault.slots[1].word, 'library.vault.slots');
   const recital = library.recital;
-  check(record(recital) && asset(recital.background) && [recital.title, recital.heading, recital.quiet].every(nonempty)
+  check(record(recital) && asset(recital.background) && asset(recital.gallery)
+    && [recital.before, recital.after, recital.miss, recital.seal, recital.echo].every(nonempty)
+    && safeId(recital.fragment)
+    && [recital.roles, recital.rewards].every(pair => Array.isArray(pair) && pair.length === 2 && pair.every(nonempty) && pair[0] !== pair[1]) && [recital.title, recital.heading, recital.quiet].every(nonempty)
     && Array.isArray(recital.narration) && recital.narration.length && recital.narration.every(nonempty)
     && Array.isArray(recital.praise) && recital.praise.length && recital.praise.every(nonempty)
     && int(recital.speed, 100, 400) && int(recital.interval, 1200, 5000), 'library.recital');
@@ -183,6 +188,9 @@ export function parseChapter1(input: unknown): Chapter1Content {
       && f.source.startsWith(`n${f.night}_`), 'fragment.source');
     nights.set(f.id, f.night);
   }
+  const missing = memories.fragments.find(f => f.id === recital.fragment);
+  check(missing && missing.night === 2 && getDialogue(scenario, missing.source).text.includes(
+    recital.before + ' ' + missing.word + recital.after), 'library.recital.fragment');
   check(memories.doors.length === doorIds.length && memories.doors.every((d,i) => record(d)
     && d.id === doorIds[i] && safeId(d.answer) && nights.get(d.answer) === i+1
     && [d.before,d.after,d.echo].every(nonempty)), 'memories.doors');

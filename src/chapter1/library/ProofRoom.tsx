@@ -240,7 +240,7 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
             note={`${p.links.length || (done ? proof.board.sources.length : 0)} / ${proof.board.sources.length}`} />
           {proof.evidence.map(e => <Plate key={e.id} x={e.x} y={e.id === 'ink' ? 366 : e.id === 'book' ? 355 : 395} name={evidenceName(e.id, e.name)} place={e.place}
             near={near === `evidence:${e.id}`} seen={done || p.evidence.includes(e.id)} />)}
-          <Podium thread={tool === 'F' ? <SwapThread commit={swap} cancel={closeSwap} /> : null} edits={shown} ready={ready} near={near === 'podium'} miss={miss} />
+          <Podium thread={tool === 'F' ? <SwapThread words={proof.podium.swap.from.split(' ')} commit={swap} cancel={closeSwap} /> : null} edits={shown} ready={ready} near={near === 'podium'} miss={miss} />
           <Plate x={proof.gate.x} y={250} name={done ? recital.title : proof.gate.name} near={near === 'gate'} />
         </div>
         {!script && !board && <aside className="power-seals" aria-label="권능">

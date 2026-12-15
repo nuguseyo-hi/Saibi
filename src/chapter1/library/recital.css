@@ -1,0 +1,19 @@
+.recital {color:#ffe9c2;text-shadow:0 .12em .15em #18050a}
+.recital-banner,.recital-script {position:absolute;text-align:center;left:50%;translate:-50% -50%}
+.recital-banner {display:grid;justify-items:center;gap:1cqw;font-size:2.1cqw}
+.recital-banner strong {font-size:3cqw;letter-spacing:.1em;color:#ffe89e}
+.recital-banner strong[data-struck=true] {text-decoration:line-through .32cqw #eb2728;color:#cdab83}
+.recital-script {left:150%;top:35%;width:40%;font-size:1.65cqw;line-height:1.7;word-break:keep-all}
+.recital-script small {color:#e3b880;letter-spacing:.16em;border-bottom:1px solid #ad7149;padding-bottom:.5em}
+.recital-script p {margin:1.4em 0 .65em}
+.recital-script b {color:#ffdc88}
+.recital-roles {width:25cqw;margin:auto}
+.recital-roles>div {display:grid;grid-template-columns:1fr 1fr;gap:.8em;padding:.25em .6em}
+.recital-roles .swap-thread button {margin:0}
+.recital-roles span {font-size:1.35cqw;color:#f0c49c}
+.recital-words {position:absolute;bottom:9%;left:50%;translate:-50%;background:#1b0b0bfa;border:3px double #cc9958;padding:1.1cqw;font-size:1.48cqw;white-space:nowrap}
+.recital-words small {display:block;text-align:center;margin-bottom:1em}
+.recital-words button {pointer-events:auto;margin:0 .35em;background:#efddb8;color:#381a19;padding:.4em .9em}
+.archive .recital-words button:is(:hover,:focus-visible) {background:#772632}
+.recital .seal-preview {pointer-events:auto}
+.recital[data-step=sealed] {background:linear-gradient(90deg,#130917a8,transparent 40% 65%,#14081077)}

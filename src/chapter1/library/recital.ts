@@ -1,8 +1,8 @@
 import { chapter1 } from '../content.ts';
 
 export const recital = chapter1.library.recital;
-/** Stage x of the three desks in the recital hall. The lectern is the middle one. */
-export const desks = [365, 640, 915];
+/** The two safe zones in the 2560px theatre. */
+export const desks = [640, 1920];
 export const lectern = 1;
 
 export interface EditState {
@@ -22,10 +22,31 @@ export function applyEdit<T extends EditState>(state: T, action: EditAction, sou
   }
 }
 
-export const openingCue: EditState = { crossed: false, word: 'hidden' };
-export const changeCue = (state: EditState, action: EditAction) => applyEdit(state, action, lectern);
-export const sheltered = (x: number) => Math.abs(x - desks[lectern]) <= 85;
+export const sheltered = (x: number) => desks.some(at => Math.abs(x - at) <= 90);
 
 export function praiseHits(x: number, height: number, praiseX: number) {
   return x > 210 && !sheltered(x) && height < 44 && Math.abs(x - praiseX) < 58;
+}
+
+export const bannerInk = { id: recital.edit.id, text: recital.edit.original,
+  x: 592, y: 295, w: 96, h: 46, entity: null, action: null };
+
+export function recitalSite(x: number) {
+  return x < 139 ? 'back' : x > 2340 ? 'gate' : sheltered(x) ? (x < 1280 ? 0 : lectern) : null;
+}
+
+export type Performance = 'applause' | 'struck' | 'held' | 'recalled' | 'swapped' | 'sealed';
+type Move = 'strike' | 'collect' | 'swap' | 'seal' | 'undo' | { insert: string };
+const order: Performance[] = ['applause', 'struck', 'held', 'recalled', 'swapped', 'sealed'];
+
+export function perform(state: Performance, move: Move, near: number | string | null, heard: string[]): Performance {
+  if (state === 'sealed') return state;
+  if (move === 'undo') return order[Math.max(0, order.indexOf(state) - 1)];
+  if (near === 0 && state === 'applause' && move === 'strike') return 'struck';
+  if (near !== lectern) return state;
+  if (state === 'struck' && move === 'collect') return 'held';
+  if (state === 'held' && typeof move === 'object' && move.insert === recital.fragment && heard.includes(move.insert)) return 'recalled';
+  if (state === 'recalled' && move === 'swap') return 'swapped';
+  if (state === 'swapped' && move === 'seal') return 'sealed';
+  return state;
 }

@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react';
-import { proof } from './proof';
 
-export function SwapThread({ commit, cancel }: { commit: () => void; cancel: () => void }) {
+export function SwapThread({ words, commit, cancel }: { words: string[]; commit: () => void; cancel: () => void }) {
   const [first, choose] = useState<number | null>(null);
   const [line, draw] = useState<number[]>([]);
   const start = useRef<number | null>(null);
-  const [subject, object, ...verb] = proof.podium.swap.from.split(' ');
+  const [subject, object, ...verb] = words;
   return <div className="swap-thread" role="group" aria-label="치환할 두 단어"
     onKeyDown={e => { if (e.key === 'Escape') cancel(); }}>
     {[subject,object].map((text,i) => <button key={i} autoFocus={!i} aria-pressed={first === i}

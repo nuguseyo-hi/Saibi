@@ -2,25 +2,31 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import raw from '../src/content/chapter1/chapter1.json' with { type: 'json' };
 import { parseChapter1 } from '../src/chapter1/content.ts';
-import { changeCue, lectern, openingCue, praiseHits, recital } from '../src/chapter1/library/recital.ts';
+import { perform, lectern, recitalSite, praiseHits, recital } from '../src/chapter1/library/recital.ts';
 
-test('낭독회는 강의실에서 삽입한 단어로 시작하고 연단에서만 침묵을 얻는다', () => {
+test('객석의 박수를 지우고 연단에서 고해를 복원해야 치환과 각인이 가능하다', () => {
+  const words = ['talent','answer','book'];
   assert.equal(recital.edit.original, '박수');
-  const collect = { type: 'collect', desk: lectern } as const;
-  const undo = { type: 'restore' } as const;
-  const insert = { type: 'insert' } as const;
-  assert.equal(changeCue(openingCue, collect), openingCue);
-  const struck = changeCue(openingCue, { type: 'strike' });
-  assert.equal(changeCue(struck, insert), struck);
-  assert.equal(changeCue(struck, { type: 'collect', desk: 0 }), struck);
-  const held = changeCue(struck, collect);
-  const placed = changeCue(held, insert);
-  assert.equal(placed.word, 'placed');
-  assert.equal(changeCue(placed, insert), placed);
-  assert.deepEqual(changeCue(placed, undo), held);
-  const restored = changeCue(held, undo);
-  assert.equal(restored.word, 'held');
-  assert.equal(changeCue(restored, insert), restored);
+  assert.equal(recitalSite(640), 0);
+  assert.equal(recitalSite(1280), null);
+  assert.equal(recitalSite(1920), lectern);
+  assert.equal(recitalSite(2460), 'gate');
+  assert.equal(perform('applause', 'strike', lectern, words), 'applause');
+  const struck = perform('applause', 'strike', 0, words);
+  assert.equal(perform(struck, 'collect', 0, words), 'struck');
+  const held = perform(struck, 'collect', lectern, words);
+  assert.equal(perform(held, {insert:'answer'}, lectern, words), 'held');
+  assert.equal(perform(held, {insert:'talent'}, lectern, ['book']), 'held');
+  assert.equal(perform(held, 'swap', lectern, words), 'held');
+  const recalled = perform(held, {insert:'talent'}, lectern, words);
+  assert.equal(perform(recalled, 'seal', lectern, words), 'recalled');
+  const swapped = perform(recalled, 'swap', lectern, words);
+  assert.equal(perform(swapped, 'undo', lectern, words), recalled);
+  assert.equal(perform(swapped, 'seal', null, words), 'swapped');
+  const sealed = perform(swapped, 'seal', lectern, words);
+  assert.equal(sealed, 'sealed');
+  assert.equal(perform(sealed, 'undo', lectern, words), sealed);
+  assert.equal(perform(sealed, 'seal', lectern, words), sealed);
 });
 
 test('시작 지점과 연단, 점프로 넘긴 칭찬은 피격되지 않는다', () => {
@@ -33,7 +39,8 @@ test('시작 지점과 연단, 점프로 넘긴 칭찬은 피격되지 않는다
 
 test('빈 낭독 단어 및 잘못된 추격 설정을 거부한다', () => {
   const { library } = raw;
-  for (const change of [{ edit: { ...library.recital.edit, original: '' } }, { interval: 0 }, { praise: [] }]) {
+  for (const change of [{ edit: { ...library.recital.edit, original: '' } }, { interval: 0 }, { praise: [] },
+    { gallery: '' }, { fragment: 'book' }, { fragment: 'unknown' }, { roles: ['a','a'] }, { rewards: [] }]) {
     assert.throws(() => parseChapter1({ ...raw, library: { ...library, recital: { ...library.recital, ...change } } }), /library.recital/);
   }
 });
