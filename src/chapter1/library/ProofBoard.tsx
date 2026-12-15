@@ -34,6 +34,18 @@ export function ProofBoard({ progress, link, close }: Props) {
   const [snap, setSnap] = useState<{ from: number; to: number } | null>(null);
   const board = useRef<HTMLDivElement>(null);
   useEffect(() => { board.current?.querySelector<HTMLButtonElement>('.board-answer:not([data-linked=true])')?.focus(); }, []);
+  // Esc must close the board wherever focus is (a clicked disabled card leaves it on the page body).
+  const latest = useRef({ picked, close });
+  latest.current = { picked, close };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (latest.current.picked !== null) pick(null); else latest.current.close();
+    };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }, []);
   useEffect(() => {
     if (!snap) return;
     const t = setTimeout(() => setSnap(null), 650);
@@ -66,7 +78,7 @@ export function ProofBoard({ progress, link, close }: Props) {
   }
 
   return <div className="proof-board-panel" role="dialog" aria-label={proof.board.name} ref={board}
-    onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (picked !== null) pick(null); else close(); } else e.stopPropagation(); }}>
+    onKeyDown={e => e.stopPropagation()}>
     <header><strong>{proof.board.name}</strong><small>{proof.board.blank}</small></header>
     <svg className="board-threads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
       {links.map(id => {

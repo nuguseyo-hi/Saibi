@@ -195,7 +195,7 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
       <div className="archive-world" ref={stage} tabIndex={0} aria-label="증명의 강의실. 방향키로 이동, Space로 점프, E로 조사"
         onPointerDown={() => stage.current?.focus()} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         onKeyDown={e => {
-          if (e.repeat || !playing) return;
+          if (e.repeat || !playing || board) return;
           if (tool) {
             e.preventDefault();
             if (e.key === 'Escape') { setTool(null); stage.current?.focus(); }
