@@ -26,3 +26,17 @@
 .borrow-book:is([data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"],[data-count="9"]){gap:2.5% 21%}
 .borrow-book:is([data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"],[data-count="9"]) button{font-size:1.38cqw}
 .borrow-empty{grid-column:1/-1;margin:0;text-align:center;color:#6b4a33;font-size:1.3cqw;font-style:italic}
+/* 8-5: the last false answer at the top of the flight. The box is 420×92 stage px around the struck word. */
+.stair-claim{position:absolute;pointer-events:none;font-size:1.6cqw;color:#fee8bc;background:#201419f2;border-block:1px solid #dfb675;box-shadow:0 .3em 1em #130905aa}
+.stair-claim>span{position:absolute;top:50%;translate:0 -50%;white-space:nowrap}
+.stair-claim[data-near=false]{opacity:.55}
+.claim-word{text-align:center;color:#ffe6ae;border-bottom:.12cqw solid #c58f53}
+.claim-word[data-state=claim]{animation:claim-shiver 1.6s ease-in-out infinite;color:#ffcfb8}
+.claim-word s{color:#c9a593;text-decoration:line-through .2cqw #d0242b}
+.claim-insert{margin-right:.15em;color:#ffd47a;background:#5a1d22;padding:0 .4em;border:1px solid #d6a45f;font-weight:normal}
+.claim-blank{display:inline-block;margin-right:.15em;border-bottom:.12cqw dashed #ffe0a0}
+.stair-claim .word-fan{top:115%;pointer-events:auto}
+.stair-claim .word-fan span{white-space:nowrap;color:#e7cfa7;font-style:italic;background:#201419f5;padding:.2em .8em}
+@keyframes claim-shiver{0%,100%{rotate:0deg}30%{rotate:-2deg}60%{rotate:2deg}}
+@media (prefers-reduced-motion: reduce){.claim-word{animation:none}}
+.borrow-far{font-size:.8em;color:#d9c39a;opacity:.85}

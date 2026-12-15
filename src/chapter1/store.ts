@@ -1,4 +1,5 @@
 import { finishStairs, heard, openDoor, reachDoor } from './library/memories.ts';
+import { engraveProof, examineProof, linkProof } from './library/proof.ts';
 import type { DoorId } from './content.ts';
 import { createStore } from 'zustand/vanilla';
 import { getDialogue } from '../domain/scenario.ts';
@@ -12,7 +13,7 @@ import * as rules from './rules.ts';
 import type { Chapter1State } from './rules.ts';
 
 export const CHAPTER1_SAVE_KEY = 'saibi.chapter1.v1';
-const SAVE_VERSION = 4;
+const SAVE_VERSION = 5;
 /** Knowledge records of the 12-15 build (d956da1); the stairs now take words picked out of day text instead. */
 const RETIRED_CLUE_WORDS: Record<string, string> = { k_owl: 'owl', k_swallow: 'swallow', k_hare: 'hare', k_fox: 'fox' };
 /** Versions this build knows about but cannot convert (the 20-minute skeleton release). */
@@ -33,18 +34,19 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
   const e: unknown = JSON.parse(raw);
   if (record(e) && RETIRED_VERSIONS.includes(String(e.contentVersion))) bad('이전 버전(뼈대)의 제1장 저장이라 이어갈 수 없습니다');
   const migratable = record(e) && MIGRATABLE_VERSIONS.includes(String(e.contentVersion)) && record(e.state);
-  if (!record(e) || (e.version !== SAVE_VERSION && e.version !== 3 && e.version !== 2 && e.version !== 1) || (e.contentVersion !== c.contentVersion && !migratable) || !record(e.state)) bad('버전');
+  if (!record(e) || (e.version !== SAVE_VERSION && e.version !== 4 && e.version !== 3 && e.version !== 2 && e.version !== 1) || (e.contentVersion !== c.contentVersion && !migratable) || !record(e.state)) bad('버전');
   const s = e.state;
   // Saves from before run ids belong to the prologue's legacy run (see LEGACY_RUN_ID in the prologue store).
   if (!Object.hasOwn(s, 'runId')) s.runId = 'legacy';
   // chapter1-town-2 → town-3: same shape; people added later start as strangers.
   if (migratable && record(s.affinity)) for (const n of c.npcs) if (!Object.hasOwn(s.affinity, n.id)) s.affinity[n.id] = 0;
-  if (e.version !== SAVE_VERSION && e.version !== 3) {
+  if (e.version !== SAVE_VERSION && e.version !== 4 && e.version !== 3) {
     if (s.phase === 'finale' || s.finale != null) bad('이전 결말');
     s.finale = null;
   }
   // v4 adds collected words, offering coins, items and today's gifts. A knowledge record already read becomes its word.
-  if (e.version !== SAVE_VERSION) {
+  // v5 only adds the optional `proof` record; a v4 save is read as is.
+  if (e.version !== SAVE_VERSION && e.version !== 4) {
     const clues = Array.isArray(s.clues) ? s.clues : [];
     s.words = clues.filter(id => typeof id === 'string' && Object.hasOwn(RETIRED_CLUE_WORDS, id)).map(id => RETIRED_CLUE_WORDS[id as string]);
     s.clues = clues.filter(id => !(typeof id === 'string' && Object.hasOwn(RETIRED_CLUE_WORDS, id)));
@@ -62,6 +64,14 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
         (Object.hasOwn(door,'proofReached') && (door.proofReached !== true || door.id !== 'stairs' || !door.open)) ||
         typeof door.open !== 'boolean' || !c.memories.doors.some(d => d.id === door.id)) bad('서고 봉인');
     keys.push('door');
+  }
+  if (Object.hasOwn(s, 'proof')) {
+    const p = s.proof, door = s.door;
+    // Only a hall that was reached (stairs done) or already left behind keeps its record.
+    if (!record(p) || Object.keys(p).length !== 2 || !record(door) || !(door.proofReached || door.id !== 'stairs')
+      || !uniqueOf(p.evidence, new Set(c.library.proof.evidence.map(x => x.id)))
+      || !uniqueOf(p.links, new Set(c.library.stairs.steps.map(x => x.id)))) bad('증명의 강의실');
+    keys.push('proof');
   }
   if (Object.keys(s).length !== keys.length || !keys.every(k => Object.hasOwn(s, k))) bad('필드');
   if (typeof s.phase !== 'string' || !['map', 'location', 'night', 'dungeon', 'finale', 'gallery', 'afterword'].includes(s.phase)) bad('phase');
@@ -167,6 +177,10 @@ export interface Chapter1Store {
   accuse: (npcId: string) => void;
   infiltrate: () => void;
   finishStairs: (count: number) => void;
+  examineProof: (id: string) => void;
+  /** True only for a correct, new link; a wrong thread snaps and saves nothing. */
+  linkProof: (step: string, source: string) => boolean;
+  engraveProof: () => void;
   reachDoor: (id: DoorId) => void;
   openDoor: (id: DoorId, word: string) => void;
   sealEntrance: (draft: import("./library/passage.ts").Draft) => void;
@@ -224,6 +238,13 @@ export function createChapter1Store(storage?: StorageLike, c: Chapter1Content = 
       accuse: id => act(s => rules.accuse(c, s, id), '지금은 그를 지목할 수 없습니다.'),
       infiltrate: () => act(s => rules.infiltrate(c, s), '아직 그의 마음에 닿을 수 없습니다.'),
       finishStairs: count => act(s => finishStairs(c,s,count)),
+      examineProof: id => act(s => examineProof(c, s, id)),
+      linkProof: (step, source) => {
+        const p = get().progress, next = p ? linkProof(c, p, step, source) : null;
+        if (next) bump(next);
+        return !!next;
+      },
+      engraveProof: () => act(s => engraveProof(c, s)),
       reachDoor: id => act(s => reachDoor(c,s,id)),
       openDoor: (id,word) => act(s => openDoor(c,s,id,word)),
       sealEntrance: draft => act(s => s.phase === "dungeon" && !s.entranceSealed && draft === "seal" ? { ...s, entranceSealed: true } : null),

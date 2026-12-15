@@ -505,9 +505,28 @@ test('첫날 경계도 35로 서고 진입 → 두 번의 봉인 귀환 → 세 
   const invalid = JSON.parse(values.get(CHAPTER1_SAVE_KEY)!);
   invalid.state.door.open = false;
   assert.throws(() => decodeChapter1(JSON.stringify(invalid)));
+  const atHall = saved();
   game.reachDoor('recital');
   game.openDoor('recital','book');
-  assert.deepEqual(saved().door,{id:'recital',open:false});
+  assert.deepEqual(saved(), atHall);
+  for (const e of chapter1.library.proof.evidence) game.examineProof(e.id);
+  assert.ok(!game.linkProof('owl','bread'));
+  for (const step of chapter1.library.stairs.steps)
+    assert.ok(game.linkProof(step.id, chapter1.library.proof.board.sources.find(x => x.word === step.word)!.id));
+  assert.ok(!game.linkProof('owl','crests'));
+  const linked = saved();
+  assert.deepEqual(linked.words, atHall.words);
+  // Only examined testimonies and correct links are saved; a corrupt or misplaced record is refused, a v4 save still loads.
+  assert.deepEqual(Object.keys(linked.proof!).sort(), ['evidence','links']);
+  const raw5 = JSON.parse(values.get(CHAPTER1_SAVE_KEY)!);
+  for (const proof of [{evidence:['ink','ink'],links:[]}, {evidence:[],links:['nope']}, {evidence:[],links:[],position:3}]) {
+    assert.throws(() => decodeChapter1(JSON.stringify({...raw5, state:{...raw5.state, proof}})));
+  }
+  assert.throws(() => decodeChapter1(JSON.stringify({...raw5, state:{...raw5.state, door:{id:'stairs',open:true}}})));
+  const { proof: _, ...v4 } = raw5.state;
+  assert.equal(decodeChapter1(JSON.stringify({...raw5, version:4, state:v4})).proof, undefined);
+  game.engraveProof();
+  assert.deepEqual(saved(), linked);
   game.leavePreview();
   assert.equal(p(s).attempts,0);
   game.endNight();
@@ -517,7 +536,7 @@ test('첫날 경계도 35로 서고 진입 → 두 번의 봉인 귀환 → 세 
   game.present('primer');
   talkUntil(s,'end');
   game.infiltrate();
-  game.openDoor('recital','book');
+  game.engraveProof();
   assert.deepEqual(saved().door,{id:'recital',open:true});
   game.reachDoor('vault');
   game.openDoor('vault','tomorrow');

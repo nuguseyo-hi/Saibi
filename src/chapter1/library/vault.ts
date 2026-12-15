@@ -1,5 +1,5 @@
 import { chapter1 } from '../content.ts';
-import { applyEdit, type EditState } from './proof.ts';
+import { applyEdit, type EditState } from './recital.ts';
 
 export const vault = chapter1.library.vault;
 export const atSource = (x: number) => vault.slots.findIndex(slot => Math.abs(x - slot.x) <= 80);

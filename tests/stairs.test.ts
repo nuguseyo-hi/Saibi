@@ -39,3 +39,23 @@ test('계단의 답은 낮의 글에서 찾을 수 있는 낱말이어야 한다
   typo.talks.find(t => t.id === 'shelf_crests')!.lines[2].text = '‘[[올뻬미]]’';
   assert.throws(() => parseChapter1(typo), /모르는 단어/);
 });
+
+test('8-5: 답은 계단 앞에서만 놓이고, 마지막 거짓 답안은 Q→W(남의 것)→C로 고치며 R은 되돌린다', async () => {
+  const { atStep, atClaim, reviseClaim, left, claimWords } = await import('../src/chapter1/library/stairs.ts');
+  assert.ok(atStep(left(0) - 20, 0));
+  assert.ok(!atStep(left(0) - 300, 0));
+  assert.ok(!atStep(left(2), 1));
+  assert.ok(!atStep(1200, 4));
+  assert.ok(atClaim(1100, 4) && !atClaim(1100, 3));
+  assert.equal(claimWords.original, '제 것');
+  assert.equal(claimWords.answer, '남의 것');
+  assert.equal(reviseClaim('claim', 'insert-answer'), 'claim');
+  const struck = reviseClaim('claim', 'strike');
+  assert.equal(reviseClaim(struck, 'insert-original'), 'struck');
+  assert.equal(reviseClaim(struck, 'engrave'), 'struck');
+  const placed = reviseClaim(struck, 'insert-answer');
+  assert.equal(reviseClaim(placed, 'restore'), 'struck');
+  assert.equal(reviseClaim(reviseClaim(placed, 'restore'), 'restore'), 'claim');
+  const done = reviseClaim(placed, 'engrave');
+  assert.equal(reviseClaim(done, 'restore'), 'engraved');
+});

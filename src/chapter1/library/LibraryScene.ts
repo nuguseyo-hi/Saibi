@@ -3,8 +3,9 @@ import type { Site } from './passage';
 import Phaser from 'phaser';
 import { LibraryWalker } from './LibraryWalker';
 import { chapter1 } from '../content';
-import { floorY, stairs, surface } from './stairs';
-import { deskAt, proof } from './proof';
+import { atClaim, atStep, claimInk, floorY, stairs, surface, type ClaimDraft } from './stairs';
+import { DenialPen } from '../../prologue/DenialPen';
+import { proof } from './proof';
 
 import { PraiseWave } from './PraiseWave';
 import { lectern, recital, sheltered } from './recital';
@@ -13,7 +14,8 @@ import { atSource, vault } from './vault';
 
 import type { RoomId } from './memories';
 export type { RoomId } from './memories';
-export type Landmark = number | Site;
+/** `step`: the edge of the unfinished flight; `claim`: the false answer sheet at the top. */
+export type Landmark = number | Site | 'step' | 'claim';
 interface Bridge extends PassageBridge {
   room: RoomId;
   steps: () => number | null;
@@ -23,6 +25,9 @@ interface Bridge extends PassageBridge {
   ready: () => void;
   failed: () => void;
   nearby: (place: Landmark) => void;
+  /** The stairs' last false answer; the pen strikes it only while it still claims the answers. */
+  claim: () => ClaimDraft;
+  strikeClaim: () => void;
 }
 
 // Positions in the 1280 × 720 stage. The actor's origin is at the soles.
@@ -34,6 +39,7 @@ export class LibraryScene extends Phaser.Scene {
   private wave?: PraiseWave;
   private walker?: LibraryWalker;
   private near: Landmark = null;
+  private pen?: DenialPen;
 
   constructor(private bridge: Bridge) { super('silent-library'); }
 
@@ -51,6 +57,8 @@ export class LibraryScene extends Phaser.Scene {
     else this.add.image(0, 0, 'archive').setOrigin(0).setDisplaySize(1280, 720);
     this.walker = new LibraryWalker(this, 'priest', this.passage && this.bridge.draft() === 'sealed' ? 3210 : SPAWN, this.bridge.steps() === null ? FLOOR : floorY, this.bridge.paused, this.passage ? 112 : 145);
     if (this.bridge.room === 'recital') this.wave = new PraiseWave(this, FLOOR);
+    if (this.bridge.room === 'stairs') this.pen = new DenialPen(this, () => !this.bridge.paused() && this.near === 'claim' && this.bridge.claim() === 'claim'
+      ? { words: [claimInk], commit: () => this.bridge.strikeClaim() } : undefined);
     this.bridge.ready();
   }
 
@@ -68,30 +76,30 @@ export class LibraryScene extends Phaser.Scene {
     const count = this.bridge.steps();
     const ground = count === null ? null : surface(this.walker.x, count);
     if (ground) this.walker.setSurface(ground.floor, ground.right);
-    this.walker.update(time, delta, this.bridge.paused(), this.bridge.reduced());
+    this.walker.update(time, delta, this.bridge.paused() || !!this.pen?.held, this.bridge.reduced());
     if (this.wave && !this.bridge.paused()) this.wave.update(delta, this.walker, this.bridge.quiet(), this.bridge.reduced());
     const x = this.walker.x;
-    const place = this.walker.grounded ? this.landmark(x, ground?.gate) : null;
+    const place = this.walker.grounded ? this.landmark(x, ground?.gate, count) : null;
     if (place !== this.near) {
       this.near = place;
       this.bridge.nearby(place);
     }
   }
 
-  private landmark(x: number, summit?: boolean): Landmark {
+  private landmark(x: number, summit?: boolean, count?: number | null): Landmark {
     if (x < 139) return 'back';
     if (this.bridge.room === 'vault') {
       if (Math.abs(x - 640) <= 95) return 'book';
       const source = atSource(x);
       return source >= 0 ? source : null;
     }
-    if (this.bridge.room === 'stairs') return summit ? 'gate' : null;
-    if (this.bridge.room === 'recital') return x > 1100 ? 'gate' : sheltered(x) ? lectern : null;
-    if (this.bridge.room === 'proof') {
-      if (x > 1120) return 'gate';
-      const desk = deskAt(x);
-      return desk >= 0 ? desk : null;
+    if (this.bridge.room === 'stairs') {
+      const steps = count ?? 0;
+      if (atStep(x, steps)) return 'step';
+      if (this.bridge.claim() !== 'engraved') return atClaim(x, steps) ? 'claim' : null;
+      return summit ? 'gate' : null;
     }
+    if (this.bridge.room === 'recital') return x > 1100 ? 'gate' : sheltered(x) ? lectern : null;
     return null;
   }
 }

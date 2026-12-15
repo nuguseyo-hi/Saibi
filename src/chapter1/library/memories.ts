@@ -35,7 +35,8 @@ export function canRecall(c: Chapter1Content, s: Chapter1State, id: DoorId) {
 
 export function reachDoor(c: Chapter1Content, s: Chapter1State, id: DoorId): Chapter1State | null {
   if (s.phase !== 'dungeon' || !s.entranceSealed || (s.door && !s.door.open)) return null;
-  if (id === 'recital' && !s.door?.proofReached) return null;
+  // The recital is reached only by engraving the proof podium (engraveProof), which also opens it.
+  if (id === 'recital') return null;
   const index = c.memories.doors.findIndex(d => d.id === id);
   if (index < 0 || c.memories.doors[index-1]?.id !== s.door?.id) return null;
   return { ...s, door: { id, open:false } };

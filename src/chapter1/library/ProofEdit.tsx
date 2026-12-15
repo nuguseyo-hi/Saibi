@@ -1,23 +1,23 @@
 import { useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
-import { desks, proof, sourceDesk, type EditAction, type EditState } from './proof';
+import './proof.css';
 import type { Landmark } from './LibraryScene';
 
-import { recital, lectern } from './recital';
+import { desks, recital, lectern, type EditAction, type EditState } from './recital';
 
 interface Props {
   record: EditState;
-  concert?: boolean;
   near: Landmark;
   edit: (action: EditAction) => void;
   interact: () => void;
   disabled: boolean;
 }
 
-export function ProofEdit({ concert = false, record, near, edit, interact, disabled }: Props) {
-  const text = concert ? recital.edit : proof.edit;
-  const desk = concert ? lectern : sourceDesk;
-  const source = concert ? text.source : proof.rows[desk].source;
+/** The recital's word edit: strike the cue, collect the word at the lectern, lay it in. */
+export function ProofEdit({ record, near, edit, interact, disabled }: Props) {
+  const text = recital.edit;
+  const desk = lectern;
+  const source = text.source;
   const { crossed, word } = record;
   const placed = word === 'placed';
   const collecting = crossed && word === 'hidden';
@@ -45,7 +45,7 @@ export function ProofEdit({ concert = false, record, near, edit, interact, disab
 
   return <>
     <div className="proof-board proof-edit" data-crossed={crossed} data-placed={placed}>
-      <strong>{concert ? (placed ? recital.quiet : recital.heading) : proof.reveal}</strong>
+      <strong>{placed ? recital.quiet : recital.heading}</strong>
       <div className="proof-claim" aria-live="polite">
         {text.prefix}{' '}
         <button ref={slot} className="proof-slot" disabled={collecting || placed}

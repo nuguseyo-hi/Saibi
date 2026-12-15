@@ -20,6 +20,8 @@ function chime(index: number) {
 
 interface Props {
   count: number;
+  /** The priest stands at the edge of the unfinished flight: only then does the blank take an answer. */
+  near: boolean;
   /** Words the apostle picked out of day text, in the order found: the only answers the book offers. */
   known: readonly string[];
   finished: boolean;
@@ -28,7 +30,7 @@ interface Props {
   advance: () => void;
 }
 
-export function BorrowedStairs({ count, known, finished, reduced, disabled, advance }: Props) {
+export function BorrowedStairs({ count, known, near, finished, reduced, disabled, advance }: Props) {
   const [selected, select] = useState('');
   const [wrong, setWrong] = useState(false);
   const [copy, setCopy] = useState<{ x: number; y: number } | null>(null);
@@ -37,7 +39,7 @@ export function BorrowedStairs({ count, known, finished, reduced, disabled, adva
   const words = known.map(id => ({ id, answer: wordText(id) }));
 
   function place(id: string) {
-    if (disabled || !current || !id) return;
+    if (disabled || !current || !id || !near) return;
     select('');
     if (!accepts(count, id)) { setWrong(true); return; }
     setWrong(false);
@@ -81,8 +83,8 @@ export function BorrowedStairs({ count, known, finished, reduced, disabled, adva
         {!finished && wordText(step.word)}
       </div>)}
     {current && <div className="borrow-question" style={{ left: left(count)/12.8+'%', top: top(count)/7.2+'%' }}>
-      <span aria-live="polite">{wrong ? '다른 답을 옮겨 보세요.' : current.question}</span>
-      <button ref={slot} aria-disabled={!selected} aria-label={current.question + ' 빈칸'} onClick={() => place(selected)}>〔　　 〕</button>
+      <span aria-live="polite">{wrong ? '다른 답을 옮겨 보세요.' : current.question}{!near && <small className="borrow-far">　계단 앞으로</small>}</span>
+      <button ref={slot} aria-disabled={!selected || !near} aria-label={current.question + ' 빈칸'} onClick={() => place(selected)}>〔　　 〕</button>
     </div>}
     {copy && <span className="borrow-copy" style={{ left: copy.x, top: copy.y }}>{words.find(w => w.id === selected)?.answer}</span>}
     {finished && <strong className="borrow-stamp">{stairs.stamp}</strong>}

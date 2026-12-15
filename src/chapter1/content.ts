@@ -71,15 +71,31 @@ export interface Chapter1Content {
       title: string; background: string; praise: string[]; speed: number; interval: number;
       heading: string; quiet: string; edit: WordEdit; narration: string[];
     };
+    /** 8-6 증명의 강의실: a wide hall walked left to right, see docs/CHAPTER1.md. All x are world px. */
     proof: {
-      edit: WordEdit;
-      background: string; heading: string; reveal: string; narration: string[]; initial: string[];
-      rows: { id: string; name: string; role: string; source: string; quote: string }[];
+      title: string; background: string; span: number; heading: string;
+      speakers: Record<'judge' | 'theodor' | 'narrator', string>;
+      sheet: { x: number; name: string; stamp: string; lines: { speaker: 'judge' | 'theodor'; text: string }[] };
+      /** Board sources live only here. `echo` must be a passage of day text that holds the word. */
+      board: { x: number; name: string; blank: string; faint: string; sources: { id: string; word: string; place: string; echo: string }[] };
+      evidence: { id: string; x: number; name: string; place: string; label: string; text: string; fragment?: string }[];
+      podium: {
+        x: number; before: string; struck: string[]; after: string;
+        confession: { slots: string[]; joins: string[] };
+        swap: { from: string; to: string }; seal: string; hint: string;
+      };
+      gate: { x: number; name: string };
+      safe: { from: number; to: number; name: string }[];
+      attack: { unlock: number; min: number; max: number; warning: number; fall: number; width: number; height: number; push: number; stagger: number; word: string };
+      nameless: string[];
+      narration: Record<'enter' | 'memory' | 'attack' | 'testimonies' | 'nameless' | 'swap' | 'engrave', string[]>;
     };
     stairs: {
       background: string; stamp: string; next: string; narration: string[];
       /** Each answer is a word (`words` id) found in day text; the book only offers words the apostle picked up. */
       steps: { id: string; question: string; word: string; memory: string }[];
+      /** The last false answer at the top: `original` is struck (Q), `answer` laid in (W); both are night fragments. */
+      claim: { before: string; original: string; answer: string; after: string; seal: string };
     };
     puppet: string; stamp: string; narration: string[];
   };
@@ -116,17 +132,6 @@ export function parseChapter1(input: unknown): Chapter1Content {
     && [library.title, library.entrance, library.next, library.stamp].every(nonempty)
     && Array.isArray(library.narration) && library.narration.length > 0
     && library.narration.every(nonempty), 'library');
-  const proof = library.proof;
-  check(record(proof) && asset(proof.background) && nonempty(proof.heading) && nonempty(proof.reveal)
-    && Array.isArray(proof.narration) && proof.narration.length > 0 && proof.narration.every(nonempty)
-    && Array.isArray(proof.rows) && proof.rows.length === 3, 'library.proof');
-  const names = uniqueIds(proof.rows, 'library.proof.rows');
-  check(proof.rows.every(row => [row.name, row.role, row.source, row.quote].every(nonempty))
-    && new Set(proof.rows.map(row => row.name)).size === names.size, 'library.proof.rows');
-  const edit = proof.edit;
-  check(record(edit) && safeId(edit.id) && typeof edit.source === 'string' && names.has(edit.source)
-    && [edit.prefix, edit.original, edit.suffix, edit.memory, edit.word].every(nonempty)
-    && edit.original !== edit.word, 'library.proof.edit');
   const vault = library.vault;
   check(record(vault) && asset(vault.background)
     && [vault.title, vault.book, vault.opening, vault.closing, vault.prefix].every(nonempty)
@@ -143,12 +148,9 @@ export function parseChapter1(input: unknown): Chapter1Content {
     && Array.isArray(recital.praise) && recital.praise.length && recital.praise.every(nonempty)
     && int(recital.speed, 100, 400) && int(recital.interval, 1200, 5000), 'library.recital');
   const cue = recital.edit;
-  check(record(cue) && safeId(cue.id) && cue.id !== edit.id && cue.original === edit.word
+  check(record(cue) && safeId(cue.id) && nonempty(cue.original)
     && [cue.prefix, cue.suffix, cue.source, cue.memory, cue.word].every(nonempty)
     && cue.original !== cue.word, 'library.recital.edit');
-  const initial = proof.initial;
-  check(Array.isArray(initial) && initial.length === names.size && new Set(initial).size === names.size
-    && initial.every(id => names.has(id)) && proof.rows.some((row, i) => row.id !== initial[i]), 'library.proof.initial');
   const stairs = library.stairs;
   check(record(stairs) && asset(stairs.background) && nonempty(stairs.stamp) && nonempty(stairs.next)
     && Array.isArray(stairs.narration) && stairs.narration.length > 0 && stairs.narration.every(nonempty)
@@ -247,6 +249,9 @@ export function parseChapter1(input: unknown): Chapter1Content {
     && new Set(input.words.map(w => w.text)).size === input.words.length, 'words');
   for (const it of input.items) check(record(it) && nonempty(it.name) && nonempty(it.text) && int(it.price, 1, r.coinMax as number), `item ${String((it as Record<string, unknown>).id)}`);
   for (const step of (input.library as Chapter1Content['library']).stairs.steps) check(wordIds.has(step.word), `library.stairs.${step.id}.word`);
+  const claim = (input.library as Chapter1Content['library']).stairs.claim, fragmentIds = new Set((input.memories as Chapter1Content['memories']).fragments.map(f => f.id));
+  check(record(claim) && [claim.before, claim.after, claim.seal].every(nonempty) && fragmentIds.has(claim.original) && fragmentIds.has(claim.answer)
+    && claim.original !== claim.answer, 'library.stairs.claim');
 
   check(Array.isArray(input.locations) && input.locations.length > 0, 'locations');
   const flags = new Set<string>();
@@ -369,7 +374,60 @@ export function parseChapter1(input: unknown): Chapter1Content {
     for (const to of [n.next, ...(n.choices ?? []).map(x => x.next)]) if (to) walk(to, next);
   };
   for (const start of [...input.nights.map(n => String(n.startNodeId)), String(input.repeatNightStartNodeId)]) walk(start, new Set());
+  validateProof((input.library as Chapter1Content["library"]).proof, input as unknown as Chapter1Content);
   return { ...(input as unknown as Chapter1Content), scenario };
 }
 
 export const chapter1 = parseChapter1(raw);
+
+/** 8-6. Runs after words, talks, idle lines and fragments are known good. */
+function validateProof(proof: unknown, c: Chapter1Content) {
+  const where = 'library.proof';
+  check(record(proof) && nonempty(proof.title) && asset(proof.background) && nonempty(proof.heading)
+    && int(proof.span, 3200, 3840), where);
+  const p = proof as unknown as Chapter1Content['library']['proof'];
+  const xs: number[] = [];
+  const spot = (x: unknown, at: string) => { check(int(x, 200, p.span - 120), `${where}.${at}.x`); xs.push(x); };
+  check(record(p.speakers) && ['judge', 'theodor', 'narrator'].every(k => nonempty(p.speakers[k as 'judge'])), `${where}.speakers`);
+  check(record(p.sheet) && nonempty(p.sheet.name) && nonempty(p.sheet.stamp) && Array.isArray(p.sheet.lines) && p.sheet.lines.length > 0
+    && p.sheet.lines.every(l => record(l) && (l.speaker === 'judge' || l.speaker === 'theodor') && nonempty(l.text)), `${where}.sheet`);
+  spot(p.sheet.x, 'sheet');
+  const board = p.board;
+  check(record(board) && [board.name, board.blank, board.faint].every(nonempty) && Array.isArray(board.sources), `${where}.board`);
+  spot(board.x, 'board');
+  uniqueIds(board.sources, `${where}.board.sources`);
+  const stepWords = c.library.stairs.steps.map(s => s.word);
+  const dayText = [...c.talks.flatMap(t => t.lines.map(l => l.text)), ...Object.values(c.idle).flat()];
+  check(board.sources.length === stepWords.length && board.sources.every(src => nonempty(src.place) && nonempty(src.echo)
+    && stepWords.includes(src.word) && src.echo.includes(`[[${c.words.find(w => w.id === src.word)!.text}]]`)
+    && dayText.some(t => t.includes(src.echo))) && new Set(board.sources.map(src => src.word)).size === stepWords.length, `${where}.board.sources`);
+  check(board.sources.some((src, i) => src.word !== stepWords[i]), `${where}.board.sources 순서`);
+  const fragments = new Set(c.memories.fragments.map(f => f.id));
+  check(Array.isArray(p.evidence) && p.evidence.length === 3, `${where}.evidence`);
+  uniqueIds(p.evidence, `${where}.evidence`);
+  for (const e of p.evidence) {
+    check([e.name, e.place, e.label, e.text].every(nonempty) && (e.fragment === undefined || fragments.has(e.fragment)), `${where}.evidence.${e.id}`);
+    spot(e.x, `evidence.${e.id}`);
+  }
+  const podium = p.podium;
+  check(record(podium) && nonempty(podium.before) && typeof podium.after === 'string' && Array.isArray(podium.struck) && podium.struck.length === 2
+    && podium.struck.every(nonempty) && record(podium.confession) && Array.isArray(podium.confession.slots)
+    && podium.confession.slots.length > 0 && podium.confession.slots.every(id => fragments.has(id))
+    && Array.isArray(podium.confession.joins) && podium.confession.joins.length === podium.confession.slots.length + 1
+    && podium.confession.joins.every(j => typeof j === 'string') && record(podium.swap) && nonempty(podium.swap.from)
+    && nonempty(podium.swap.to) && podium.swap.from !== podium.swap.to && nonempty(podium.seal) && nonempty(podium.hint), `${where}.podium`);
+  spot(podium.x, 'podium');
+  check(record(p.gate) && nonempty(p.gate.name) && int(p.gate.x, 200, p.span - 60), `${where}.gate`);
+  xs.push(p.gate.x);
+  // The hall is walked in the order the data lists it, and no two prompts overlap.
+  check(xs.every((x, i) => i === 0 || x - xs[i - 1] >= 240), `${where} 배치 순서`);
+  check(Array.isArray(p.safe) && p.safe.length > 0 && p.safe.every(z => record(z) && nonempty(z.name) && int(z.from, 0, p.span)
+    && int(z.to, 0, p.span) && z.to - z.from >= 120) && p.safe[0].from === 0 && p.safe.some(z => z.from <= podium.x && podium.x <= z.to), `${where}.safe`);
+  const a = p.attack;
+  check(record(a) && int(a.unlock, 1, 3) && int(a.min, 2000, 10000) && int(a.max, a.min, 12000) && int(a.warning, 600, 3000)
+    && int(a.fall, 100, 1500) && int(a.width, 60, 300) && int(a.height, 20, 200) && int(a.push, 60, 600) && int(a.stagger, 60, 800)
+    && nonempty(a.word), `${where}.attack`);
+  check(Array.isArray(p.nameless) && p.nameless.length > 0 && p.nameless.every(nonempty), `${where}.nameless`);
+  check(record(p.narration) && ['enter', 'memory', 'attack', 'testimonies', 'nameless', 'swap', 'engrave']
+    .every(k => { const lines = p.narration[k as 'enter']; return Array.isArray(lines) && lines.length > 0 && lines.every(nonempty); }), `${where}.narration`);
+}

@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import raw from '../src/content/chapter1/chapter1.json' with { type: 'json' };
 import { parseChapter1 } from '../src/chapter1/content.ts';
 import { changeCue, lectern, openingCue, praiseHits, recital } from '../src/chapter1/library/recital.ts';
-import { proof } from '../src/chapter1/library/proof.ts';
 
 test('낭독회는 강의실에서 삽입한 단어로 시작하고 연단에서만 침묵을 얻는다', () => {
-  assert.equal(recital.edit.original, proof.edit.word);
+  assert.equal(recital.edit.original, '박수');
   const collect = { type: 'collect', desk: lectern } as const;
   const undo = { type: 'restore' } as const;
   const insert = { type: 'insert' } as const;
@@ -32,9 +31,9 @@ test('시작 지점과 연단, 점프로 넘긴 칭찬은 피격되지 않는다
   assert.ok(!praiseHits(420, 0, 521));
 });
 
-test('강의실과 연결되지 않는 단어 및 잘못된 추격 설정을 거부한다', () => {
+test('빈 낭독 단어 및 잘못된 추격 설정을 거부한다', () => {
   const { library } = raw;
-  for (const change of [{ edit: { ...library.recital.edit, original: '다른 말' } }, { interval: 0 }, { praise: [] }]) {
+  for (const change of [{ edit: { ...library.recital.edit, original: '' } }, { interval: 0 }, { praise: [] }]) {
     assert.throws(() => parseChapter1({ ...raw, library: { ...library, recital: { ...library.recital, ...change } } }), /library.recital/);
   }
 });

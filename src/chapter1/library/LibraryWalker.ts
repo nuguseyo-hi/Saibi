@@ -27,8 +27,11 @@ export class LibraryWalker {
   get y() { return this.actor.y; }
   get jumpHeight() { return this.floor - this.actor.y; }
 
-  recoil() {
-    this.stagger = 180;
+  private push = -230;
+  /** Knock the puppet aside: `push` px/s horizontally for `ms`. Defaults to the praise wave's shove back. */
+  recoil(push = -230, ms = 180) {
+    this.push = push;
+    this.stagger = ms;
     this.actor.setVelocityY(-145);
   }
 
@@ -60,7 +63,7 @@ export class LibraryWalker {
     this.actor.setTint(this.stagger > 0 ? 0xff9384 : 0xffffff);
     if (this.stagger > 0) {
       this.stagger -= delta;
-      this.actor.setVelocityX(-230);
+      this.actor.setVelocityX(this.push);
       return;
     }
     const k = this.keys;

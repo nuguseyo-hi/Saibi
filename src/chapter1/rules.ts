@@ -18,6 +18,8 @@ export interface Chapter1State {
   coins: number; items: Record<string, number>; gifted: string[];
   entranceSealed?: true;
   door?: import('./library/memories.ts').DoorProgress;
+  /** 8-6: testimonies examined and stair answers tied to their board source. Present only once the hall was worked. */
+  proof?: import('./library/proof.ts').ProofProgress;
   identified: boolean; accusedTonight: boolean;
   nodeId: string | null; attempts: number;
   log: Chapter1LogEntry[]; name: string; revision: number;
