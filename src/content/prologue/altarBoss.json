@@ -202,9 +202,9 @@
   ],
   "attack": {
     "warmupMs": 1800,
-    "warningMs": 1300,
+    "warningMs": 1100,
     "activeMs": 300,
-    "restMs": 950,
+    "restMs": 800,
     "slam": {
       "x": 300,
       "w": 220
