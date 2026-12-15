@@ -337,9 +337,18 @@ test('everyday chatter rotates with day and time, gives no clues, and every plac
   assert.ok(chapter1.idle.martha.some(line => line.includes('의문의 고해실')));
 });
 
+test('town front views are available separately from dungeon sprites', () => {
+  assert.ok(existsSync('public/assets/chapter1/front/priest.webp'));
+  assert.ok(existsSync('public/assets/prologue/dungeon-v2/blond-side.webp'));
+  for (const npc of chapter1.npcs) {
+    assert.ok(npc.townSprite && existsSync('public' + npc.townSprite), npc.id);
+    assert.notEqual(npc.sprite, npc.townSprite);
+  }
+});
+
 test('town panoramas keep entrances and interaction points reachable at each time of day', () => {
   for (const l of chapter1.locations) {
-    assert.equal(l.width, ['square','cottage'].includes(l.id) ? 2560 : 1920);
+    assert.ok(l.width > 1280 && l.width <= 1920);
     assert.ok(existsSync('public'+l.background));
     for (const slot of l.slots) {
       if (!slot) continue;

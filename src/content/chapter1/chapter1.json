@@ -200,6 +200,7 @@
       "accent": "#d9c59a",
       "accusable": true,
       "sprite": "/assets/chapter1/standing/librarian.webp",
+      "townSprite": "/assets/chapter1/front/librarian.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/noel-neutral.webp",
         "smile": "/assets/chapter1/portraits/noel-smile.webp",
@@ -229,6 +230,7 @@
       "accent": "#c9c1b0",
       "accusable": true,
       "sprite": "/assets/chapter1/standing/evan.webp",
+      "townSprite": "/assets/chapter1/front/evan.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/evan-neutral.webp"
       },
@@ -244,6 +246,7 @@
       "accent": "#f0d9b5",
       "accusable": false,
       "sprite": "/assets/chapter1/standing/martha.webp",
+      "townSprite": "/assets/chapter1/front/martha.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/martha-neutral.webp",
         "laugh": "/assets/chapter1/portraits/martha-laugh.webp"
@@ -262,6 +265,7 @@
       "accusable": false,
       "small": true,
       "sprite": "/assets/chapter1/standing/children.webp",
+      "townSprite": "/assets/chapter1/front/children.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/children-neutral.webp"
       },
@@ -277,6 +281,7 @@
       "accent": "#d2b67f",
       "accusable": true,
       "sprite": "/assets/chapter1/standing/bram.webp",
+      "townSprite": "/assets/chapter1/front/bram.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/bram-neutral.webp"
       },
@@ -292,6 +297,7 @@
       "accent": "#e0c08a",
       "accusable": true,
       "sprite": "/assets/chapter1/standing/hos.webp",
+      "townSprite": "/assets/chapter1/front/hos.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/hos-neutral.webp"
       },
@@ -307,6 +313,7 @@
       "accent": "#e0b48a",
       "accusable": true,
       "sprite": "/assets/chapter1/standing/gren.webp",
+      "townSprite": "/assets/chapter1/front/gren.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/gren-neutral.webp"
       },
@@ -322,6 +329,7 @@
       "accent": "#d8c3a0",
       "accusable": true,
       "sprite": "/assets/chapter1/standing/kyle.webp",
+      "townSprite": "/assets/chapter1/front/kyle.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/kyle-neutral.webp"
       },
@@ -337,6 +345,7 @@
       "accent": "#efd9b4",
       "accusable": false,
       "sprite": "/assets/chapter1/standing/ida.webp",
+      "townSprite": "/assets/chapter1/front/ida.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/ida-neutral.webp"
       },
@@ -352,6 +361,7 @@
       "accent": "#f0d29b",
       "accusable": true,
       "sprite": "/assets/chapter1/standing/lio.webp",
+      "townSprite": "/assets/chapter1/front/lio.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/lio-neutral.webp"
       },
@@ -367,6 +377,7 @@
       "accent": "#e9e0d0",
       "accusable": false,
       "sprite": "/assets/chapter1/standing/orna.webp",
+      "townSprite": "/assets/chapter1/front/orna.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/orna-neutral.webp"
       },
@@ -403,7 +414,7 @@
       "id": "church",
       "name": "세루스 교회",
       "style": "church",
-      "width": 1920,
+      "width": 1740,
       "blurb": "당신이 맡은 오래된 교회. 밤이면 이곳에서 고해를 듣는다.",
       "map": {
         "x": 60,
@@ -439,7 +450,7 @@
       "id": "library",
       "name": "마을 도서관",
       "style": "library",
-      "width": 1920,
+      "width": 1560,
       "blurb": "먼지와 종이 냄새. 마을에 하나뿐인 작은 서고.",
       "slots": [
         [
@@ -449,7 +460,7 @@
           },
           {
             "id": "ida",
-            "x": 1440
+            "x": 1300
           }
         ],
         [
@@ -459,7 +470,7 @@
           },
           {
             "id": "evan",
-            "x": 1460
+            "x": 1300
           }
         ],
         null
@@ -475,7 +486,7 @@
       "id": "square",
       "name": "마을 광장",
       "style": "square",
-      "width": 2560,
+      "width": 1920,
       "blurb": "빵 냄새와 소문이 모이는 곳.",
       "slots": [
         [
@@ -485,11 +496,11 @@
           },
           {
             "id": "gren",
-            "x": 1350
+            "x": 1120
           },
           {
             "id": "board",
-            "x": 2340
+            "x": 1700
           }
         ],
         [
@@ -499,11 +510,11 @@
           },
           {
             "id": "kyle",
-            "x": 1350
+            "x": 1120
           },
           {
             "id": "board",
-            "x": 2340
+            "x": 1700
           }
         ],
         [
@@ -513,7 +524,7 @@
           },
           {
             "id": "board",
-            "x": 2340
+            "x": 1700
           }
         ]
       ],
@@ -528,7 +539,7 @@
       "id": "shop",
       "name": "잡화점",
       "style": "shop",
-      "width": 1920,
+      "width": 1536,
       "blurb": "없는 게 없다고 주인은 우긴다.",
       "slots": [
         [
@@ -560,7 +571,7 @@
       "id": "tavern",
       "name": "선술집 ‘기운 등불’",
       "style": "tavern",
-      "width": 1920,
+      "width": 1580,
       "blurb": "저녁에만 문을 연다. 길손들이 머문다.",
       "slots": [
         null,
@@ -568,19 +579,19 @@
         [
           {
             "id": "hos",
-            "x": 452
+            "x": 476
           },
           {
             "id": "lio",
-            "x": 876
+            "x": 794
           },
           {
             "id": "gren",
-            "x": 1160
+            "x": 1090
           },
           {
             "id": "martha",
-            "x": 1570
+            "x": 1400
           }
         ]
       ],
@@ -595,7 +606,7 @@
       "id": "cottage",
       "name": "외곽의 오두막",
       "style": "cottage",
-      "width": 2560,
+      "width": 1840,
       "blurb": "숲 가장자리의 작은 집. 사서가 산다고 한다.",
       "hiddenUntilFlag": "knows_cottage",
       "slots": [

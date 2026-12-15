@@ -12,8 +12,7 @@ export interface TownBridge {
   near: (id: string | null) => void; interact: (id: string) => void; exit: () => void; ready: () => void;
 }
 const GROUND = 600, SPEED = 320, REACH = 120;
-/** Town figures are converted at one shared scale, so one display scale keeps their heights true to each other. */
-const FIGURE_SCALE = .324, PLAYER_HEIGHT = 154;
+const ADULT_HEIGHT = 216, CHILD_HEIGHT = 150;
 /** Deterministic pseudo-random so the paper set looks the same on every visit. */
 const rand = (seed: number) => { const x = Math.sin(seed * 9301 + 49297) * 233280; return x - Math.floor(x); };
 const hex = (c: string) => Number.parseInt(c.slice(1), 16);
@@ -25,20 +24,24 @@ export class TownScene extends Phaser.Scene {
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private labels = new Map<string, Phaser.GameObjects.Text>();
   private prompt!: Phaser.GameObjects.Text;
-  private nearId = ''; private facing = 1; private wasPaused = false;
+  private nearId = ''; private wasPaused = false;
   constructor(bridge: TownBridge) { super('ChapterTown'); this.bridge = bridge; }
   preload() {
     this.load.image('town-set', this.bridge.location.background);
-    this.load.image('town-player', '/assets/prologue/dungeon-v2/blond-side.webp');
+    this.load.image('town-player', '/assets/chapter1/front/priest.webp');
+    this.load.image('town-player-side', '/assets/prologue/dungeon-v2/blond-side.webp');
     for (const o of this.bridge.occupants) {
-      const sprite = this.bridge.npc(o.id)?.sprite ?? this.bridge.object(o.id)?.sprite;
+      const npc = this.bridge.npc(o.id);
+      const sprite = npc?.townSprite ?? npc?.sprite ?? this.bridge.object(o.id)?.sprite;
       if (sprite) this.load.image(`town-${o.id}`, sprite);
     }
   }
   create() {
     const { location } = this.bridge, width = location.width;
 
-    const set = this.add.image(0, 0, 'town-set').setOrigin(0).setDisplaySize(width, 720);
+    // Limit the walkable stretch without squeezing the original panorama.
+    const set = this.add.image(0, 0, 'town-set').setOrigin(0);
+    set.setScale(720 / set.height);
     // Keep interaction labels and dialogue outside the light pass.
     const evening = this.bridge.slot === 2;
     if (evening) set.setTint(0xffbe92, 0xca98ae, 0xc49397, 0x917998);
@@ -58,8 +61,8 @@ export class TownScene extends Phaser.Scene {
     for (const o of this.bridge.occupants) this.drawOccupant(o);
     const target = this.bridge.occupants.find(o => o.id === this.bridge.resumeWho);
     const player = this.add.image(target ? target.x - 90 : location.exitX + 144, GROUND + 3, 'town-player').setOrigin(.5, 1).setDepth(8);
-    this.player = player.setScale(PLAYER_HEIGHT / player.height);
-    const shadow = this.add.ellipse(0, GROUND + (evening ? 7 : 1), evening ? 118 : 54, 10, 0x321827, .32)
+    this.player = player.setScale(ADULT_HEIGHT / player.height);
+    const shadow = this.add.ellipse(0, GROUND + (evening ? 7 : 1), evening ? 140 : 84, 13, 0x321827, .32)
       .setAngle(evening ? 9 : 0).setDepth(4);
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, () => { shadow.x = player.x + (evening ? 40 : 0); });
     this.prompt = this.add.text(0, 0, 'E', { fontFamily: 'Memory Serif, serif', fontSize: '22px', color: '#ffdc93', backgroundColor: '#511b1a', padding: { x: 10, y: 4 } })
@@ -84,10 +87,11 @@ export class TownScene extends Phaser.Scene {
   /** Paper-cut silhouettes: robe, head, offset shadow. Placeholder until real character art. */
   private drawOccupant(o: Placement) {
     const npc = this.bridge.npc(o.id), object = this.bridge.object(o.id), c = this.add.container(o.x, GROUND).setDepth(6);
-    if (npc?.sprite || object?.sprite) {
-      const shadow = this.add.ellipse(0, 1, 66, 10, 0x120c14, .35);
+    if (npc?.townSprite || npc?.sprite || object?.sprite) {
+      const shadow = this.add.ellipse(0, 1, 84, 12, 0x120c14, .35);
       const image = this.add.image(0, -(object?.lift ?? 0), `town-${o.id}`).setOrigin(.5, 1);
-      image.setScale(npc ? FIGURE_SCALE : object!.height! / image.height);
+      const height = npc ? (npc.small ? CHILD_HEIGHT : ADULT_HEIGHT) : object!.height!;
+      image.setScale(height / image.height);
       c.add(object?.lift ? [image] : [shadow, image]);
       if (npc && !this.bridge.reduced()) this.tweens.add({ targets: image, scaleY: image.scaleY * 1.012, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       const top = GROUND - (object?.lift ?? 0) - image.displayHeight;
@@ -130,18 +134,34 @@ export class TownScene extends Phaser.Scene {
       { fontFamily: 'Memory Serif, serif', fontSize: '18px', color: '#fff1d5', backgroundColor: '#201410ed', padding: { x: 12, y: 5 } }).setOrigin(.5).setDepth(7);
     this.labels.set(o.id, label.setVisible(false));
   }
+  private faceMovement(direction: number) {
+    const player = this.player;
+    const texture = direction ? 'town-player-side' : 'town-player';
+    if (player.texture.key !== texture) {
+      player.setTexture(texture);
+      player.setScale(ADULT_HEIGHT / player.height);
+    }
+    // The cape shifts the profile's feet off center. Anchor both views at the boots.
+    player.setFlipX(direction < 0).setOrigin(.5 + direction * .1, 1);
+    player.setAngle(direction && !this.bridge.reduced() ? Math.sin(this.time.now / 90) * 2 : 0);
+  }
+
   update() {
     if (!this.player) return;
     const paused = this.bridge.paused();
 
-    if (paused) { this.wasPaused = true; return; }
+    if (paused) {
+      if (!this.wasPaused) this.faceMovement(0);
+      this.wasPaused = true;
+      return;
+    }
     if (this.wasPaused) { Object.values(this.keys).forEach(k => k.reset()); this.wasPaused = false; }
     const axis = Number(this.keys.D.isDown || this.keys.RIGHT.isDown) - Number(this.keys.A.isDown || this.keys.LEFT.isDown);
     // Real elapsed time (capped) keeps walking speed steady on slow or throttled frames.
     const dt = Math.min(this.game.loop.rawDelta, 100) / 1000;
-    if (axis) this.facing = axis;
-    this.player.x = Phaser.Math.Clamp(this.player.x + axis * SPEED * dt, 70, this.bridge.location.width - 70);
-    this.player.setFlipX(this.facing < 0).setAngle(axis && !this.bridge.reduced() ? Math.sin(this.time.now / 90) * 2 : 0);
+    const previousX = this.player.x;
+    this.player.x = Phaser.Math.Clamp(previousX + axis * SPEED * dt, 70, this.bridge.location.width - 70);
+    this.faceMovement(Math.sign(this.player.x - previousX));
     const targets = [{ id: EXIT_ID, x: this.bridge.location.exitX }, ...this.bridge.occupants];
     const nearest = targets.filter(t => Math.abs(t.x - this.player.x) <= REACH).sort((a, b) => Math.abs(a.x - this.player.x) - Math.abs(b.x - this.player.x))[0];
     const id = nearest?.id ?? '';

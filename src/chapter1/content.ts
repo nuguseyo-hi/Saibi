@@ -7,6 +7,7 @@ export interface NpcDef {
   id: string; name: string; role: string; color: string; accent: string; accusable: boolean; small?: boolean;
   /** Full-body town figure; without one the scene draws a paper silhouette. */
   sprite?: string;
+  townSprite?: string;
   /** Transparent busts by expression; `neutral` is the default.
    * Speakers without one use the prologue's plain dialogue frame. */
   portraits?: Record<string, string>;
@@ -149,6 +150,7 @@ export function parseChapter1(input: unknown): Chapter1Content {
   const entityIds = uniqueIds(input.objects, 'object', new Set(npcIds));
   for (const n of input.npcs as Record<string, unknown>[]) {
     check(n.sprite === undefined || asset(n.sprite), `npc ${String(n.id)}.sprite`);
+    check(n.townSprite === undefined || asset(n.townSprite), `npc ${String(n.id)}.townSprite`);
     check(n.portraits === undefined || (record(n.portraits) && asset(n.portraits.neutral) && Object.values(n.portraits).every(asset)), `npc ${String(n.id)}.portraits`);
     if (n.portraits) {
       const town = n.townPortraits;
