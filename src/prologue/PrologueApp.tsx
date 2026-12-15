@@ -67,7 +67,23 @@ export default function PrologueApp(){
       <button onClick={()=>setLog(true)}>대화 기록</button>
     </>}
   </StageMenu>}
-  {menu?<section className="pro-title"><img src="/assets/prologue/theatre.svg" alt="붉은 막과 조잡한 인형극 무대"/><div><p>당신의 자리는 아직, 객석에 있습니다.</p><h1>니알라토텝의 사도</h1><p className="pro-subtitle">THE APOSTLE · PROLOGUE</p>{confirm?<div className="pro-confirm"><p>프롤로그 저장을 교체하고 새 공연을 시작할까요?<br/>제1장은 이번 공연에서 새로 시작됩니다.<br/>기존 에밀리아 테스트 저장은 유지됩니다.</p><button onClick={()=>setConfirm(false)}>취소</button><button onClick={()=>transition(start)}>새 공연 시작</button></div>:<><button className="pro-main-button" onClick={()=>game.hasSave||game.error?setConfirm(true):transition(start)}>막을 올리다</button>{game.hasSave&&<button onClick={()=>setMenu(false)}>이어서 관람하기</button>}<button className="pro-legacy-link" onClick={()=>setLegacy(true)}>기존 에밀리아 테스트 이어하기</button></>}</div></section>:
+  {menu ? <section className="pro-title">
+    <img src="/assets/prologue/title.webp" alt="" />
+    <div>
+      <p className="title-motto">당신의 자리는 아직, 객석에 있습니다.</p>
+      <h1>천 개의 가면</h1>
+      <p className="pro-subtitle" lang="en">A THOUSAND MASKS</p>
+      {confirm ? <div className="pro-confirm">
+        <p>프롤로그 저장을 교체하고 처음부터 시작할까요?<br/>제1장도 새로 시작합니다.<br/>기존 에밀리아 테스트 저장은 유지됩니다.</p>
+        <button autoFocus onClick={()=>setConfirm(false)}>취소</button>
+        <button onClick={()=>transition(start)}>새로 시작</button>
+      </div> : <nav aria-label="시작 메뉴">
+        {game.hasSave && <button onClick={()=>setMenu(false)}>이어하기</button>}
+        <button onClick={()=>game.hasSave||game.error?setConfirm(true):transition(start)}>새로 시작</button>
+        <button className="pro-legacy-link" onClick={()=>setLegacy(true)}>기존 에밀리아 테스트 이어하기</button>
+      </nav>}
+    </div>
+  </section> :
    (p.phase==='dungeon'||p.phase==='core')?(p.dungeon.roomId==='altar'?<AltarDungeon store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:<PrologueDungeon store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>):
    p.phase==='village'?<Chapter1App onTitle={title} toggleEffects={()=>setReduced(v=>!v)} name={p.name} runId={p.runId} reduced={reduced}/>:
    <section className={`pro-story ${m.scene==='theatre'&&theatreOpening&&p.nodeId==='myth_0'?'theatre-opening':''}`} key={m.scene}>
