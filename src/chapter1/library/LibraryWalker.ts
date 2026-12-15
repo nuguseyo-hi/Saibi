@@ -11,11 +11,11 @@ export class LibraryWalker {
   private stride = 0;
   private stagger = 0;
 
-  constructor(private scene: Phaser.Scene, texture: string, x: number, private floor: number, paused: () => boolean) {
+  constructor(private scene: Phaser.Scene, texture: string, x: number, private floor: number, paused: () => boolean, height = 145) {
     this.shadow = scene.add.ellipse(x, floor, 74, 10, 0x1b0f0d, .6);
     scene.physics.world.setBounds(20, 0, 1240, floor);
     this.actor = scene.physics.add.image(x, floor, texture).setOrigin(.5, 1);
-    this.actor.setScale(145 / this.actor.height).setCollideWorldBounds(true).setGravityY(physics.gravity);
+    this.actor.setScale(height / this.actor.height).setCollideWorldBounds(true).setGravityY(physics.gravity);
     this.keys = scene.input.keyboard!.addKeys('A,D,LEFT,RIGHT,SPACE') as typeof this.keys;
     // A tap may start and end between frames. Remember the press even after keyup.
     this.keys.SPACE.on('down', () => {
@@ -24,6 +24,7 @@ export class LibraryWalker {
   }
 
   get x() { return this.actor.x; }
+  get y() { return this.actor.y; }
   get jumpHeight() { return this.floor - this.actor.y; }
 
   recoil() {

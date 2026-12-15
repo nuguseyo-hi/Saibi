@@ -41,6 +41,10 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
   }
   const keys = ['finale', 'phase', 'day', 'slot', 'locationId', 'guard', 'affinity', 'talked', 'chatted', 'pendingTalk', 'clues', 'presented', 'flags',
     'identified', 'accusedTonight', 'nodeId', 'attempts', 'log', 'name', 'revision', 'runId'];
+  if (Object.hasOwn(s, 'entranceSealed')) {
+    if (s.entranceSealed !== true || s.identified !== true) bad('서고 각인');
+    keys.push('entranceSealed');
+  }
   if (Object.keys(s).length !== keys.length || !keys.every(k => Object.hasOwn(s, k))) bad('필드');
   if (typeof s.phase !== 'string' || !['map', 'location', 'night', 'dungeon', 'finale', 'gallery', 'afterword'].includes(s.phase)) bad('phase');
   if (!Number.isSafeInteger(s.day) || Number(s.day) < 1) bad('day');
@@ -128,6 +132,7 @@ export interface Chapter1Store {
   present: (clueId: string) => void;
   accuse: (npcId: string) => void;
   infiltrate: () => void;
+  sealEntrance: (draft: import("./library/passage.ts").Draft) => void;
   changeStage: (to: finale.CurtainStage) => void;
   beginFinale: (page: Page) => void;
   advanceFinale: (lineId: string) => void;
@@ -178,6 +183,7 @@ export function createChapter1Store(storage?: StorageLike, c: Chapter1Content = 
       present: id => act(s => rules.present(c, s, id), '지금은 그 이야기를 꺼낼 수 없습니다.'),
       accuse: id => act(s => rules.accuse(c, s, id), '지금은 그를 지목할 수 없습니다.'),
       infiltrate: () => act(s => rules.infiltrate(c, s), '아직 그의 마음에 닿을 수 없습니다.'),
+      sealEntrance: draft => act(s => s.phase === "dungeon" && !s.entranceSealed && draft === "seal" ? { ...s, entranceSealed: true } : null),
       changeStage: to => act(s => finale.changeStage(s, to)),
       beginFinale: page => act(s => finale.beginFinale(c, s, page)),
       advanceFinale: id => act(s => finale.advanceFinale(c, s, id)),

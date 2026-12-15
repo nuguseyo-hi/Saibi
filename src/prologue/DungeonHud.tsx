@@ -9,7 +9,7 @@ export interface DungeonSettings {
   onTitle: () => void;
 }
 
-const powers=[
+export const powers=[
  ['삽입','M6 4H20V10M6 4V20H13M11 12H23M17 7L23 12L17 17'],
  ['부정','M3 22L17 7M7 16Q8 4 22 3Q21 16 9 17M12 21H22'],
  ['치환','M4 8H20L15 3M20 16H4L9 21'],

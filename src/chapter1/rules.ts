@@ -11,6 +11,7 @@ export interface Chapter1State {
   guard: number; affinity: Record<string, number>;
   talked: string[]; chatted: string[]; pendingTalk: TalkCursor | null;
   clues: string[]; presented: string[]; flags: string[];
+  entranceSealed?: true;
   identified: boolean; accusedTonight: boolean;
   nodeId: string | null; attempts: number;
   log: Chapter1LogEntry[]; name: string; revision: number;

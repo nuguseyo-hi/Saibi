@@ -1,3 +1,5 @@
+import { PassageHud, type Tool } from './PassageHud';
+import { revisePassage, type Draft, type Edit } from './passage';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import type Phaser from 'phaser';
 import { stageInput } from '../../prologue/stageInput';
@@ -16,14 +18,14 @@ import { type Page, blankPage, complete, revisePage, vault, type PageAction } fr
 
 const art = chapter1.library;
 
-interface LibraryProps { reduced: boolean; leave: () => void; finish: (page: Page) => void }
+interface LibraryProps { sealed: boolean; seal: (draft: Draft) => void; reduced: boolean; leave: () => void; finish: (page: Page) => void }
 
-export function LibraryEntrance({ reduced, leave, finish }: LibraryProps) {
+export function LibraryEntrance(props: LibraryProps) {
   const [room, enter] = useState<RoomId>('entrance');
-  return <Room key={room} room={room} enter={enter} reduced={reduced} leave={leave} finish={finish} />;
+  return <Room key={room} room={room} enter={enter} {...props} />;
 }
 
-function Room({ room, enter, reduced, leave, finish }: LibraryProps & {
+function Room({ sealed, seal, room, enter, reduced, leave, finish }: LibraryProps & {
   room: RoomId; enter: (room: RoomId) => void;
 }) {
   const stacks = room === 'vault';
@@ -45,13 +47,31 @@ function Room({ room, enter, reduced, leave, finish }: LibraryProps & {
   const [opening, setOpening] = useState(!reduced && room === 'entrance');
   const [near, setNear] = useState<Landmark>(null);
   const [line, setLine] = useState<number | null>(null);
-  const [blank, setBlank] = useState(false);
   const [focused, setFocused] = useState(false);
   const [paused, setPaused] = useState(false);
+  const entrance = room === 'entrance';
+  const [draft, reviseDraft] = useReducer(revisePassage, 'book');
+  const passage = sealed ? 'sealed' : draft;
+  const [tool, setTool] = useState<Tool>(null);
+  function closeTool() {
+    setTool(null);
+    stage.current?.focus();
+  }
+  function apply(action: Edit) {
+    if (paused || line !== null) return;
+    if ((action === 'stairs' || action === 'silence') && near !== 'W') return;
+    if (action === 'exchange' && near !== 'F') return;
+    reviseDraft(action);
+    closeTool();
+  }
+  function confirmSeal() {
+    if (tool === 'C' && !paused && near === 'C') seal(passage);
+    closeTool();
+  }
   const intro = opening && !reduced;
   const playing = status === 'ready' && !intro;
-  const live = useRef({ reduced, steps, unlocked, frozen: true });
-  live.current = { reduced, steps, unlocked, frozen: finished || !playing || paused || !focused || line !== null };
+  const live = useRef({ reduced, steps, unlocked, passage, frozen: true });
+  live.current = { reduced, steps, unlocked, passage, frozen: !!tool || finished || !playing || paused || !focused || line !== null };
 
   useEffect(() => {
     let disposed = false, game: Phaser.Game | undefined;
@@ -61,6 +81,9 @@ function Room({ room, enter, reduced, leave, finish }: LibraryProps & {
       if (disposed) return;
       const scene = new LibraryScene({
         room,
+        draft: () => live.current.passage,
+        strike: () => { if (!disposed) reviseDraft('strike'); },
+        pan: x => host.parentElement?.style.setProperty('--pan', (-x / 12.8).toFixed(3) + '%'),
         quiet: () => live.current.unlocked,
         steps: () => live.current.steps,
         paused: () => live.current.frozen || document.hidden || document.activeElement !== host,
@@ -80,7 +103,7 @@ function Room({ room, enter, reduced, leave, finish }: LibraryProps & {
         audio: { noAudio: true }, scene: [scene],
       });
     }).catch(fail);
-    const suspend = () => setPaused(true);
+    const suspend = () => { setTool(null); setPaused(true); };
     window.addEventListener('blur', suspend);
     return () => {
       disposed = true;
@@ -119,7 +142,7 @@ function Room({ room, enter, reduced, leave, finish }: LibraryProps & {
       else if (complete(page)) { setFinished(true); setLine(0); }
     }
     else if (stacks && typeof near === 'number') alter({ type: 'collect', index: near });
-    else if (near === 'book') { setBlank(true); setLine(0); }
+    else if (near === 'book') { reviseDraft('read'); setLine(0); }
     else if (editing && typeof near === 'number') edit({ type: 'collect', desk: near });
     else if (typeof near === 'number') dispatch({ type: 'read', index: near });
     else if (near === 'gate' && !hall && !concert) enter(upstairs ? 'proof' : 'stairs');
@@ -137,6 +160,23 @@ function Room({ room, enter, reduced, leave, finish }: LibraryProps & {
         onPointerDown={() => stage.current?.focus()} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         onKeyDown={e => {
           if (e.repeat || !playing) return;
+          if (tool) {
+            if (e.key === 'Tab' && tool === 'C') return;
+            e.preventDefault();
+            if (e.key === 'Escape') closeTool();
+            else if (tool === 'W' && ['1','2'].includes(e.key)) apply(e.key === '1' ? 'stairs' : 'silence');
+            else if (tool === 'F' && e.key === 'Enter') apply('exchange');
+            else if (tool === 'C' && e.key === 'Enter') confirmSeal();
+            return;
+          }
+          if (entrance && !paused && line === null) {
+            if (e.currentTarget.classList.contains('denying')) {
+              if (e.key === 'Enter') reviseDraft('strike');
+              return;
+            }
+            if ((near === 'W' || near === 'F' || near === 'C') && e.code === 'Key'+near) setTool(near);
+            if (near === 'R' && e.code === 'KeyR') apply('restore');
+          }
           if (e.key === 'Escape') { setPaused(!paused); return; }
           if (stacks && !paused && !finished) {
             const key = e.key.toLowerCase();
@@ -172,14 +212,13 @@ function Room({ room, enter, reduced, leave, finish }: LibraryProps & {
             dispatch({ type: 'swap', from, to });
             stage.current?.focus();
           }} />}
-        {room === 'entrance' && !blank && <div className="archive-stamps" aria-hidden="true">
-          <span>{art.stamp}</span><span>{art.stamp}</span>
-        </div>}
+        {entrance && !paused && line === null && <PassageHud draft={passage} near={near} tool={tool}
+          edit={apply} confirm={confirmSeal} cancel={closeTool} />}
         {paused ? <button className="archive-resume" onClick={resume}>탐색 계속하기</button>
           : line !== null ? <button className="archive-narrator" onClick={interact} aria-live="polite">
             <b>나레이터</b> {narration[line]} <small>E　◇</small>
           </button> : <>
-            {typeof near === 'string' && (!stacks || near !== 'book' || complete(page)) && <button className={'archive-action ' + near} onClick={interact}
+            {(near === 'back' || near === 'gate' || near === 'book') && (!stacks || near !== 'book' || complete(page)) && <button className={'archive-action ' + near} onClick={interact}
               disabled={near === 'gate' && (hall || concert) && !unlocked}>
               {near === 'gate' && (hall || concert) && !unlocked ? concert ? '박수를 멈추세요' : editing ? '칠판의 문장을 고치세요' : '심사 기록을 복원하세요' : <>
                 <kbd>E</kbd> {stacks && near === 'book' ? (finished ? '고해실로 돌아가기' : '마지막 문장 확정')
@@ -190,9 +229,9 @@ function Room({ room, enter, reduced, leave, finish }: LibraryProps & {
                   : near === 'gate' && !finished ? '심사 마치기' : '고해실로 돌아가기'}
               </>}
             </button>}
-            {!hall && !concert && !stacks && <div className="archive-help">{upstairs && count < stairs.steps.length
+            {upstairs && <div className="archive-help">{count < stairs.steps.length
               ? '책의 답을 빈칸으로 드래그하거나 차례로 클릭　·　← → 이동　·　Esc 일시정지'
-              : upstairs && !finished ? '→　계단을 올라 빛나는 문으로' : focused ? 'A D  /  ← →　이동　　 Space　점프　　 E　조사　　 Esc　일시정지' : '화면을 클릭하거나 Tab 키로 탐색을 재개하세요'}</div>}
+              : !finished ? '→　계단을 올라 빛나는 문으로' : focused ? 'A D  /  ← →　이동　　 Space　점프　　 E　조사　　 Esc　일시정지' : '화면을 클릭하거나 Tab 키로 탐색을 재개하세요'}</div>}
           </>}
       </>}
       {status === 'failed' ? <p className="archive-resume" role="alert">서고를 불러오지 못했습니다. 새로고침하거나 고해실로 돌아가세요.</p>

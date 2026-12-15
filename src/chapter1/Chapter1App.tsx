@@ -274,7 +274,7 @@ export function Chapter1App({ name, runId, reduced, onTitle, toggleEffects }: Ro
   else if (p.phase === 'location') body = <LocationScreen key={`${p.day}-${p.slot}-${p.locationId}`} reduced={reduced} />;
   else if (p.phase === 'night') body = <NightScreen key={p.day} />;
   else if (p.phase === 'finale') body = <FinaleScreen game={game} reduced={reduced} onTitle={onTitle} openLog={() => setLog(true)} />;
-  else body = <LibraryEntrance reduced={reduced} leave={game.leavePreview} finish={game.beginFinale} />;
+  else body = <LibraryEntrance sealed={!!p.entranceSealed} seal={game.sealEntrance} reduced={reduced} leave={game.leavePreview} finish={game.beginFinale} />;
   return <div className="c1-app" data-slot={p?.slot ?? 0}>
     {body}
     <StageMenu reduced={reduced} toggleEffects={toggleEffects} onTitle={onTitle}>

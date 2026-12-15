@@ -1,0 +1,34 @@
+.passage,.passage-pages,.red-thread{position:absolute;inset:0;pointer-events:none;user-select:none}
+.passage-pages{transform:translateX(var(--pan,0%))}
+.passage-mark{position:absolute;left:49%;top:31%;font-size:3cqw;color:#862a22}
+.ink-page{position:absolute;top:33%;transform:translate(-50%,-50%);color:#fee8bc;background:#201419f5;
+ border-block:1px solid #dfb675;box-shadow:0 .3em 1em #130905aa;padding:.65em 1.1em;white-space:nowrap;font-size:1.7cqw;line-height:1.9}
+.insert-page{left:145%}
+.swap-page{left:180%;top:30%;font-size:1.55cqw}
+.oath-page{left:250%;text-align:center}
+.ink-page button{background:#f1dab2;color:#471d17;min-width:4em;border:1px solid #98613c;touch-action:none;padding:0 .6em}
+.ink-page button:disabled{opacity:1}
+.ink-page button:enabled,.word-fan,.passage[data-tool=W] button[value=slot]{pointer-events:auto;cursor:grab}
+.ink-page button:enabled{outline:2px solid #edbb6c;box-shadow:0 0 1em #ffc96288}
+.swap-page button{margin:.25em 0 .25em 1em}
+.word-fan{position:absolute;top:130%;display:flex;gap:1.4em;left:50%;transform:translateX(-50%)}
+.word-fan button{transform:rotate(-5deg);padding:.15em .9em}
+.word-fan button+button{transform:rotate(5deg)}
+.red-thread{stroke:#e63231;stroke-width:4;filter:drop-shadow(0 1px 2px #410810)}
+.passage .power-seals{font-size:1.15cqw;gap:1.15em}
+.passage .power-seals .available svg{background:#8b1828;box-shadow:0 0 1em #ffbf6b}
+.restore-key{position:absolute;right:3%;bottom:5%;font-size:1.25cqw;background:#211411de;padding:.45em 1em;color:#ffe6b7}
+.archive-world.denying canvas{cursor:crosshair}
+.archive-world.denying:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 12cqw #27040de6}
+.seal-preview{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:auto;background:#120a11dc;color:#ffe3a9;font-size:2.1cqw}
+.seal-preview small{font-size:1.25cqw;margin:1.4em 0}
+.seal-preview button{background:#231519;border:1px solid #b69459;padding:.6em 1.4em;margin:.5em;font-size:1.4cqw}
+.seal-preview button+button{background:#741d27}
+.oath-page strong{display:block;color:#ffc970;font-size:1.2cqw}
+.oath-page strong:after{content:'✦';display:grid;place-items:center;position:absolute;right:-1em;bottom:-1em;width:3em;height:3em;background:#8c1922;border:double .3em #bc644c;border-radius:50%}
+.prologue-app:not(.reduced-effects) .oath-page strong:after{animation:press-wax .44s ease-out}
+@keyframes press-wax{from{opacity:0;transform:scale(3)}75%{transform:scale(.85)}}
+.seal-hand{display:none}
+.prologue-app:not(.reduced-effects) .seal-hand{display:block;position:absolute;width:44cqw;right:-5cqw;bottom:-1cqw;animation:hand-press .95s both;pointer-events:none}
+@keyframes hand-press{0%,100%{transform:translateY(-36cqw)}40%,54%{transform:translateY(0)}}
+.prologue-app:not(.reduced-effects) .oath-page:has(.seal-hand) strong:after{animation-delay:.32s;animation-fill-mode:both}

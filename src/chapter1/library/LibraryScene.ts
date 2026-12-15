@@ -1,3 +1,5 @@
+import { PassageScene, type PassageBridge } from './PassageScene';
+import type { Site } from './passage';
 import Phaser from 'phaser';
 import { LibraryWalker } from './LibraryWalker';
 import { chapter1 } from '../content';
@@ -10,8 +12,8 @@ import { lectern, recital, sheltered } from './recital';
 import { atSource, vault } from './vault';
 
 export type RoomId = 'vault' | 'recital' | 'entrance' | 'stairs' | 'proof';
-export type Landmark = number | 'back' | 'book' | 'gate' | null;
-interface Bridge {
+export type Landmark = number | Site;
+interface Bridge extends PassageBridge {
   room: RoomId;
   steps: () => number | null;
   quiet: () => boolean;
@@ -27,6 +29,7 @@ const FLOOR = 588;
 const SPAWN = 185;
 
 export class LibraryScene extends Phaser.Scene {
+  private passage?: PassageScene;
   private wave?: PraiseWave;
   private walker?: LibraryWalker;
   private near: Landmark = null;
@@ -37,19 +40,30 @@ export class LibraryScene extends Phaser.Scene {
     this.load.once('loaderror', this.bridge.failed);
     const backgrounds = { vault: vault.background, recital: recital.background, entrance: chapter1.library.background, stairs: stairs.background, proof: proof.background };
     this.load.image('archive', backgrounds[this.bridge.room]);
+    if (this.bridge.room === 'entrance') this.load.image('aisle', stairs.background);
     this.load.image('priest', chapter1.library.puppet);
   }
 
   create() {
     if (!this.textures.exists('priest') || !this.textures.exists('archive')) return;
-    this.add.image(0, 0, 'archive').setOrigin(0).setDisplaySize(1280, 720);
-    this.walker = new LibraryWalker(this, 'priest', SPAWN, this.bridge.steps() === null ? FLOOR : floorY, this.bridge.paused);
+    if (this.bridge.room === 'entrance') this.passage = new PassageScene(this, this.bridge, this.bridge.paused);
+    else this.add.image(0, 0, 'archive').setOrigin(0).setDisplaySize(1280, 720);
+    this.walker = new LibraryWalker(this, 'priest', this.passage && this.bridge.draft() === 'sealed' ? 3210 : SPAWN, this.bridge.steps() === null ? FLOOR : floorY, this.bridge.paused, this.passage ? 112 : 145);
     if (this.bridge.room === 'recital') this.wave = new PraiseWave(this, FLOOR);
     this.bridge.ready();
   }
 
   update(time: number, delta: number) {
     if (!this.walker) return;
+    if (this.passage) {
+      const place = this.passage.update(this.walker, delta, this.bridge.reduced());
+      this.walker.update(time, delta, this.bridge.paused() || this.passage.aiming, this.bridge.reduced());
+      if (place !== this.near) {
+        this.near = place;
+        this.bridge.nearby(place);
+      }
+      return;
+    }
     const count = this.bridge.steps();
     const ground = count === null ? null : surface(this.walker.x, count);
     if (ground) this.walker.setSurface(ground.floor, ground.right);
@@ -77,7 +91,6 @@ export class LibraryScene extends Phaser.Scene {
       const desk = deskAt(x);
       return desk >= 0 ? desk : null;
     }
-    if (x > 1050) return 'gate';
-    return Math.abs(x - 640) < 130 ? 'book' : null;
+    return null;
   }
 }

@@ -12,9 +12,6 @@
 .archive-heading h2{font-size:1.85cqw;letter-spacing:.13em;margin:.12cqw 0 0}
 .archive-heading small,.archive-action small{display:block;color:#d9be88;font-size:1.02cqw;letter-spacing:.08em}
 .archive-return{z-index:3;right:2%;top:3%}
-.archive-stamps{position:absolute;inset:30% 33% auto;display:flex;justify-content:space-around;pointer-events:none;color:#82332ceb;font-size:1.6cqw;font-weight:bold}
-.archive-stamps span{padding:.12cqw .48cqw;border:.2cqw double;rotate:-9deg}
-.archive-stamps span+span{rotate:7deg;translate:0 1.4cqw}
 .archive-help,.archive-narrator{position:absolute;bottom:4%;left:50%;translate:-50% 0;white-space:nowrap}
 .archive-help{font-size:1.18cqw;color:#ffebc7;text-shadow:0 2px 3px black;background:#130f0be8;padding:.55cqw 2cqw;pointer-events:none}
 .archive-action{top:54%}
