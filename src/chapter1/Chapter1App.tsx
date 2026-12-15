@@ -158,7 +158,7 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
   }, [!!convo]);
   const nearLabel = near === null ? null : near === '__exit' ? '나가기' : entityLabel(p, near);
   const talker = line && chapter1.npcs.find(n => n.id === line.speaker);
-  const portrait = talker?.portraits?.[line?.expression ?? 'neutral'] ?? talker?.portraits?.neutral;
+  const portrait = talker?.townPortraits?.[line?.expression ?? 'neutral'] ?? talker?.townPortraits?.neutral;
   return <section className="c1-location" data-talking={!!convo}>
     <div ref={host} className="c1-stage" tabIndex={convo ? -1 : 0} aria-label={`${location.name}. A와 D 또는 방향키로 걷고, E로 말을 겁니다.`} />
     <img src={location.background} className="town-scenery" alt="" />
@@ -171,7 +171,7 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
     <p className="c1-hint">{convo ? '' : nearLabel ? `E · ${nearLabel}${near === '__exit' ? '' : ' 살펴보기 / 말 걸기'}` : 'A / D　또는　← / →　걷기　　 E　대화 · 조사'}</p>
     {notes.length > 0 && <ul className="c1-feedback" role="status">{notes.map(n => <li key={n}>{n}</li>)}</ul>}
     {convo && line && <div className="c1-talk">
-      {portrait && <div className="town-portrait"><img key={portrait} src={portrait} alt="" /></div>}
+      {portrait && <img className="town-half-body" key={talker?.id} src={portrait} alt="" />}
       <div className="c1-talk-above">
         {showChoices && <ChoiceList choices={convo.choices!.map(c => ({ id: c.id, text: c.text, next: 'next' }))} choose={game.answer} />}
       </div>

@@ -10,6 +10,7 @@ export interface NpcDef {
   /** Transparent busts by expression; `neutral` is the default.
    * Speakers without one use the prologue's plain dialogue frame. */
   portraits?: Record<string, string>;
+  townPortraits?: Record<string, string>;
 }
 export interface ObjectDef { id: string; name: string; sprite?: string; height?: number; lift?: number }
 export interface Placement { id: string; x: number }
@@ -149,6 +150,11 @@ export function parseChapter1(input: unknown): Chapter1Content {
   for (const n of input.npcs as Record<string, unknown>[]) {
     check(n.sprite === undefined || asset(n.sprite), `npc ${String(n.id)}.sprite`);
     check(n.portraits === undefined || (record(n.portraits) && asset(n.portraits.neutral) && Object.values(n.portraits).every(asset)), `npc ${String(n.id)}.portraits`);
+    if (n.portraits) {
+      const town = n.townPortraits;
+      check(record(town) && Object.keys(n.portraits).every(key => asset(town[key]))
+        && Object.values(town).every(asset), `npc ${String(n.id)}.townPortraits`);
+    }
   }
   for (const o of input.objects) {
     check(record(o) && nonempty(o.name), 'object name');

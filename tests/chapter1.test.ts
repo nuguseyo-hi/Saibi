@@ -423,14 +423,17 @@ test('서고 입구는 유효한 배경과 인형, 비어 있지 않은 나레�
   }
 });
 
-test('주민 흉상 파일과 기본 표정을 검증한다', () => {
+test('주민 흉상·반신 파일과 기본 표정을 검증한다', () => {
   for (const npc of chapter1.npcs) {
-    for (const path of Object.values(npc.portraits ?? {})) {
+    for (const path of [...Object.values(npc.portraits ?? {}), ...Object.values(npc.townPortraits ?? {})]) {
       assert.ok(existsSync(new URL('../public' + path, import.meta.url)), path);
     }
   }
   const missing = structuredClone(raw);
   const npc = missing.npcs.find(n => n.portraits)!;
+  const incomplete = structuredClone(raw);
+  Object.assign(incomplete.npcs.find(n => n.portraits)!, { townPortraits: {} });
+  assert.throws(() => parseChapter1(incomplete), /townPortraits/);
   Object.assign(npc, { portraits: { smile: npc.portraits!.neutral } });
   assert.throws(() => parseChapter1(missing), /portraits/);
 });

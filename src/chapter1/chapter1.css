@@ -130,22 +130,14 @@
 .c1-night .c1-talk:has(.c1-present) .dialogue-bottom>span{display:block;position:absolute;left:6.6%;bottom:9%;color:#debd8e;font-size:1.16cqw}
 .c1-talk .dialogue-bottom{position:static}
 .c1-talk .next-button{position:absolute;right:7%;bottom:6%;font-size:1.1cqw;color:#f2d198;padding:.3cqw}
-.town-portrait{
-  position:absolute;bottom:4.95%;right:5%;height:44%;width:25%;z-index:2;
-  filter:drop-shadow(-.3cqw .24cqw .4cqw #11060894)
+.town-half-body{
+  position:absolute;top:2%;left:50%;translate:-50% 0;height:96%;width:auto;
+  filter:drop-shadow(0 .45cqw .65cqw #210f0870);
+  animation:c1-paper-in .28s ease-out
 }
-/* The upper rim sits behind the head. Only the shoulders follow the inner V. */
-.town-portrait::before{
-  content:"";position:absolute;inset:10% 0 -8%;
-  background:url('/assets/chapter1/dialogue/portrait-frame.svg') center/100% 100% no-repeat
+.c1-location .c1-talk:has(.town-half-body) .c1-talk-above{
+  left:4%;width:35%;max-height:44%;overflow:auto;padding:.5cqw
 }
-.town-portrait img{
-  position:relative;width:100%;height:100%;object-fit:contain;object-position:center bottom;
-  clip-path:polygon(0 0,100% 0,100% 55%,50% 104%,0 55%);
-  animation:c1-paper-in .25s ease-out
-}
-.c1-talk:has(.town-portrait) .dialogue-text{right:30%}
-.c1-talk:has(.town-portrait) .next-button{right:31%}
 .c1-talk-above{position:absolute;bottom:36%;left:10%;width:49%;display:grid;gap:1cqw;animation:c1-paper-in .26s ease-out}
 .c1-talk-above .choices{width:100%}
 .c1-night .c1-talk-above{left:25%;width:50%;max-height:51%;overflow:auto;padding:.4cqw}

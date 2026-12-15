@@ -209,6 +209,16 @@
         "fear": "/assets/chapter1/portraits/noel-fear.webp",
         "sad": "/assets/chapter1/portraits/noel-sad.webp",
         "confession": "/assets/chapter1/portraits/noel-confession.webp"
+      },
+      "townPortraits": {
+        "neutral": "/assets/chapter1/half-body/noel-neutral.webp",
+        "smile": "/assets/chapter1/half-body/noel-smile.webp",
+        "forced-smile": "/assets/chapter1/half-body/noel-forced-smile.webp",
+        "relief": "/assets/chapter1/half-body/noel-relief.webp",
+        "flinch": "/assets/chapter1/half-body/noel-flinch.webp",
+        "fear": "/assets/chapter1/half-body/noel-fear.webp",
+        "sad": "/assets/chapter1/half-body/noel-sad.webp",
+        "confession": "/assets/chapter1/half-body/noel-confession.webp"
       }
     },
     {
@@ -221,6 +231,9 @@
       "sprite": "/assets/chapter1/standing/evan.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/evan-neutral.webp"
+      },
+      "townPortraits": {
+        "neutral": "/assets/chapter1/half-body/evan-neutral.webp"
       }
     },
     {
@@ -234,6 +247,10 @@
       "portraits": {
         "neutral": "/assets/chapter1/portraits/martha-neutral.webp",
         "laugh": "/assets/chapter1/portraits/martha-laugh.webp"
+      },
+      "townPortraits": {
+        "neutral": "/assets/chapter1/half-body/martha-neutral.webp",
+        "laugh": "/assets/chapter1/half-body/martha-laugh.webp"
       }
     },
     {
@@ -247,6 +264,9 @@
       "sprite": "/assets/chapter1/standing/children.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/children-neutral.webp"
+      },
+      "townPortraits": {
+        "neutral": "/assets/chapter1/half-body/children-neutral.webp"
       }
     },
     {
@@ -259,6 +279,9 @@
       "sprite": "/assets/chapter1/standing/bram.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/bram-neutral.webp"
+      },
+      "townPortraits": {
+        "neutral": "/assets/chapter1/half-body/bram-neutral.webp"
       }
     },
     {
@@ -271,6 +294,9 @@
       "sprite": "/assets/chapter1/standing/hos.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/hos-neutral.webp"
+      },
+      "townPortraits": {
+        "neutral": "/assets/chapter1/half-body/hos-neutral.webp"
       }
     },
     {
@@ -283,6 +309,9 @@
       "sprite": "/assets/chapter1/standing/gren.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/gren-neutral.webp"
+      },
+      "townPortraits": {
+        "neutral": "/assets/chapter1/half-body/gren-neutral.webp"
       }
     },
     {
@@ -295,6 +324,9 @@
       "sprite": "/assets/chapter1/standing/kyle.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/kyle-neutral.webp"
+      },
+      "townPortraits": {
+        "neutral": "/assets/chapter1/half-body/kyle-neutral.webp"
       }
     },
     {
@@ -307,6 +339,9 @@
       "sprite": "/assets/chapter1/standing/ida.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/ida-neutral.webp"
+      },
+      "townPortraits": {
+        "neutral": "/assets/chapter1/half-body/ida-neutral.webp"
       }
     },
     {
@@ -319,6 +354,9 @@
       "sprite": "/assets/chapter1/standing/lio.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/lio-neutral.webp"
+      },
+      "townPortraits": {
+        "neutral": "/assets/chapter1/half-body/lio-neutral.webp"
       }
     },
     {
@@ -331,6 +369,9 @@
       "sprite": "/assets/chapter1/standing/orna.webp",
       "portraits": {
         "neutral": "/assets/chapter1/portraits/orna-neutral.webp"
+      },
+      "townPortraits": {
+        "neutral": "/assets/chapter1/half-body/orna-neutral.webp"
       }
     }
   ],
