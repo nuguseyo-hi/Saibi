@@ -16,6 +16,7 @@ import { TheatreStage } from './TheatreStage';
 import { GuardMeter } from './GuardMeter';
 import { Chapter1App } from '../chapter1/Chapter1App';
 import './stage.css';
+import './arrival.css';
 /** Night prayer ruins: delivered background and portraits (scripts/build-night-art.py). */
 const RUINS='/assets/prologue/ruins-v2/';
 const store=createPrologueStore({getItem:key=>window.localStorage.getItem(key),setItem:(key,value)=>window.localStorage.setItem(key,value)});
@@ -48,19 +49,20 @@ export default function PrologueApp(){
   const nextId=n.next;
   if(nextId&&meta[nextId].scene!==m.scene)transition(()=>game.advance(p.nodeId));else game.advance(p.nodeId);
  };
- const speaker=(id:string)=>id==='inquisitor'?(p.name||'???'):id==='player'?'당신':'이야기';
+ const speaker=(id:string)=>id==='inquisitor'?(p.name||'???'):id==='player'?'당신':'나레이터';
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(menu||legacy||log||ledger||p.phase!=='story'||e.repeat||!['Enter',' '].includes(e.key)||(e.target as HTMLElement).closest('button,input,textarea,dialog'))return;e.preventDefault();next();};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler);},[game,p.phase,p.nodeId,menu,legacy,log,ledger,edited,handoffReady]);
  if(legacy||p.phase==='church')return <div className="legacy-integration"><button className="back-village" onClick={()=>{if(p.phase==='church')game.village();else setMenu(true);setLegacy(false);}}> {p.phase==='church'?`${p.name} · 세루스로 돌아가기`:'프롤로그 타이틀로'}</button><LegacyGame playerName={p.completed?p.name:undefined}/></div>;
  const start=()=>{game.start();setTheatreOpening(true);setMenu(false);setConfirm(false);setName('');};
  const title=()=>{setMenu(true);setLog(false);setLedger(false);};
  const scene=['dungeon','core'].includes(p.phase)?'dungeon':m.scene;
+ const arrival=m.scene==='village';
  const visual=<div className={`pro-stage scene-${m.scene} ${m.mode==='infiltrate'?'await-touch':''} ${m.mode==='transfer'?'transferring':''}`}>
-   {m.scene!=='theatre'&&<img className="pro-backdrop" src={m.scene==='ruins'?`${RUINS}background.webp`:`/assets/prologue/${m.scene}.svg`} alt=""/>}
+   {m.scene!=='theatre'&&<img className="pro-backdrop" src={arrival?'/assets/prologue/arrival/serus.webp':`${RUINS}background.webp`} alt=""/>}
    {m.scene==='theatre'?<TheatreStage nodeId={p.nodeId} opening={theatreOpening} reduced={reduced} settle={intervention&&edited}/>:
    m.scene==='ruins'?<>{p.playableId==='vessel'&&<img className="pro-actor vessel" src={`${RUINS}hooded.webp`} alt="얼굴이 보이지 않는 검은 로브의 인물"/>}{m.mode!=='transfer'&&<button disabled={m.mode!=='infiltrate'} className={`pro-actor inquisitor ${m.mode==='infiltrate'?'can-enter':''}`} onClick={()=>transition(game.enter)} aria-label="금발 인물의 심상세계로 침투"><img src={`${RUINS}knight.webp`} alt="손상된 갑옷을 입은 금발 기사"/>{m.mode==='infiltrate'&&<span>그의 마음에 손을 대기</span>}</button>}{m.mode==='transfer'&&p.altar.possessed&&<img className="pro-actor inquisitor" src={`${RUINS}knight.webp`} alt="최초의 사도"/>}{m.mode==='transfer'&&!p.altar.possessed&&<RoleHandoff name={p.name} src={`${RUINS}knight.webp`} ready={()=>setHandoffReady(p.nodeId)}/>}{m.guardVisible&&<GuardMeter shown={m.event==='guard_zero'&&!edited?100:p.guard} rewriting={m.event==='guard_zero'}/>}</>:
-   <img className="pro-actor village-traveler" src="/assets/prologue/priest.svg" alt={`${p.name}, 최초의 사도`}/>}
+   p.nodeId!=='chapter_0'&&<img className="arrival-priest" src="/assets/prologue/arrival/apostle.webp" alt={`${p.name}, 최초의 사도`}/>}
  </div>;
- return <main className={`prologue-app ${reduced?'reduced-effects':''} phase-${p.phase} scene-${scene} ${p.phase==='story'&&['theatre','ruins'].includes(m.scene)?'framed-scene':''} ${curtain?'is-transitioning':''}`} >
+ return <main className={`prologue-app ${reduced?'reduced-effects':''} phase-${p.phase} scene-${scene} ${p.phase==='story'?'framed-scene':''} ${curtain?'is-transitioning':''}`} >
   {(menu || (p.phase !== 'village' && scene !== 'dungeon')) && <StageMenu reduced={reduced} toggleEffects={()=>setReduced(v=>!v)} onTitle={menu ? undefined : title}>
     {!menu && p.phase==='story' && <>
       <button onClick={()=>setLedger(true)}>키워드 {p.keywords.length}/5</button>
@@ -94,7 +96,7 @@ export default function PrologueApp(){
      {n.choices&&<ChoiceList choices={n.choices} choose={id=>game.choose(n.id,id)}/>}
      {m.mode==='questions'&&<div className="question-menu">{questions.map(q=><button key={q.id} onClick={()=>game.ask(q.id)}>{p.questions.includes(q.id)?'✓ ':''}{q.text}</button>)}<button disabled={p.questions.length!==questions.length} onClick={game.finishQuestions}>질문을 마치다 · {p.questions.length}/3</button></div>}
      {m.mode==='name'&&<form className="pro-name" onSubmit={e=>{e.preventDefault();game.name(name);}}><label htmlFor="apostle-name">새로운 이름</label><input id="apostle-name" value={name} onChange={e=>setName(e.target.value)} maxLength={20} autoComplete="off" autoFocus placeholder="1~20자"/><button type="submit">이름을 주다</button></form>}
-     <DialogueBox theatre={m.scene==='theatre'||m.scene==='ruins'} hint={m.mode==='transfer'&&!p.altar.possessed&&handoffReady!==p.nodeId?'좌우 방향키로 금발 인물을 움직여 보세요.':m.mode==='rewrite'&&!edited?'다음 또는 Enter로 편집을 완성하고, 한 번 더 누르면 진행합니다.':m.mode==='questions'?'세 질문을 모두 확인하면 다음 장면으로 진행할 수 있습니다.':m.mode==='infiltrate'?'금발 인물을 클릭해 심상세계로 들어가세요.':m.mode==='name'?'이름을 입력하고 확인하세요.':undefined} node={p.nodeId==='forced_yes'?{...n,speaker:'narrator',text:getDialogue(scenario,'rescue').text}:n} speaker={speaker(p.nodeId==='forced_yes'?'narrator':n.speaker)} disabledNext={!['dialogue','rewrite','transfer'].includes(m.mode)||(m.mode==='transfer'&&!p.altar.possessed&&handoffReady!==p.nodeId)} onNext={next} content={m.mode==='rewrite'?(p.nodeId==='forced_yes'?getDialogue(scenario,'rescue').text:<RewriteText before={m.before??(p.rejectedNode?getDialogue(scenario,p.rejectedNode).text:'')} after={n.text} done={edited} hand={m.event==='guard_zero'}/>):m.segments?<>{m.segments.map(s=>s.keywordId?<button className={`collect-word ${p.keywords.includes(s.keywordId)?'collected':''}`} key={s.id} onClick={event=>collect(s.keywordId!,event.currentTarget)} aria-label={`${s.text} ${p.keywords.includes(s.keywordId)?'수집됨':'키워드 수집'}`}>{s.text}{p.keywords.includes(s.keywordId)&&<sup>✓</sup>}</button>:<span key={s.id}>{s.text}</span>)}</>:undefined}/>
+     <DialogueBox theatre hint={m.mode==='transfer'&&!p.altar.possessed&&handoffReady!==p.nodeId?'좌우 방향키로 금발 인물을 움직여 보세요.':m.mode==='rewrite'&&!edited?'다음 또는 Enter로 편집을 완성하고, 한 번 더 누르면 진행합니다.':m.mode==='questions'?'세 질문을 모두 확인하면 다음 장면으로 진행할 수 있습니다.':m.mode==='infiltrate'?'금발 인물을 클릭해 심상세계로 들어가세요.':m.mode==='name'?'이름을 입력하고 확인하세요.':undefined} node={p.nodeId==='forced_yes'?{...n,speaker:'narrator',text:getDialogue(scenario,'rescue').text}:n} speaker={speaker(p.nodeId==='forced_yes'?'narrator':n.speaker)} disabledNext={!['dialogue','rewrite','transfer'].includes(m.mode)||(m.mode==='transfer'&&!p.altar.possessed&&handoffReady!==p.nodeId)} onNext={next} content={m.mode==='rewrite'?(p.nodeId==='forced_yes'?getDialogue(scenario,'rescue').text:<RewriteText before={m.before??(p.rejectedNode?getDialogue(scenario,p.rejectedNode).text:'')} after={n.text} done={edited} hand={m.event==='guard_zero'}/>):m.segments?<>{m.segments.map(s=>s.keywordId?<button className={`collect-word ${p.keywords.includes(s.keywordId)?'collected':''}`} key={s.id} onClick={event=>collect(s.keywordId!,event.currentTarget)} aria-label={`${s.text} ${p.keywords.includes(s.keywordId)?'수집됨':'키워드 수집'}`}>{s.text}{p.keywords.includes(s.keywordId)&&<sup>✓</sup>}</button>:<span key={s.id}>{s.text}</span>)}</>:undefined}/>
      {game.actionError&&<p role="alert">{game.actionError}</p>}
 
     </div>

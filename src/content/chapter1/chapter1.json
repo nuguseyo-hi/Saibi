@@ -373,6 +373,7 @@
   },
   "room": {
     "image": "/assets/chapter1/backgrounds/private-room.webp",
+    "firstMorning": "잉크가 덜 말랐군. 아직 근처에 있겠어.",
     "greeting": "오늘은 어디로 가볼까요?",
     "evening": "이제 고해실로 갈 시간입니다."
   },

@@ -1,0 +1,45 @@
+/* Dawn in Serus. The same landscape remains behind the act title. */
+.scene-village .pro-stage .pro-backdrop {
+  transition: filter .8s;
+  animation: serus-dawn 1.2s ease-out;
+}
+.scene-village .pro-stage:has(.arrival-priest) .pro-backdrop {
+  filter: brightness(.82) blur(.11cqw);
+}
+.arrival-priest {
+  position:absolute;
+  top:15%; left:13%; height:88%; width:auto;
+  mask-image:linear-gradient(black 80%,transparent 92%);
+  filter:drop-shadow(.4cqw .5cqw .55cqw #1d0e0cb0);
+  animation: serus-enter .65s ease-out;
+}
+.scene-village .dialogue-bottom > span { visibility:hidden }
+.scene-village .pro-dialogue .dialogue-text { word-break:keep-all; text-wrap:pretty; font-size:1.66cqw }
+.scene-village .speaker-tiles:has(span:nth-child(8)) { max-width:65cqw; gap:.1cqw }
+.scene-village .speaker-tiles:has(span:nth-child(8)) span { font-size:1.55cqw; width:2.2cqw }
+.c1-intro {
+  display:grid; align-items:center; overflow:auto;
+  background:linear-gradient(90deg,#140b0be6,#1a0c0abb 37%,transparent 76%),
+    url('/assets/prologue/arrival/serus.webp') center/cover;
+  animation:serus-dawn .75s ease-out;
+}
+.arrival-card {
+  width:48%; margin:4% 0 4% 4%; padding:2cqw;
+  color:#fff0d0; text-align:center; text-shadow:0 .2em .4em #140804;
+  font-size:1.4cqw; line-height:1.65; word-break:keep-all;
+  animation:serus-enter .9s ease-out;
+}
+.arrival-sun { display:flex; align-items:center; justify-content:center; gap:1cqw; font-size:3cqw; color:#eec787 }
+.arrival-sun::before,.arrival-sun::after { content:''; width:9cqw; height:1px; background:linear-gradient(90deg,transparent,#eec787) }
+.arrival-sun::after { transform:rotate(180deg) }
+.arrival-card h2 { margin:1cqw 0; font-size:4cqw; letter-spacing:.12em; font-weight:500 }
+.arrival-card p { margin:1cqw auto; color:#ffe2af; letter-spacing:.12em; overflow-wrap:anywhere }
+.arrival-card :is(.c1-note,.c1-alert) { background:#1c0c0bd9; padding:.8em; color:#ffeac3; letter-spacing:0 }
+.arrival-card .arrival-enter {
+  margin-top:2.6cqw; padding:.75em 2.4em; color:#ffe2af;
+  background:#361419e8; border:1px solid #dfa968; box-shadow:0 0 0 3px #24110d,0 0 0 4px #b38750;
+  letter-spacing:.09em;
+}
+.arrival-card .arrival-enter:is(:hover,:focus-visible) { color:white; background:#672b2c }
+@keyframes serus-dawn { from { opacity:0 } to { opacity:1 } }
+@keyframes serus-enter { from { opacity:0; transform:translateY(1.2cqw) } to { opacity:1; transform:none } }

@@ -281,15 +281,15 @@ export function Chapter1App({ name, runId, reduced, onTitle, toggleEffects }: Ro
   const [book, setBook] = useState<'clues' | 'people' | null>(null), [log, setLog] = useState(false), [confirm, setConfirm] = useState(false);
   let body;
   if (!p) body = <section className="c1-intro">
-    <div className="pro-paper">
-      <p className="c1-eyebrow">{chapter1.title}</p>
-      <h2>{name}, 당신의 사명</h2>
-      <p>나는 니알라토텝의 사도다. 이 마을 어딘가에, 답을 잃고 숨어 사는 자가 있다. 밤이면 그는 이름 없이 고해실을 찾아올 것이다.</p>
+    <div className="arrival-card">
+      <span className="arrival-sun" aria-hidden="true">✧</span>
+      <h2>{chapter1.title}</h2>
+      <p>사제 · {name}</p>
       {game.error && <p role="alert" className="c1-alert">{game.error}</p>}
       {otherRun && <p className="c1-note">이전 공연의 제1장 기록({saved!.name})은 이번 공연과 이어지지 않습니다. 세루스에 들어서면 이번 공연의 제1장으로 교체됩니다.</p>}
       {confirm || !game.error
-        ? <button className="pro-main-button" onClick={() => { game.start(name, runId); setConfirm(false); }}>{game.error ? '저장을 교체하고 제1장 시작' : '세루스에 들어서다'}</button>
-        : <button onClick={() => setConfirm(true)}>제1장을 새로 시작하기</button>}
+        ? <button autoFocus={!otherRun && !game.error} className="arrival-enter" onClick={() => { game.start(name, runId); setConfirm(false); }}>{game.error ? '저장을 교체하고 제1장 시작' : '세루스에 들어서다'}</button>
+        : <button className="arrival-enter" onClick={() => setConfirm(true)}>제1장을 새로 시작하기</button>}
     </div>
   </section>;
   else if (p.phase === 'gallery') body = <MaskGallery game={game} reduced={reduced} />;

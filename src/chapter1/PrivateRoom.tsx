@@ -48,7 +48,7 @@ export function PrivateRoom(props: RoomProps) {
       {keepsake && <button className="room-target room-gift" onClick={() => setInspect(true)}>
         <img src={keepsake.gift} alt="" />{keepsake.item}
       </button>}
-      <p className="room-line"><span className="sr-only">사제 </span>{keepsake ? keepsake.note : night ? room.evening : room.greeting}</p>
+      <p className="room-line"><span className="sr-only">사제 </span>{keepsake ? keepsake.note : night ? room.evening : day === 1 && slot === 0 ? room.firstMorning : room.greeting}</p>
     </div>
     {inspect && keepsake && <RoomDialog title={keepsake.item} close={() => setInspect(false)}>
       <img src={keepsake.gift} alt="" style={{ width: '22vh', margin: 'auto' }} />

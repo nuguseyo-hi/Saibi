@@ -101,7 +101,7 @@ export interface Chapter1Content {
     };
     puppet: string; stamp: string; narration: string[];
   };
-  room: { image: string; greeting: string; evening: string };
+  room: { image: string; firstMorning: string; greeting: string; evening: string };
   contentVersion: string; title: string; characterId: string; confessorName: string; rules: Chapter1Rules;
   npcs: NpcDef[]; objects: ObjectDef[]; locations: LocationDef[]; talks: TalkDef[]; idle: Record<string, string[]>;
   words: WordDef[]; items: ItemDef[];
@@ -162,7 +162,7 @@ export function parseChapter1(input: unknown): Chapter1Content {
   check(stairs.steps.every(step => [step.question, step.word, step.riddle, step.memory].every(nonempty))
     && new Set(stairs.steps.map(step => step.word)).size === 4, 'library.stairs.steps');
   const room = input.room;
-  check(record(room) && asset(room.image) && nonempty(room.greeting) && nonempty(room.evening), 'room');
+  check(record(room) && asset(room.image) && nonempty(room.firstMorning) && nonempty(room.greeting) && nonempty(room.evening), 'room');
   const scenario = parseScenario(input.scenario);
   check(scenario.characters.some(c => c.id === input.characterId), 'characterId');
   check(record(input.scenario) && input.scenario.contentVersion === input.contentVersion, 'scenario.contentVersion');

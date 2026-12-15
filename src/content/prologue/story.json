@@ -255,61 +255,61 @@
       {
         "id": "curtaincall_1",
         "speaker": "narrator",
-        "text": "이렇게 우리의 첫 번째 막이 막을 내리는군요.",
+        "text": "이제 저 사람이 고개를 들 때, 누구의 눈으로 세상을 보게 될까요?",
         "next": "curtaincall_2"
       },
       {
         "id": "curtaincall_2",
         "speaker": "narrator",
-        "text": "하지만, 관객 분. 연극이 여기서 끝나는 건 아니랍니다.",
+        "text": "자, 관객 분. 방금 지어 주신 이름을 불러 보세요.",
         "next": "curtaincall_3"
       },
       {
         "id": "curtaincall_3",
         "speaker": "narrator",
-        "text": "이제 무대 위의 발걸음이 제법 익숙해 보이는군요.",
+        "text": "……어라. 대답하려고 입을 여신 건 당신이군요.",
         "next": "curtaincall_4"
       },
       {
         "id": "curtaincall_4",
         "speaker": "narrator",
-        "text": "그 몸으로 다음 이야기를 이어가 볼까요?",
+        "text": "그럼 그 발로 걸어가 볼까요? 사제를 기다리는 마을이 하나 있거든요.",
         "next": "chapter_0"
       },
       {
         "id": "chapter_0",
         "speaker": "narrator",
-        "text": "며칠 후.",
+        "text": "며칠 뒤, 동이 틀 무렵. 산길 끝에 세루스의 종탑이 모습을 드러냈다.",
         "next": "chapter_1"
       },
       {
         "id": "chapter_1",
         "speaker": "narrator",
-        "text": "한적한 변방의 마을에 사제복을 입은 여행자가 도착했다.",
+        "text": "교회 문틈에 끼워진 편지 한 통. 봉투에는 당신이 지어 준 이름이 적혀 있었다.",
         "next": "chapter_2"
       },
       {
         "id": "chapter_2",
         "speaker": "narrator",
-        "text": "여행자는 오래된 교회를 바라보며 자신의 사명을 되새겼다.",
+        "text": "「신부님. 오늘 밤, 고해를 받아 주실 수 있습니까? 제 이름은 묻지 말아 주십시오.」",
         "next": "mission_0"
       },
       {
         "id": "mission_0",
         "speaker": "inquisitor",
-        "text": "나는 니알라토텝의 사도다.",
+        "text": "……이 마을엔 내 이름을 아는 사람이 없을 텐데.",
         "next": "mission_1"
       },
       {
         "id": "mission_1",
         "speaker": "inquisitor",
-        "text": "나의 신앙을 이 땅에 널리 전파해야 한다.",
+        "text": "저도 처음엔 그저 누군가 제 기도에 답해 주길 바랐습니다.",
         "next": "mission_2"
       },
       {
         "id": "mission_2",
         "speaker": "inquisitor",
-        "text": "그것이 나에게 주어진 사명이다.",
+        "text": "니알라토텝이시여. 오늘 밤은 제가 당신을 대신해 대답하겠습니다.",
         "next": "village"
       },
       {

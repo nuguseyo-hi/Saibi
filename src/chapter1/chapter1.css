@@ -28,9 +28,7 @@
 .phase-village>.pro-save:not(.c1-save){display:none}
 
 /* Intro card */
-.c1-intro{min-height:calc(100svh - 64px);display:grid;place-items:center;padding:30px;background:radial-gradient(#2c2433,#120e16)}
-.c1-intro .pro-paper{max-width:640px}
-.c1-intro .c1-eyebrow{color:#7d5b34}
+
 
 /* Map: a paper chart with pinned places. */
 .c1-map{padding:16px 5% 50px}
