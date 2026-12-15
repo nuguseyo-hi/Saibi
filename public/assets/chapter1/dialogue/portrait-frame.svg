@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#865129"/><stop offset=".48" stop-color="#ffe4a3"/>
+      <stop offset=".75" stop-color="#a76733"/><stop offset="1" stop-color="#f5ca7d"/>
+    </linearGradient>
+    <radialGradient id="velvet">
+      <stop stop-color="#913e34"/><stop offset="1" stop-color="#31121a"/>
+    </radialGradient>
+  </defs>
+  <path fill="#1c1011" d="M100 0 200 100 100 200 0 100Z"/>
+  <g stroke="url(#brass)" fill="none">
+    <path stroke-width="2" d="M100 4 196 100 100 196 4 100Z"/>
+    <path fill="url(#velvet)" d="M100 10 190 100 100 190 10 100Z"/>
+    <path d="M35 75v50l-25-25ZM22 88v24m-6-18v12m12-24v36m-18-18h25M165 75v50l25-25ZM178 88v24m6-18v12m-12-24v36m18-18h-25"/>
+  </g>
+  <path fill="#ffe1a0" d="m100 190 3 3-3 3-3-3Z"/>
+</svg>

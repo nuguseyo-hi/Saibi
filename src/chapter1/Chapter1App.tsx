@@ -171,7 +171,7 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
     <p className="c1-hint">{convo ? '' : nearLabel ? `E · ${nearLabel}${near === '__exit' ? '' : ' 살펴보기 / 말 걸기'}` : 'A / D　또는　← / →　걷기　　 E　대화 · 조사'}</p>
     {notes.length > 0 && <ul className="c1-feedback" role="status">{notes.map(n => <li key={n}>{n}</li>)}</ul>}
     {convo && line && <div className="c1-talk">
-      {portrait && <img key={portrait} className="town-portrait" src={portrait} alt="" />}
+      {portrait && <div className="town-portrait"><img key={portrait} src={portrait} alt="" /></div>}
       <div className="c1-talk-above">
         {showChoices && <ChoiceList choices={convo.choices!.map(c => ({ id: c.id, text: c.text, next: 'next' }))} choose={game.answer} />}
       </div>
