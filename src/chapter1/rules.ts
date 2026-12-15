@@ -1,3 +1,4 @@
+import { heard } from './library/memories.ts';
 import { getDialogue } from '../domain/scenario.ts';
 import type { Chapter1Content, LocationDef, NodeMode, Placement, TalkDef, TalkLine } from './content.ts';
 
@@ -12,6 +13,7 @@ export interface Chapter1State {
   talked: string[]; chatted: string[]; pendingTalk: TalkCursor | null;
   clues: string[]; presented: string[]; flags: string[];
   entranceSealed?: true;
+  door?: import('./library/memories.ts').DoorProgress;
   identified: boolean; accusedTonight: boolean;
   nodeId: string | null; attempts: number;
   log: Chapter1LogEntry[]; name: string; revision: number;
@@ -169,8 +171,11 @@ export function accuse(c: Chapter1Content, s: Chapter1State, npcId: string): Cha
   return { ...s, accusedTonight: true, guard: clamp(s.guard + c.accuse.wrongGuard), log: [...s.log, accusation, { speaker: 'narrator', text: c.accuse.wrong }] };
 }
 /** You can only reach into a mind once you know whose it is. */
+export function entryLimit(c: Chapter1Content, s: Chapter1State) {
+  return s.door?.id !== 'vault' && heard(c,s).length ? c.rules.infiltrateAt : c.rules.vaultAt;
+}
 export function canInfiltrate(c: Chapter1Content, s: Chapter1State): boolean {
-  return s.phase === 'night' && !!s.nodeId && nodeMode(c, s.nodeId) === 'end' && s.identified && s.guard <= c.rules.infiltrateAt && s.attempts < c.rules.attemptsPerNight;
+  return s.phase === 'night' && !!s.nodeId && nodeMode(c, s.nodeId) === 'end' && s.identified && s.guard <= entryLimit(c,s) && s.attempts < c.rules.attemptsPerNight;
 }
 export function infiltrate(c: Chapter1Content, s: Chapter1State): Chapter1State | null {
   return canInfiltrate(c, s) ? { ...s, phase: 'dungeon', attempts: s.attempts + 1 } : null;

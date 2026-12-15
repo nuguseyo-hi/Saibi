@@ -25,6 +25,7 @@ function display(s: Chapter1State, cursor: FinaleState, line: FinaleLine): Chapt
 }
 
 export function beginFinale(c: Chapter1Content, s: Chapter1State, page: Page): Chapter1State | null {
+  if (s.day < 3 || s.guard > c.rules.vaultAt || (s.entranceSealed && !(s.door?.id === 'vault' && s.door.open))) return null;
   if (s.phase !== 'dungeon' || !s.identified || page.fields.length !== c.library.vault.slots.length
     || !complete(page) || !page.fields.every(f => f.crossed)) return null;
   return display(s, { lineId: null, endingId: null, seenEndingIds: [] }, c.finale.lines[0]);

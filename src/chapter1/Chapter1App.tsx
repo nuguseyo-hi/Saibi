@@ -8,7 +8,7 @@ import { GuardMeter } from '../prologue/GuardMeter';
 import { stageInput } from '../prologue/stageInput';
 import { chapter1 } from './content';
 import type { TalkLine } from './content';
-import { accusable, belongsToRun, canAccuse, canInfiltrate, conversation, locationOpen, locationVisible, metNpcs, nodeMode, occupants, presentable } from './rules';
+import { accusable, belongsToRun, canAccuse, canInfiltrate, entryLimit, conversation, locationOpen, locationVisible, metNpcs, nodeMode, occupants, presentable } from './rules';
 import type { Chapter1State } from './rules';
 import { createChapter1Store } from './store';
 import type { TownScene } from './TownScene';
@@ -198,14 +198,19 @@ function NightScreen() {
   const art = chapter1.nightArt;
   const portraits = chapter1.npcs.find(n => n.id === chapter1.accuse.confessor)?.portraits;
   const portrait = p.identified ? portraits?.[art.expressions[node.id]] ?? art.prayer : art.anonymous;
+  const gained = chapter1.memories.fragments.filter(f => f.source === node.id && f.night === p.day);
+  const limit = entryLimit(chapter1,p);
   const infiltrateReason = !p.identified ? '누구의 마음인지 알아야 손을 댈 수 있다. 먼저 고해자의 정체를 밝혀라.'
-    : p.guard > chapter1.rules.infiltrateAt ? `경계도가 ${chapter1.rules.infiltrateAt} 이하가 되어야 마음에 닿을 수 있다.`
+    : p.guard > limit ? `경계도가 ${limit} 이하가 되어야 마음에 닿을 수 있다.`
     : p.attempts >= chapter1.rules.attemptsPerNight ? '오늘 밤은 더 시도할 수 없다.' : `경계가 충분히 풀렸다. 오늘 남은 시도 ${chapter1.rules.attemptsPerNight - p.attempts}회.`;
   return <section className={`c1-night ${p.identified ? 'is-named' : ''}`}>
     <img className="c1-backdrop" src="/assets/chapter1/backgrounds/night.webp" alt="촛불이 켜진 세루스 교회의 고해실" />
     <img className="c1-prayer" key={portrait} src={portrait} alt="" />
     {art.bookNodes.includes(node.id) && <img className="c1-apokrisis" src={art.apokrisis} alt="펼쳐진 아포크리시스" />}
     <div className="scene-plaque"><span aria-hidden="true">☾</span>{['첫', '두', '세', '네', '다섯'][p.day - 1] ?? p.day} 번째 밤</div>
+    {!reply && gained.length > 0 && <div className="memory-found" role="status">
+      ✦　고해의 파편　{gained.map(f=>f.label ?? f.word).join(' · ')}
+    </div>}
     <GuardMeter shown={p.guard} rewriting={false} />
     <div className="c1-talk">
       {!reply && <div className="c1-talk-above">
@@ -274,7 +279,7 @@ export function Chapter1App({ name, runId, reduced, onTitle, toggleEffects }: Ro
   else if (p.phase === 'location') body = <LocationScreen key={`${p.day}-${p.slot}-${p.locationId}`} reduced={reduced} />;
   else if (p.phase === 'night') body = <NightScreen key={p.day} />;
   else if (p.phase === 'finale') body = <FinaleScreen game={game} reduced={reduced} onTitle={onTitle} openLog={() => setLog(true)} />;
-  else body = <LibraryEntrance sealed={!!p.entranceSealed} seal={game.sealEntrance} reduced={reduced} leave={game.leavePreview} finish={game.beginFinale} />;
+  else body = <LibraryEntrance progress={p} reach={game.reachDoor} open={game.openDoor} sealed={!!p.entranceSealed} seal={game.sealEntrance} reduced={reduced} leave={game.leavePreview} finish={game.beginFinale} />;
   return <div className="c1-app" data-slot={p?.slot ?? 0}>
     {body}
     <StageMenu reduced={reduced} toggleEffects={toggleEffects} onTitle={onTitle}>

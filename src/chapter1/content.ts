@@ -28,7 +28,7 @@ export interface TalkDef {
 }
 export interface ClueDef { id: string; name: string; text: string; present?: { reply: string; guardDelta: number } }
 export interface Chapter1Rules {
-  slots: string[]; guardStart: number; infiltrateAt: number; failGuard: number; attemptsPerNight: number; dailyChatAffinity: number; affinityMax: number;
+  slots: string[]; guardStart: number; infiltrateAt: number; vaultAt: number; failGuard: number; attemptsPerNight: number; dailyChatAffinity: number; affinityMax: number;
 }
 export interface AccuseDef { confessor: string; requiresAll: string[]; requiresAny: string[]; correctGuard: number; wrongGuard: number; correct: string[]; wrong: string }
 export type NodeMode = 'dialogue' | 'present' | 'end';
@@ -38,7 +38,13 @@ export interface Ending { id: string; title: string; choice: string; image: stri
 export interface Mask {
   id: string; image: string; gift: string; item: string; note: string; lines: string[]; hidden?: boolean;
 }
+export const doorIds = ['stairs', 'recital', 'vault'] as const;
+export type DoorId = typeof doorIds[number];
 export interface Chapter1Content {
+  memories: {
+    fragments: {id: string; night: number; source: string; word: string; label?: string}[];
+    doors: {id: DoorId; answer: string; before: string; after: string; echo: string}[];
+  };
   gallery: {
     title: string; background: string; puppet: string; hand: string; intro: string[]; exit: string;
     mirror: { before: string; target: string; after: string; reply: string[] }; masks: Mask[];
@@ -146,6 +152,22 @@ export function parseChapter1(input: unknown): Chapter1Content {
   const r = input.rules;
   check(record(r) && Array.isArray(r.slots) && r.slots.length >= 1 && r.slots.every(nonempty) && int(r.guardStart, 0, 100) && int(r.infiltrateAt, 0, 100)
     && int(r.failGuard, 0, 100) && int(r.attemptsPerNight, 1, 10) && int(r.dailyChatAffinity, 0, 100) && int(r.affinityMax, 1, 1000) && r.guardStart > r.infiltrateAt, 'rules');
+  check(int(r.vaultAt, 0, r.infiltrateAt), 'rules.vaultAt');
+  const memories = input.memories;
+  check(record(memories) && Array.isArray(memories.fragments) && Array.isArray(memories.doors), 'memories');
+  uniqueIds(memories.fragments, 'fragments');
+  const nights = new Map<string, number>();
+  for (const f of memories.fragments) {
+    check(record(f) && safeId(f.id) && nonempty(f.source) && nonempty(f.word) && int(f.night,1,3)
+      && (f.label === undefined || nonempty(f.label)), 'fragment');
+    const node = getNode(scenario, f.source);
+    check('speaker' in node && node.speaker === input.characterId && node.text.includes(f.word)
+      && f.source.startsWith(`n${f.night}_`), 'fragment.source');
+    nights.set(f.id, f.night);
+  }
+  check(memories.doors.length === doorIds.length && memories.doors.every((d,i) => record(d)
+    && d.id === doorIds[i] && safeId(d.answer) && nights.get(d.answer) === i+1
+    && [d.before,d.after,d.echo].every(nonempty)), 'memories.doors');
   const slotCount = r.slots.length;
 
   check(Array.isArray(input.npcs) && input.npcs.length > 0 && Array.isArray(input.objects), 'npcs/objects');

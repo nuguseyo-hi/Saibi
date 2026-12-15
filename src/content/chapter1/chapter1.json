@@ -10,11 +10,28 @@
       "저녁"
     ],
     "guardStart": 80,
-    "infiltrateAt": 20,
+    "infiltrateAt": 35,
+    "vaultAt": 20,
     "failGuard": 10,
     "attemptsPerNight": 2,
     "dailyChatAffinity": 5,
     "affinityMax": 100
+  },
+  "memories": {
+    "fragments": [
+      { "id": "mine", "night": 1, "source": "n1_1", "word": "제 것" },
+      { "id": "borrowed", "night": 1, "source": "n1_1", "word": "남의 것" },
+      { "id": "talent", "night": 2, "source": "n2_2", "word": "재능" },
+      { "id": "answer", "night": 2, "source": "n2_3", "word": "대답" },
+      { "id": "book", "night": 2, "source": "n2_3", "word": "아포크리시스" },
+      { "id": "exposed", "night": 3, "source": "n3_1", "word": "들키는 게", "label": "들키는 것" },
+      { "id": "tomorrow", "night": 3, "source": "n3_1", "word": "정답이 없는 하루" }
+    ],
+    "doors": [
+      { "id": "stairs", "answer": "borrowed", "before": "내가 제 것이라 말한 건", "after": "이었다.", "echo": "한 줄만 빌리려 했습니다. 처음에는요." },
+      { "id": "recital", "answer": "book", "before": "처음 내게 답을 건넨 책의 이름은", "after": "였다.", "echo": "아직은…… 그 이름을 말하고 싶지 않습니다." },
+      { "id": "vault", "answer": "tomorrow", "before": "정말 무서운 건", "after": "…….", "echo": "들키는 게 무서운 줄 알았습니다. 그런데……." }
+    ]
   },
   "gallery": {
     "title": "가면의 회랑",

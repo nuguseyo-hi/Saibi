@@ -1,3 +1,7 @@
+import { MemoryDoor } from './MemoryDoor';
+import type { Chapter1State } from '../rules';
+import type { DoorId } from '../content';
+import { heard } from './memories';
 import { PassageHud, type Tool } from './PassageHud';
 import { revisePassage, type Draft, type Edit } from './passage';
 import { useEffect, useReducer, useRef, useState } from 'react';
@@ -18,15 +22,26 @@ import { type Page, blankPage, complete, revisePage, vault, type PageAction } fr
 
 const art = chapter1.library;
 
-interface LibraryProps { sealed: boolean; seal: (draft: Draft) => void; reduced: boolean; leave: () => void; finish: (page: Page) => void }
+interface LibraryProps {
+  progress: Chapter1State;
+  reach: (id: DoorId) => void;
+  open: (id: DoorId, word: string) => void;
+  sealed: boolean; seal: (draft: Draft) => void; reduced: boolean; leave: () => void; finish: (page: Page) => void }
 
 export function LibraryEntrance(props: LibraryProps) {
-  const [room, enter] = useState<RoomId>('entrance');
+  const [inHall, setInHall] = useState(false);
+  const door = props.progress.door;
+  if (door && !door.open) return <MemoryDoor id={door.id} progress={props.progress} open={props.open} leave={props.leave} />;
+  const room = door?.id === 'stairs' && inHall ? 'proof' : door?.id ?? 'entrance';
+  function enter(next: Exclude<RoomId,'entrance'>) {
+    if (next === 'proof') setInHall(true);
+    else props.reach(next);
+  }
   return <Room key={room} room={room} enter={enter} {...props} />;
 }
 
-function Room({ sealed, seal, room, enter, reduced, leave, finish }: LibraryProps & {
-  room: RoomId; enter: (room: RoomId) => void;
+function Room({ progress, sealed, seal, room, enter, reduced, leave, finish }: LibraryProps & {
+  room: RoomId; enter: (room: Exclude<RoomId,'entrance'>) => void;
 }) {
   const stacks = room === 'vault';
   const [page, reviseText] = useReducer(revisePage, blankPage);
@@ -207,7 +222,7 @@ function Room({ sealed, seal, room, enter, reduced, leave, finish }: LibraryProp
             edit={edit} disabled={paused || finished} interact={interact} />
           {!unlocked && !paused && <small className="recital-hint">Space　칭찬 뛰어넘기　·　연단은 안전합니다</small>}
         </div>}
-        {hall && <ProofHall record={record} edit={edit} near={near} reduced={reduced} disabled={paused || finished}
+        {hall && <ProofHall knowsBook={heard(chapter1,progress).some(f=>f.id==='book')} record={record} edit={edit} near={near} reduced={reduced} disabled={paused || finished}
           interact={interact} swap={(from, to) => {
             dispatch({ type: 'swap', from, to });
             stage.current?.focus();

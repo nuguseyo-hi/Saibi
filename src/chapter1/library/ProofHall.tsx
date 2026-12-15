@@ -5,6 +5,7 @@ import { ProofEdit } from './ProofEdit';
 import './proof.css';
 
 interface Props {
+  knowsBook: boolean;
   record: RecordState;
   near: Landmark;
   reduced: boolean;
@@ -14,12 +15,15 @@ interface Props {
   swap: (from: number, to: number) => void;
 }
 
-export function ProofHall({ record, near, reduced, disabled, interact, edit, swap }: Props) {
+export function ProofHall({ knowsBook, record, near, reduced, disabled, interact, edit, swap }: Props) {
   const [picked, pick] = useState<number | null>(null);
   const [drag, move] = useState<{ x: number; y: number } | null>(null);
   const done = proven(record);
   const ready = record.seen.length === proof.rows.length;
-  const name = (index: number) => proof.rows.find(row => row.id === record.order[index])!.name;
+  const name = (index: number) => {
+    const row = proof.rows.find(row => row.id === record.order[index])!;
+    return !knowsBook && row.id === 'book' ? row.source : row.name;
+  };
   function choose(i: number) {
     if (picked !== null && picked !== i) swap(picked, i);
     pick(picked === null ? i : null);
