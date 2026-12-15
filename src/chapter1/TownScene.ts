@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { LocationDef, NpcDef, ObjectDef, Placement } from './content';
+import type { TownActivity, LocationDef, NpcDef, ObjectDef, Placement } from './content';
 
 export const EXIT_ID = '__exit';
 export interface TownBridge {
@@ -32,7 +32,7 @@ export class TownScene extends Phaser.Scene {
     this.load.image('town-player-side', '/assets/prologue/dungeon-v2/blond-side.webp');
     for (const o of this.bridge.occupants) {
       const npc = this.bridge.npc(o.id);
-      const sprite = npc?.townSprite ?? npc?.sprite ?? this.bridge.object(o.id)?.sprite;
+      const sprite = o.activity?.sprite ?? npc?.townSprite ?? npc?.sprite ?? this.bridge.object(o.id)?.sprite;
       if (sprite) this.load.image(`town-${o.id}`, sprite);
     }
   }
@@ -50,15 +50,8 @@ export class TownScene extends Phaser.Scene {
     const sun = evening ? 0xffae54 : 0xfff3bd;
     light.fillGradientStyle(sun, sun, sun, sun, evening ? .32 : .16, .01, .02, 0);
     light.fillRect(0, 0, width, 720);
-    if (evening) {
-      for (const o of this.bridge.occupants) {
-        if (this.bridge.npc(o.id)) {
-          this.add.ellipse(o.x + 40, GROUND + 7, 120, 12, 0x392238, .32).setAngle(9).setDepth(3);
-        }
-      }
-    }
 
-    for (const o of this.bridge.occupants) this.drawOccupant(o);
+    for (const o of this.bridge.occupants) this.drawOccupant(o, evening);
     const target = this.bridge.occupants.find(o => o.id === this.bridge.resumeWho);
     const player = this.add.image(target ? target.x - 90 : location.exitX + 144, GROUND + 3, 'town-player').setOrigin(.5, 1).setDepth(8);
     this.player = player.setScale(ADULT_HEIGHT / player.height);
@@ -84,17 +77,21 @@ export class TownScene extends Phaser.Scene {
     this.bridge.ready();
   }
 
-  /** Paper-cut silhouettes: robe, head, offset shadow. Placeholder until real character art. */
-  private drawOccupant(o: Placement) {
-    const npc = this.bridge.npc(o.id), object = this.bridge.object(o.id), c = this.add.container(o.x, GROUND).setDepth(6);
-    if (npc?.townSprite || npc?.sprite || object?.sprite) {
-      const shadow = this.add.ellipse(0, 1, 84, 12, 0x120c14, .35);
+  private drawOccupant(o: Placement, evening: boolean) {
+    const floor = GROUND - (o.activity?.inset ?? 0);
+    const npc = this.bridge.npc(o.id), object = this.bridge.object(o.id), c = this.add.container(o.x, floor).setDepth(6);
+    if (o.activity || npc?.townSprite || npc?.sprite || object?.sprite) {
+      if (npc && evening) {
+        this.add.ellipse(o.x + 40, floor + 7, 120, 12, 0x392238, .32).setAngle(9).setDepth(3);
+      }
       const image = this.add.image(0, -(object?.lift ?? 0), `town-${o.id}`).setOrigin(.5, 1);
-      const height = npc ? (npc.small ? CHILD_HEIGHT : ADULT_HEIGHT) : object!.height!;
+      const height = o.activity?.height ?? (npc ? (npc.small ? CHILD_HEIGHT : ADULT_HEIGHT) : object!.height!);
       image.setScale(height / image.height);
-      c.add(object?.lift ? [image] : [shadow, image]);
-      if (npc && !this.bridge.reduced()) this.tweens.add({ targets: image, scaleY: image.scaleY * 1.012, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      const top = GROUND - (object?.lift ?? 0) - image.displayHeight;
+      if (!object?.lift) c.add(this.add.ellipse(0, 1, image.displayWidth * .94, 11, 0x120c14, .35));
+      c.add(image);
+      if (o.activity?.effect) this.addActivityEffect(c, o.activity.effect);
+      if (npc && !this.bridge.reduced()) this.tweens.add({ targets: image, scaleY: image.scaleY * 1.012, duration: o.activity?.effect === 'music' ? 460 : 1400 + o.x % 580, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const top = floor - (object?.lift ?? 0) - image.displayHeight;
       this.labels.set(o.id, this.add.text(o.x, top - 24, this.bridge.label(o.id),
         { fontFamily: 'Memory Serif, serif', fontSize: '18px', color: '#fff1d5', backgroundColor: '#201410ed', padding: { x: 12, y: 5 } }).setOrigin(.5).setDepth(7).setVisible(false));
       return;
@@ -134,6 +131,44 @@ export class TownScene extends Phaser.Scene {
       { fontFamily: 'Memory Serif, serif', fontSize: '18px', color: '#fff1d5', backgroundColor: '#201410ed', padding: { x: 12, y: 5 } }).setOrigin(.5).setDepth(7);
     this.labels.set(o.id, label.setVisible(false));
   }
+  private addActivityEffect(group: Phaser.GameObjects.Container, effect: NonNullable<TownActivity['effect']>) {
+    if (this.bridge.reduced()) return;
+    // Offsets are local to the illustrated props, measured from the sprite's feet.
+    if (effect === 'glow') {
+      const halo = this.add.graphics();
+      for (let radius = 42; radius > 0; radius -= 4) {
+        halo.fillStyle(0xffc151, .055).fillCircle(36, -148, radius);
+      }
+      group.add(halo);
+      this.tweens.add({ targets: halo, alpha: .45, duration: 950, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      return;
+    }
+    const music = effect === 'music';
+    for (let i = 0; i < 2; i++) {
+      const mark = this.add.graphics().setAlpha(0);
+      if (music) {
+        mark.fillStyle(0xffdf93).fillEllipse(0, 0, 8, 5).fillRect(2, -13, 2, 13);
+        mark.lineStyle(2, 0xffdf93).lineBetween(3, -12, 9, -9);
+        mark.setPosition(-60 - i * 10, -122);
+      } else {
+        mark.lineStyle(2, 0xffedcd, .77);
+        for (let y = 0; y < 19; y++) {
+          mark.lineBetween(3 * Math.sin(y / 4), -y, 3 * Math.sin((y + 1) / 4), -y - 1);
+        }
+        mark.setPosition(27 + i * 17, -92);
+      }
+      group.add(mark);
+      // Fade by travel distance so every repeat has its own fade cycle.
+      const startY = mark.y;
+      const duration = music ? 1900 : 2400;
+      this.tweens.add({
+        targets: mark, y: startY - 40, x: mark.x + (i ? 9 : -9),
+        angle: i ? 12 : -12, duration, delay: i * duration / 2, repeat: -1,
+        onUpdate: () => mark.setAlpha(Math.sin(Math.PI * (startY - mark.y) / 40) * .85),
+      });
+    }
+  }
+
   private faceMovement(direction: number) {
     const player = this.player;
     const texture = direction ? 'town-player-side' : 'town-player';

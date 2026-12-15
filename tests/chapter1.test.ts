@@ -446,3 +446,16 @@ test('주민 흉상·반신 파일과 기본 표정을 검증한다', () => {
   Object.assign(npc, { portraits: { smile: npc.portraits!.neutral } });
   assert.throws(() => parseChapter1(missing), /portraits/);
 });
+
+test('town activities have artwork for each NPC placement and reject invalid effects', () => {
+  for (const location of chapter1.locations) {
+    for (const entry of location.slots.flatMap(slot => slot ?? [])) {
+      if (!chapter1.npcs.some(n => n.id === entry.id)) continue;
+      assert.ok(entry.activity && existsSync('public' + entry.activity.sprite), location.id + '/' + entry.id);
+    }
+  }
+  const invalid = structuredClone(raw);
+  const tavern = invalid.locations.find(l => l.id === 'tavern')!;
+  Object.assign(tavern.slots[2]![0], {activity: {sprite: '/assets/fake.webp', height: 180, inset: 12, effect: 'unknown'}});
+  assert.throws(() => parseChapter1(invalid), /activity/);
+});

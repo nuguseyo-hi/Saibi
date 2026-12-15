@@ -14,7 +14,11 @@ export interface NpcDef {
   townPortraits?: Record<string, string>;
 }
 export interface ObjectDef { id: string; name: string; sprite?: string; height?: number; lift?: number }
-export interface Placement { id: string; x: number }
+export interface TownActivity {
+  sprite: string; height: number; inset: number;
+  effect?: 'music' | 'steam' | 'glow';
+}
+export interface Placement { id: string; x: number; activity?: TownActivity }
 export interface LocationDef { background: string; id: string; name: string; style: string; width: number; exitX: number; blurb: string; hiddenUntilFlag?: string; map: { x: number; y: number }; slots: (Placement[] | null)[] }
 export interface TalkLine { speaker: string; text: string; expression?: string }
 export interface TalkChoice { id: string; text: string; affinity: number; reply: string }
@@ -214,6 +218,13 @@ export function parseChapter1(input: unknown): Chapter1Content {
       const here = new Set<string>();
       for (const p of slot) {
         check(record(p) && entityIds.has(String(p.id)) && !here.has(String(p.id)) && int(p.x, 200, (l.width as number) - 100), `location ${l.id} placement`);
+        if (p.activity !== undefined) {
+          const a = p.activity;
+          check(npcIds.has(String(p.id)) && record(a) && asset(a.sprite)
+            && int(a.height, 80, 250) && int(a.inset, 0, 50)
+            && (a.effect === undefined || a.effect === 'music' || a.effect === 'steam' || a.effect === 'glow'),
+          `location ${l.id} activity ${p.id}`);
+        }
         here.add(String(p.id)); placed.add(String(p.id));
       }
     }

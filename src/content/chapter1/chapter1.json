@@ -424,7 +424,12 @@
         [
           {
             "id": "orna",
-            "x": 620
+            "x": 620,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/pray.webp",
+              "height": 157,
+              "inset": 29
+            }
           },
           {
             "id": "confessional",
@@ -434,7 +439,12 @@
         [
           {
             "id": "orna",
-            "x": 620
+            "x": 620,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/pray.webp",
+              "height": 157,
+              "inset": 29
+            }
           },
           {
             "id": "confessional",
@@ -456,21 +466,41 @@
         [
           {
             "id": "librarian",
-            "x": 896
+            "x": 896,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/shelve.webp",
+              "height": 216,
+              "inset": 23
+            }
           },
           {
             "id": "ida",
-            "x": 1300
+            "x": 1300,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/read.webp",
+              "height": 175,
+              "inset": 38
+            }
           }
         ],
         [
           {
             "id": "librarian",
-            "x": 896
+            "x": 896,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/shelve.webp",
+              "height": 216,
+              "inset": 23
+            }
           },
           {
             "id": "evan",
-            "x": 1300
+            "x": 1300,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/write.webp",
+              "height": 178,
+              "inset": 38
+            }
           }
         ],
         null
@@ -492,11 +522,21 @@
         [
           {
             "id": "martha",
-            "x": 660
+            "x": 660,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/bread.webp",
+              "height": 216,
+              "inset": 22
+            }
           },
           {
             "id": "gren",
-            "x": 1120
+            "x": 1120,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/wheel.webp",
+              "height": 164,
+              "inset": 8
+            }
           },
           {
             "id": "board",
@@ -506,11 +546,21 @@
         [
           {
             "id": "children",
-            "x": 660
+            "x": 660,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/play.webp",
+              "height": 119,
+              "inset": 16
+            }
           },
           {
             "id": "kyle",
-            "x": 1120
+            "x": 1120,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/watch.webp",
+              "height": 216,
+              "inset": 28
+            }
           },
           {
             "id": "board",
@@ -520,7 +570,13 @@
         [
           {
             "id": "kyle",
-            "x": 1080
+            "x": 1080,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/lantern.webp",
+              "height": 216,
+              "inset": 12,
+              "effect": "glow"
+            }
           },
           {
             "id": "board",
@@ -545,17 +601,32 @@
         [
           {
             "id": "bram",
-            "x": 1180
+            "x": 1180,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/produce.webp",
+              "height": 202,
+              "inset": 24
+            }
           }
         ],
         [
           {
             "id": "ida",
-            "x": 680
+            "x": 680,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/herbs.webp",
+              "height": 216,
+              "inset": 6
+            }
           },
           {
             "id": "bram",
-            "x": 1260
+            "x": 1260,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/produce.webp",
+              "height": 202,
+              "inset": 24
+            }
           }
         ],
         null
@@ -579,19 +650,41 @@
         [
           {
             "id": "hos",
-            "x": 476
+            "x": 476,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/letter.webp",
+              "height": 176,
+              "inset": 38
+            }
           },
           {
             "id": "lio",
-            "x": 794
+            "x": 794,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/lute.webp",
+              "height": 216,
+              "inset": 7,
+              "effect": "music"
+            }
           },
           {
             "id": "gren",
-            "x": 1090
+            "x": 1090,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/mug.webp",
+              "height": 177,
+              "inset": 38
+            }
           },
           {
             "id": "martha",
-            "x": 1400
+            "x": 1400,
+            "activity": {
+              "sprite": "/assets/chapter1/activities/soup.webp",
+              "height": 209,
+              "inset": 21,
+              "effect": "steam"
+            }
           }
         ]
       ],
