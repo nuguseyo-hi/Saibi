@@ -63,16 +63,12 @@
 .c1-affinity i{display:block;height:100%;background:#7a3043}
 
 /* Night: a lattice window with a kneeling silhouette, dialogue below. */
-.c1-reply{margin:0 auto 12px;max-width:900px;max-height:24vh;overflow:auto;padding:12px 20px;background:#1d1824f0;border:1px dashed #b49060;line-height:1.75;font-size:16px;animation:c1-paper-in .35s ease-out}
-.c1-reply p{margin:4px 0}
-.c1-reply b{display:inline-block;min-width:5.5em;margin-right:10px;font-size:12px;letter-spacing:.15em;color:#d8b779;font-weight:400}
 .c1-present{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 auto 12px;max-width:900px}
 .c1-present>span{font-size:12px;letter-spacing:.2em;color:#cdb282}
 .c1-present button{padding:10px 16px;background:#efe1c3;color:#3b2621;border:1px solid #8c7055;clip-path:polygon(0 4%,97% 0,100% 92%,3% 100%)}
 .c1-present button:hover{background:#783e43;color:#f3e3c2}
 .c1-present .c1-accuse{background:#2a1f36;color:#e9d2a0;border-color:#c8a468;margin-left:auto}
 .c1-present .c1-cancel{background:transparent;color:#cdb282;border:0;text-decoration:underline}
-.c1-present em{font-style:normal;font-size:14px;color:#b9a888}
 .c1-end-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:0 auto 12px;max-width:900px}
 .c1-infiltrate{padding:14px 22px;border:1px solid #c8a468;background:#1b1528;color:#e9d2a0}
 .c1-infiltrate:not(:disabled):hover{background:#3d2050;box-shadow:0 0 30px #b78ae055}
@@ -141,11 +137,10 @@
 .c1-talk-above{position:absolute;bottom:36%;left:10%;width:49%;display:grid;gap:1cqw;animation:c1-paper-in .26s ease-out}
 .c1-talk-above .choices{width:100%}
 .c1-night .c1-talk-above{left:25%;width:50%;max-height:51%;overflow:auto;padding:.4cqw}
-.c1-night .c1-talk-above:has(.c1-present,.c1-end-actions,.c1-reply){left:18%;width:64%;background:#160e10e8;border-block:1px solid #b28b52;padding:1cqw 1.5cqw}
-.c1-talk-above :is(.c1-present,.c1-reply,.c1-end-actions){margin:0;width:100%;max-width:none;gap:.65cqw;justify-content:center}
-.c1-talk-above :is(.c1-present,.c1-reply,.c1-end-actions) button{font-size:1.32cqw;padding:.65cqw 1cqw!important}
-.c1-talk-above :is(.c1-present span,.c1-present em,.c1-end-actions small){font-size:1.12cqw;text-align:center}
-.c1-talk-above .c1-reply{font-size:1.35cqw;max-height:15cqw;padding:.5cqw 1cqw}
+.c1-night .c1-talk-above:has(.c1-present,.c1-end-actions){left:18%;width:64%;background:#160e10e8;border-block:1px solid #b28b52;padding:1cqw 1.5cqw}
+.c1-talk-above :is(.c1-present,.c1-end-actions){margin:0;width:100%;max-width:none;gap:.65cqw;justify-content:center}
+.c1-talk-above :is(.c1-present,.c1-end-actions) button{font-size:1.32cqw;padding:.65cqw 1cqw!important}
+.c1-talk-above :is(.c1-present span,.c1-end-actions small){font-size:1.12cqw;text-align:center}
 .c1-talk .c1-alert{position:absolute;top:13%;left:25%;width:50%;text-align:center}
 .c1-night .c1-talk .choice{font-size:1.71cqw;padding:.65cqw 1.6cqw .65cqw 5.1cqw}
 .c1-app .c1-map{position:relative;isolation:isolate;width:100%;height:100%;padding:0}

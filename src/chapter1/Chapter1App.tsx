@@ -164,23 +164,37 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
 function NightScreen() {
   const game = useStore(store), p = game.progress!;
   const node = getDialogue(chapter1.scenario, p.nodeId!), mode = nodeMode(chapter1, node.id);
-  const [reply, setReply] = useState<{ nodeId: string; lines: TalkLine[] } | null>(null);
   const [naming, setNaming] = useState(false);
-  const shown = reply?.nodeId === node.id ? reply.lines : null;
+  // Actions already commit the full exchange. Reading it must not repeat their effects.
+  const [replyIndex, setReplyIndex] = useState<number | null>(null);
+  const reply = replyIndex === null ? undefined : p.log[replyIndex];
   const ready = canInfiltrate(chapter1, p), accusing = canAccuse(chapter1, p), offers = presentable(chapter1, p);
+  const hasOffers = mode === 'present' && offers.length > 0;
+  const record = (action: () => void) => {
+    const start = p.log.length;
+    action();
+    if (store.getState().progress!.log.length > start) setReplyIndex(start);
+  };
+  const next = () => {
+    if (naming || store.getState().progress !== p) return;
+    if (replyIndex !== null) {
+      if (replyIndex + 1 < p.log.length) {
+        setReplyIndex(replyIndex + 1);
+        return;
+      }
+      setReplyIndex(null);
+      if (hasOffers || accusing) return;
+    }
+    if (node.next && !node.choices && mode !== 'end') game.advance(node.id);
+  };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (naming || e.repeat || !['Enter', ' '].includes(e.key) || (e.target as HTMLElement).closest('button,input,textarea,dialog') || document.querySelector('.pro-ledger-overlay,dialog[open]')) return;
-      if (node.next && !node.choices && mode !== 'end') { e.preventDefault(); game.advance(node.id); }
+      if (reply || (node.next && !node.choices && mode !== 'end')) { e.preventDefault(); next(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [node.id, mode, naming]);
-  const record = (action: () => void, skipPlayer: boolean) => {
-    const before = store.getState().progress!.log.length;
-    action();
-    setReply({ nodeId: node.id, lines: store.getState().progress!.log.slice(before + (skipPlayer ? 1 : 0)) });
-  };
+  }, [next]);
   const art = chapter1.nightArt;
   const portraits = chapter1.npcs.find(n => n.id === chapter1.accuse.confessor)?.portraits;
   const portrait = p.identified ? portraits?.[art.expressions[node.id]] ?? art.prayer : art.anonymous;
@@ -194,16 +208,15 @@ function NightScreen() {
     <div className="scene-plaque"><span aria-hidden="true">☾</span>{['첫', '두', '세', '네', '다섯'][p.day - 1] ?? p.day} 번째 밤</div>
     <GuardMeter shown={p.guard} rewriting={false} />
     <div className="c1-talk">
-      <div className="c1-talk-above">
-        {shown && shown.length > 0 && <div className="c1-reply" aria-live="polite">{shown.map((l, i) => <p key={i}><b>{speakerName(p, l.speaker)}</b>{l.text}</p>)}</div>}
+      {!reply && <div className="c1-talk-above">
         {naming && <div className="c1-present" aria-label="고해자 지목">
           <span>고해자는……</span>
-          {accusable(chapter1, p).map(id => { const n = chapter1.npcs.find(x => x.id === id)!; return <button key={id} onClick={() => { record(() => game.accuse(id), false); setNaming(false); }}>{n.role} {n.name}</button>; })}
+          {accusable(chapter1, p).map(id => { const n = chapter1.npcs.find(x => x.id === id)!; return <button key={id} onClick={() => { record(() => game.accuse(id)); setNaming(false); }}>{n.role} {n.name}</button>; })}
           <button className="c1-cancel" onClick={() => setNaming(false)}>그만두기</button>
         </div>}
-        {!naming && mode !== 'dialogue' && (mode === 'present' || accusing) && <div className="c1-present" aria-label="고해실에서 할 수 있는 일">
-          {mode === 'present' && <><span>꺼낼 이야기</span>
-            {offers.length === 0 ? <em>꺼낼 단서가 없다.</em> : offers.map(id => <button key={id} onClick={() => record(() => game.present(id), true)}>{chapter1.clues.find(c => c.id === id)!.name}</button>)}</>}
+        {!naming && (hasOffers || accusing) && <div className="c1-present" aria-label="고해실에서 할 수 있는 일">
+          {hasOffers && <><span>꺼낼 이야기</span>
+            {offers.map(id => <button key={id} onClick={() => record(() => game.present(id))}>{chapter1.clues.find(c => c.id === id)!.name}</button>)}</>}
           {accusing && <button className="c1-accuse" onClick={() => setNaming(true)}>고해자의 정체를 지목하다</button>}
         </div>}
         {node.choices && <ChoiceList choices={node.choices} choose={id => game.choose(node.id, id)} />}
@@ -212,9 +225,12 @@ function NightScreen() {
           <button className="c1-infiltrate" disabled={!ready} onClick={game.infiltrate}>그의 마음에 손을 대다</button>
           <small>{infiltrateReason}</small>
         </div>}
-      </div>
-      <DialogueBox node={node} speaker={speakerName(p, node.speaker)} onNext={() => game.advance(node.id)} disabledNext={mode === 'end' || naming}
-        hint={mode === 'present' ? '단서를 꺼내거나, 그대로 다음으로 넘어가세요.' : mode === 'end' ? '고해를 마치면 다음 날 아침이 됩니다.' : undefined} />
+      </div>}
+      <DialogueBox node={reply ? lineNode(reply, `reply-${replyIndex}`) : node}
+        speaker={speakerName(p, reply?.speaker ?? node.speaker)} onNext={next}
+        disabledNext={!reply && (mode === 'end' || naming)}
+        hint={reply ? undefined : naming ? '고해자를 선택하세요.' : hasOffers ? '단서를 꺼내거나, 그대로 다음으로 넘어가세요.'
+          : mode === 'end' ? '고해를 마치면 다음 날 아침이 됩니다.' : undefined} />
       {game.actionError && <p role="alert" className="c1-alert">{game.actionError}</p>}
     </div>
   </section>;
