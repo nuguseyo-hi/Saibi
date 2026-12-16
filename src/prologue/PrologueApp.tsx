@@ -20,7 +20,8 @@ import './arrival.css';
 /** Night prayer ruins: delivered background and portraits (scripts/build-night-art.py). */
 const RUINS='/assets/prologue/ruins-v2/';
 const store=createPrologueStore({getItem:key=>window.localStorage.getItem(key),setItem:(key,value)=>window.localStorage.setItem(key,value)});
-function Curtain({id}:{id:string}) {return <div className={`pro-curtain curtain-${id}`} aria-hidden="true"><img src="/assets/prologue/curtain.svg" alt=""/></div>;}
+/** Scene change: a short fade to the dark of the house and back (the striped drop curtain was retired). */
+function Curtain({id}:{id:string}) {return <div className={`pro-curtain curtain-${id}`} aria-hidden="true"/>;}
 export default function PrologueApp(){
  const game=useStore(store),p=game.progress;
  const [menu,setMenu]=useState(!game.hasSave),[legacy,setLegacy]=useState(false),[confirm,setConfirm]=useState(false),[log,setLog]=useState(false),[ledger,setLedger]=useState(false),[name,setName]=useState('');
