@@ -15,6 +15,21 @@ function advance(s:Store,id:string){for(let i=0;i<80&&s.getState().progress.node
 function enter(s:Store){s.getState().start();advance(s,'rescue');s.getState().choose('rescue','yes');advance(s,'threat');s.getState().choose('threat','called');advance(s,'questions');for(const q of questions){s.getState().ask(q.id);s.getState().advance(q.nodeId);}s.getState().finishQuestions();s.getState().enter();
  for(const id of ['aisle','ledger','landing','curtain'])s.getState().markLanding(id);
  s.getState().openCurtain();assert.equal(s.getState().progress.cue,null);}
+test('light only gives way on falling and allows safe replacement',()=>{
+ const {s,storage}=setup();enter(s);const point=dungeon.rooms[0].objects.find(o=>o.id==='trust_bridge')!;
+ const a=s.getState();a.acceptInsert();a.finishDemo();
+ a.editCorridor('bridge','sun',point);
+ const saved=createPrologueStore(storage).getState().progress;
+ assert.equal(saved.corridor.bridgeWord,'sun');assert.equal(saved.environment.bridge,'folded');
+ assert.equal(saved.cue,null);assert.ok(saved.events.includes('insert_demo'));
+ a.editCorridor('bridge','companion',point);assert.equal(s.getState().progress.environment.bridge,'open');
+ a.editCorridor('bridge','sun',point);a.fall();
+ assert.equal(s.getState().progress.cue?.id,'corridor_sun');
+ assert.equal(s.getState().progress.corridor.bridgeWord,null);
+ assert.equal(s.getState().progress.dungeon.stability,3);
+ a.cueNext();assert.equal(s.getState().progress.cue?.index,1);a.cueNext();
+ a.editCorridor('bridge','companion',point);assert.equal(s.getState().progress.environment.bridge,'open');
+});
 function touch(s:Store,id:string){const o=dungeon.rooms.find(r=>r.id===s.getState().progress.dungeon.roomId)!.objects.find(o=>o.id===id)!;return s.getState().touch(id,null,false,o);}
 function erase(s:Store,word:string){const id=s.getState().progress.dungeon.roomId;return s.getState().editStroke(id,strokeAcross(id,word),strikeRoom(id).anchor);}
 function cue(s:Store){for(let i=0;i<5&&s.getState().progress.cue;i++)s.getState().cueNext();}
@@ -83,11 +98,7 @@ test('the two bridges share collision heights with their artwork; solved rooms h
  for(const id of ['betrayal','chapel','altar'] as InkRoom[])assert.equal(validStroke(strikeRoom(id).park,id),true);
 });
 
-test('corridor sun costs exactly one life per confirmed attempt, survives reload and cannot be repeated during its cue',()=>{
- const {s,storage}=setup();enter(s);const point=dungeon.rooms[0].objects.find(o=>o.id==='trust_bridge')!;
- for(let life=2;life>=0;life--){s.getState().editCorridor('bridge','sun',point);assert.equal(s.getState().progress.dungeon.stability,life);assert.equal(s.getState().progress.corridor.bridgeWord,null);assert.equal(s.getState().progress.cue?.id,'corridor_sun');s.getState().editCorridor('bridge','sun',point);assert.equal(s.getState().progress.dungeon.stability,life);const copy=createPrologueStore(storage);assert.equal(copy.getState().error,null);assert.equal(copy.getState().progress.dungeon.stability,life);cue(s);}
- s.getState().editCorridor('bridge','companion',point);assert.equal(s.getState().progress.corridor.bridgeWord,null);s.getState().retry();assert.equal(s.getState().progress.dungeon.stability,3);assert.equal(s.getState().progress.dungeon.position.x,dungeon.rooms[0].start.x);assert.ok(s.getState().progress.keywords.includes('betrayal'));
-});
+
 test('corridor wrong words, remote inputs and retired strikethrough do not mutate state; repeated valid edits consume no life',()=>{
  const {s}=setup();enter(s);const point=dungeon.rooms[0].objects.find(o=>o.id==='trust_bridge')!,before=structuredClone(s.getState().progress);
  s.getState().editCorridor('bridge','merit',point);s.getState().editCorridor('bridge','companion',{x:2450,y:570});s.getState().editStroke('betrayal',strokeAcross('betrayal','blocks'),point);assert.deepEqual(s.getState().progress,before);
@@ -102,7 +113,7 @@ test('the text door gates travel, is reversible and remains passable after recal
 test('strike-3 save migration keeps solved rooms and archive saves separate; malformed corridor saves are preserved',()=>{
  const {s,values,storage}=setup();enter(s);chapel(s);const old=asLegacyGeometry(JSON.parse(values.get(PROLOGUE_SAVE_KEY)!));old.contentVersion='first-act-strike-3';delete old.state.corridor;old.state.ink.betrayal=strokeAcross('betrayal','blocks');old.state.environment.bridge='open';old.state.environment.wall='crossed';values.set(PROLOGUE_SAVE_KEY,JSON.stringify(old));values.set('saibi.original.prologue.v1','archive');
  const loaded=createPrologueStore(storage);assert.equal(loaded.getState().error,null);assert.deepEqual(loaded.getState().progress.corridor,{bridgeWord:'companion',doorWord:'betrayal'});assert.equal(loaded.getState().progress.dungeon.roomId,'chapel');assert.equal(values.get('saibi.original.prologue.v1'),'archive');
- loaded.getState().retrySave();const broken=JSON.parse(values.get(PROLOGUE_SAVE_KEY)!);broken.state.corridor.bridgeWord='sun';values.set(PROLOGUE_SAVE_KEY,JSON.stringify(broken));const keep=values.get(PROLOGUE_SAVE_KEY);const rejected=createPrologueStore(storage);assert.ok(rejected.getState().error);rejected.getState().retrySave();assert.equal(values.get(PROLOGUE_SAVE_KEY),keep);
+ loaded.getState().retrySave();const broken=JSON.parse(values.get(PROLOGUE_SAVE_KEY)!);broken.state.corridor.bridgeWord='unknown';values.set(PROLOGUE_SAVE_KEY,JSON.stringify(broken));const keep=values.get(PROLOGUE_SAVE_KEY);const rejected=createPrologueStore(storage);assert.ok(rejected.getState().error);rejected.getState().retrySave();assert.equal(values.get(PROLOGUE_SAVE_KEY),keep);
 });
 
 test('chapel requires darkness, collection and insertion; collected word survives restore and the new stairs gate exit',()=>{

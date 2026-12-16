@@ -88,16 +88,24 @@ function Marionette({run:r,reduced}:{run:Rehearsal;reduced:boolean}){
 
 function SetPiece({run:r,reduced}:{run:Rehearsal;reduced:boolean}){
   const lift=stage.platforms[7];
+  const slide=ease(r.exitTime/850);
   const cam=r.camera, ratio=cam/(stage.width-1280);
-  const opening=ease((r.opening-2900)/3200),zoom=reduced?1:1+.13*opening+.035*ease(r.intro/1500);
+  const opening=ease(r.opening/1550),zoom=reduced?1:1+.13*opening+.035*ease(r.intro/1500);
   const exit=stage.exit-cam;
   const bg=-(2320-1280)*ratio;
   return <svg viewBox="0 0 1280 720" aria-hidden="true" className="bk-view">
+    <g transform={`translate(${reduced?0:-1280*slide} 0)`}>
+    <image href={art+'corridor-stage.webp'} x="1280" width="1280" height="720"/>
+    <svg width="1280" height="720" overflow="hidden">
     <g transform={`translate(${(1-zoom)*(r.opening?exit:300)} ${(1-zoom)*360}) scale(${zoom})`}>
       <image href={art+'backstage.png'} x={bg} width="2320" height="720" preserveAspectRatio="none"/>
-      {opening>0&&<g transform={`translate(${exit} 0) scale(${opening} 1)`}>
-        <path fill="#fff4d2" d="M-190 548 Q-85 382 -75 170 L0 130 75 170 Q85 382 190 548Z"/>
-        <path fill="#e5b566" d="M-190 548L-75 170Q-85 382 -190 548M190 548L75 170Q85 382 190 548"/>
+      {opening>0&&<g transform={`translate(${exit} 0) scale(1 1)`}>
+        <clipPath id="open-stage"><path transform={`scale(${opening} 1)`} d="M-205 548 Q-74 370 -70 170 L0 130 70 170 Q74 370 205 548Z"/></clipPath>
+        <g clipPath="url(#open-stage)">
+          <image href={art+'corridor-stage.webp'} x="-320" y="130" width="750" height="422"/>
+          <rect x="-220" width="440" height="560" fill="#ffdb8c" opacity={.68-.52*opening}/>
+        </g>
+        {[-1,1].map(side=><path key={side} transform={`scale(${side*opening} 1)`} d="M205 542Q74 370 70 170" fill="none" stroke="#d49c52" strokeWidth="6"/>)}
       </g>}
       <rect width="1280" height="720" fill="#13070b" opacity=".21"/>
       <g transform={`translate(${-cam} 0)`}>
@@ -109,7 +117,8 @@ function SetPiece({run:r,reduced}:{run:Rehearsal;reduced:boolean}){
       <rect width="1280" height="720" fill="url(#bk-shade)"/>
       <rect y="575" width="1280" height="145" fill="url(#bk-pit)"/>
     </g>
-    <rect width="1280" height="720" fill="#0c0606" opacity={Math.max(ease((r.intro-2800)/700),ease((r.opening-5460)/900))}/>
+    </svg></g>
+    <rect width="1280" height="720" fill="#0c0606" opacity={Math.max(ease((r.intro-2800)/700),ease((r.exitTime-600)/300))}/>
   </svg>;
 }
 
@@ -127,7 +136,7 @@ export function Backstage({initialStop,store,reduced,onTitle,toggleEffects}:Dung
       const old=run.stop;
       run.tick(now-previous);previous=now;
       if(old!==run.stop)store.getState().markLanding(stage.checkpoints[run.stop].id);
-      if(run.opening>6500){store.getState().openCurtain();return}
+      if(run.exitTime>920){store.getState().openCurtain();return}
       render();frame=requestAnimationFrame(update);
     }
     frame=requestAnimationFrame(update);
@@ -139,12 +148,16 @@ export function Backstage({initialStop,store,reduced,onTitle,toggleEffects}:Dung
     <div className="bk-host" data-x={Math.round(run.x)} data-ground={run.ground} data-lift={Math.round(run.lift)} ref={host} tabIndex={0} role="application" aria-label={stage.title}
       onPointerDown={()=>host.current?.focus()} onBlur={()=>run.release()}
       onKeyDown={e=>{
+        if(run.speech&&['Enter','Space','KeyE'].includes(e.code)){
+          e.preventDefault();if(!e.repeat)run.advanceSpeech();return
+        }
         if(e.key==='Escape'){pause();return}
         if(e.altKey||e.metaKey||e.ctrlKey||!['KeyA','KeyD','ArrowLeft','ArrowRight','Space','KeyE'].includes(e.code))return;
         e.preventDefault();if(!e.repeat)run.press(e.code);
       }} onKeyUp={e=>run.keys.delete(e.code)}>
       <SetPiece run={run} reduced={reduced}/>
-      <Guide run={run} reduced={reduced}/>
+      <Guide run={run} reduced={reduced||!!run.speech}/>
+      {!!run.speech&&<button className="bk-controls bk-next" onClick={()=>{run.advanceSpeech();host.current?.focus()}}><kbd>Enter</kbd> 다음</button>}
     </div>
     <DungeonHud rehearsal progress={store.getState().progress} life={3} title={stage.title}
       pause={pause} paused={paused} resume={()=>setPause(false)} reduced={reduced} toggleEffects={toggleEffects} onTitle={onTitle}>
@@ -152,14 +165,14 @@ export function Backstage({initialStop,store,reduced,onTitle,toggleEffects}:Dung
     </DungeonHud>
   </section>
 }
-function Guide({run:r,reduced}:{run:Rehearsal;reduced:boolean}){
+export function Guide({run:r,reduced,message}:{run:Pick<Rehearsal,'x'|'camera'|'y'|'prompt'|'intro'|'exitTime'|'line'>;reduced:boolean;message?:string}){
   const player=r.x-r.camera;
-  const left=Math.min(1030,Math.max(250,player+(player>860?-135:135)));
+  const left=Math.min(1030,Math.max(245,player+(player>355?-112:110)));
   const top=Math.min(366,Math.max(204,r.y-157));
   const key=r.prompt;
   return <>
-    <div className="bk-guide" style={{left:left/12.8+'%',top:top/7.2+'%',opacity:r.intro>2950||r.opening>6050?0:1,transition:reduced?'none':undefined}}>
-      {r.line&&<div className="bk-speech" aria-live="polite">{stage.lines[r.line]}</div>}
+    <div className="bk-guide" style={{left:left/12.8+'%',top:top/7.2+'%',opacity:r.intro>2950||r.exitTime>100?0:1,transition:reduced?'none':undefined}}>
+      {(message||r.line)&&<div className="bk-speech" aria-live="polite">{message??(r.line&&stage.lines[r.line])}</div>}
       <svg aria-hidden="true" viewBox="0 0 110 80" style={{animation:reduced?'none':undefined}}>
         <defs>
           <radialGradient id="ivory" cx=".42" cy=".38" r=".62">
@@ -174,7 +187,7 @@ function Guide({run:r,reduced}:{run:Rehearsal;reduced:boolean}){
       </svg>
     </div>
     <div className="bk-controls" style={{opacity:key?1:0,transition:reduced?'none':undefined}}>
-      {!key?null:key==="A · D"?<><kbd>A</kbd><kbd>D</kbd> 이동</>:key==='E'?<><kbd>E</kbd> 커튼 열기</>:<><kbd>Space</kbd> 점프</>}
+      {!key?null:key==="A · D"?<><kbd>A</kbd><kbd>D</kbd> 이동</>:key==='D'?<><kbd>D</kbd> 배신의 회랑으로</>:key==='E'?<><kbd>E</kbd> 커튼 열기</>:<><kbd>Space</kbd> 점프</>}
     </div>
   </>;
 }

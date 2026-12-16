@@ -85,7 +85,7 @@ export function readRealm(id:string,ink:InkStroke|null,identity='sealed',chapel?
 }
 export function projectInk(ink:InkState,base:EnvironmentState,corridor?:CorridorState,chapelState?:ChapelState):EnvironmentState {
  const first=readRealm('betrayal',ink.betrayal),chapel=readRealm('chapel',ink.chapel,'sealed',chapelState);
- return {...base,chapelPath:chapel.lightOn?'light':chapelState?.inserted&&chapel.bridgeSolid?'stairs':'broken',wall:corridor?'crossed':first.wallSolid?'solid':'crossed',punctuation:'question',bridge:(corridor?!!corridor.bridgeWord:first.bridgeSolid)?'open':'folded',negation:'detached',door:chapel.doorLocked?'closed':'open'};
+ return {...base,chapelPath:chapel.lightOn?'light':chapelState?.inserted&&chapel.bridgeSolid?'stairs':'broken',wall:corridor?'crossed':first.wallSolid?'solid':'crossed',punctuation:'question',bridge:(corridor?corridor.bridgeWord==='companion':first.bridgeSolid)?'open':'folded',negation:'detached',door:chapel.doorLocked?'closed':'open'};
 }
 export function roomEnvironment(id:string,ink:InkState,base:EnvironmentState,corridor?:CorridorState,chapelState?:ChapelState):EnvironmentState {
  const env=projectInk(ink,base,corridor,chapelState);

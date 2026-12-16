@@ -39,7 +39,13 @@ test('walk, climb the books, cross the gap and ride the travelling stage to the 
   assert.equal(r.falls,0);
   r.press('KeyE');
   assert.equal(r.line,'open');
-  until(r,()=>r.line==='change');
+  const time=r.time;
+  r.tick(100);assert.equal(r.time,time);
+  r.advanceSpeech();assert.equal(r.line,'change');
+  r.advanceSpeech();assert.equal(r.line,'play');
+  r.advanceSpeech();assert.ok(r.opening);
+  until(r,()=>r.moving);assert.ok(!r.exiting);
+  r.press('KeyD');until(r,()=>r.exiting);
 });
 
 test('a missed jump returns to the last safe book with fresh input',()=>{

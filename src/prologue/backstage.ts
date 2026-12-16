@@ -4,7 +4,7 @@ import {physics} from './sideScroll.ts';
 
 export const stage=data;
 const {platforms,checkpoints,lines}=stage;
-fields(lines,'wake strings walk moved box jump books gap lift ride almost fall again retryGap retryLift quick door open change'.split(' '),'backstage.lines');
+fields(lines,'wake strings walk moved box jump books gap lift ride almost fall again retryGap retryLift quick door open change play'.split(' '),'backstage.lines');
 fields(stage,['title','help'],'backstage');
 const ids=['wings','crate','aisle','folio','atlas','ledger','landing','lift','curtain'];
 const stops=['wings','aisle','ledger','landing','curtain'];
@@ -57,9 +57,18 @@ export class Rehearsal {
   get goal(){return clamp(this.x-465,0,stage.width-1280)}
   get near(){return this.ground==='curtain'}
   get lift(){return liftOffset(this.time)}
-  get moving(){return !this.intro&&!this.rescue&&!this.opening}
+  speech=0;
+  advanceSpeech(){
+    if(!this.speech)return;
+    if(this.speech===3){this.speech=0;this.line=null;this.opening=1;this.release();return}
+    this.line=++this.speech===2?'change':'play';
+  }
+  exitTime=0;
+  get exiting(){return this.exitTime>0}
+  get moving(){return !this.speech&& !this.intro&&!this.rescue&&!this.exiting&&(!this.opening||this.opening>=1550)}
   get prompt(){
     if(!this.moving)return '';
+    if(this.opening)return 'D';
     if(this.near)return 'E';
     if(!this.ground)return '';
     if(!this.stop&&!this.seen.has('moved'))return 'A · D';
@@ -76,7 +85,7 @@ export class Rehearsal {
     this.keys.add(code);
     if(!this.moving)return;
     if(code==='Space')this.buffered=145;
-    if(code==='KeyE'&&this.near){this.opening=1;this.say('open',2900);this.release()}
+    if(code==='KeyE'&&!this.opening&&this.near){this.speech=1;this.line='open';this.release()}
   }
   private narrate(){
     if(this.x>this.farthest+24){this.lastProgress=this.time;this.farthest=this.x}
@@ -105,12 +114,15 @@ export class Rehearsal {
     for(let left=Math.min(100,ms);left>0;left-=8)this.step(Math.min(left,8));
   }
   private step(ms:number){
+    if(this.speech)return;
     const before=this.lift;
     this.time+=ms;
     if(this.time>=this.until)this.line=null;
-    if(this.opening){this.opening+=ms;
-      if(this.opening>=2900)this.say('change',3900);
-      return}
+    if(this.opening&&this.opening<1550){this.opening+=ms;return}
+    const right=this.keys.has('KeyD')||this.keys.has('ArrowRight');
+    if(this.opening&&(this.exiting||(this.x>=stage.width-70&&right))){
+      this.exitTime+=ms;this.x+=ms*.24;return;
+    }
     if(this.intro){
       this.intro=Math.max(0,this.intro-ms);
       if(this.intro<1800)this.say('strings',3500);
@@ -134,7 +146,7 @@ export class Rehearsal {
     this.buffered-=ms;this.grace-=ms;
     if(axis)this.direction=axis;
     const old=this.x;
-    this.x=clamp(this.x+axis*physics.speed*dt,42,stage.width-42);
+    this.x=clamp(this.x+axis*physics.speed*dt,this.opening?2990:42,this.opening?stage.width-42:stage.exit);
     const offset=this.lift;
     for(const p of platforms){
       if(this.y<=p.top+.1||p.id==='lift')continue;
@@ -159,6 +171,6 @@ export class Rehearsal {
       this.say(this.falls===1?'fall':this.falls%2===0?'again':this.stop===2?'retryGap':'retryLift',3250,true);
       return;
     }
-    this.narrate();
+    if(!this.opening)this.narrate();
   }
 }

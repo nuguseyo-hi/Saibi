@@ -11,7 +11,7 @@ export class CorridorLayer {
  private blanks:Record<CorridorSlot,Phaser.GameObjects.Text>;private frames:Phaser.GameObjects.Text[]=[];
  private bridgeSuffix:Phaser.GameObjects.Text;
  private bones:Phaser.GameObjects.Image[]=[];private why:Phaser.GameObjects.Text[]=[];private puppets:Phaser.GameObjects.Container[]=[];private tears:Phaser.GameObjects.Graphics[]=[];
- private denial:Phaser.GameObjects.Text;private beam:Phaser.GameObjects.Graphics;private sun:Phaser.GameObjects.Container;
+ private denial:Phaser.GameObjects.Text;private beam:Phaser.GameObjects.Graphics;
  private oldBridge:boolean;private highlightArt:Phaser.GameObjects.Graphics;
  private hover:CorridorSlot|null=null;
  private dragging=false;
@@ -19,7 +19,7 @@ export class CorridorLayer {
  private lastCue='';private busyUntil=0;private rejection?:Phaser.GameObjects.Text;
  get busy(){return this.scene.time.now<this.busyUntil;}
  constructor(scene:Phaser.Scene,bridge:Bridge){
-  this.scene=scene;this.b=bridge;const p=bridge.read();this.oldBridge=!!p.corridor.bridgeWord;
+  this.scene=scene;this.b=bridge;const p=bridge.read();this.oldBridge=p.corridor.bridgeWord==='companion';
   const serif={fontFamily:'Memory Serif, serif',fontSize:'29px',color:'#ead8b2'};
   this.denial=scene.add.text(550,590,corridor.denial,{...serif,fontSize:'28px'}).setAlpha(.12).setDepth(2);
   this.ink=scene.add.container(0,0).setDepth(5);
@@ -53,8 +53,6 @@ export class CorridorLayer {
   }
   scene.add.text(DOOR.x,392,corridor.door.suffix,{...serif,fontSize:'19px',color:'#f0dfbd',stroke:'#24161c',strokeThickness:4}).setOrigin(.5).setDepth(5);
   this.beam=scene.add.graphics().setDepth(2);this.beam.fillStyle(0xffdf92,.22);this.beam.fillTriangle(DOOR.x,250,950,432,1280,432);this.beam.setVisible(false);
-  this.sun=scene.add.container(640,790).setScrollFactor(0).setDepth(42).setVisible(false);
-  const rays=scene.add.graphics();rays.fillStyle(0xe9ba55,.9);for(let i=0;i<16;i++){const a=i*Math.PI/8;rays.fillTriangle(Math.cos(a)*83,Math.sin(a)*83,Math.cos(a+.07)*109,Math.sin(a+.07)*109,Math.cos(a+.17)*83,Math.sin(a+.17)*83);}rays.fillStyle(0xf9df9a);rays.fillCircle(0,0,82);rays.lineStyle(3,0x946f47);rays.strokeCircle(0,0,76);rays.lineBetween(-26,-12,-8,-16);rays.lineBetween(12,-16,30,-12);rays.beginPath();rays.arc(0,15,24,0,Math.PI);rays.strokePath();this.sun.add(rays);
   for(const puppet of this.puppets){const tear=scene.add.graphics();tear.fillStyle(0x130f1a);tear.fillPoints([{x:-17,y:-79},{x:4,y:-89},{x:18,y:-62},{x:9,y:-38},{x:-12,y:-45}],true);tear.lineStyle(2,0xb5a084);tear.strokePoints([{x:-17,y:-79},{x:4,y:-89},{x:18,y:-62},{x:9,y:-38},{x:-12,y:-45}],true);puppet.add(tear);this.tears.push(tear);}
 
   this.update();
@@ -71,10 +69,17 @@ export class CorridorLayer {
   this.scene.tweens.add({targets:blot,alpha:0,duration:this.b.reduced()?180:560,onComplete:()=>blot.destroy()});
   const label=this.scene.add.text(x,y,word,{fontFamily:'Memory Serif, serif',fontSize:'29px',color:'#e2c3b4'}).setOrigin(.5).setDepth(40);this.rejection=label;if(this.b.reduced()){label.destroy();return;}this.scene.tweens.add({targets:label,x:x-40,y:y+90,angle:-17,alpha:0,duration:600,onComplete:()=>label.destroy()});}
  update(){
-  const p=this.b.read(),built=!!p.corridor.bridgeWord,door=!!p.corridor.doorWord,reduced=this.b.reduced();
-  this.blanks.bridge.setText(p.cue?.id==='corridor_sun'?'태양의 신':built?'동료':corridor.bridge.empty);this.blanks.door.setText(door?'배신':corridor.door.empty);
-  this.bridgeSuffix.setText(p.cue?.id==='corridor_sun'?corridor.bridge.sunSuffix:corridor.bridge.suffix);
+  const p=this.b.read(),built=p.corridor.bridgeWord==='companion',door=!!p.corridor.doorWord,reduced=this.b.reduced();
+  this.blanks.bridge.setText(p.corridor.bridgeWord==='sun'?'태양의 신':built?'동료':corridor.bridge.empty);this.blanks.door.setText(door?'배신':corridor.door.empty);
+  this.bridgeSuffix.setText(p.corridor.bridgeWord==='sun'?corridor.bridge.sunSuffix:corridor.bridge.suffix);
   const art=this.highlightArt.clear();
+  if(p.corridor.bridgeWord==='sun'){
+   for(const h of [54,32,18,8,3])art.fillStyle(0xffdf87,3/h).fillRect(330,440-h/2,570,h);
+   for(let i=0;i<36;i++){
+    const t=(i*.317+(reduced?0:this.scene.time.now/2100))%1;
+    art.fillStyle(0xfff7bf,1-t).fillCircle(333+i*16,440-t*54,1+i%3);
+   }
+  }
   for(const slot of ['bridge','door'] as const){
    const spec=corridor[slot],blank=this.blanks[slot];
    const anchor=dungeon.rooms[0].objects.find(o=>o.id===spec.id)!;
@@ -111,15 +116,6 @@ export class CorridorLayer {
   if(p.cue?.id!=='corridor_exit')this.frames.forEach((f,i)=>f.setAlpha(door?1:i%4===0?.08:.56));
   this.tears.forEach(t=>t.setVisible(door));
   const cue=p.cue?.id??'';
-  if(cue==='corridor_sun'&&this.lastCue!==cue){
-   const duration=reduced?0:p.events.includes('corridor_sun')?380:850;this.busyUntil=this.scene.time.now+duration*2+700;this.sun.setVisible(true).setPosition(640,reduced?210:790).setScale(1).setAlpha(1);
-   const flash=this.scene.add.rectangle(640,360,1280,720,0xf8d988,.34).setScrollFactor(0).setDepth(41);const hand=this.scene.add.image(900,-260,'side-hand').setDisplaySize(430,470).setScrollFactor(0).setDepth(44).setAngle(-25);
-   if(reduced){hand.setPosition(690,140);this.scene.time.delayedCall(700,()=>{hand.destroy();flash.destroy();this.sun.setVisible(false);});}
-   else{
-    this.scene.tweens.add({targets:this.sun,y:210,duration,ease:'Cubic.easeOut'});
-    this.scene.tweens.add({targets:hand,x:675,y:145,delay:duration,duration:420,ease:'Cubic.easeInOut',onComplete:()=>{this.scene.tweens.add({targets:this.sun,scaleX:.12,scaleY:.07,angle:22,alpha:0,duration:330});this.scene.tweens.add({targets:flash,alpha:0,duration:350,onComplete:()=>flash.destroy()});this.scene.tweens.add({targets:hand,y:-280,delay:360,duration:420,onComplete:()=>hand.destroy()});}});
-   }
-  }
   if(cue==='corridor_exit'&&this.lastCue!==cue){this.beam.setVisible(true);if(!reduced)this.frames.forEach((f,i)=>this.scene.tweens.add({targets:f,x:f.x+(i<phraseHalf?-70:70),alpha:.25,duration:800}));}
   this.oldBridge=built;this.lastCue=cue;
  }

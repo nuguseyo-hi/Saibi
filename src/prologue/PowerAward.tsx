@@ -10,10 +10,11 @@ export function PowerAward({kind, close}: {kind:keyof typeof order; close:()=>vo
   const lesson = lessons[kind], i = order[kind];
   return <button className="power-award lesson" data-kind={kind} onClick={close}>
     <img alt="" src={import.meta.env.BASE_URL+'assets/prologue/hand.svg'}/>
+    {kind==='insert'&&<img alt="" src={import.meta.env.BASE_URL+'assets/prologue/quill.svg'}/>}
     <small>권능 습득</small><strong>{['Ⅰ','Ⅱ','Ⅲ','Ⅳ'][i]}. {powers[i][0]}</strong>
-    <div className="power-sample">{kind==='swap'?<div>{lesson.left}</div>:lesson.left} <b>{lesson.word}</b> {kind==='swap'?<b>{lesson.right}</b>:lesson.right}
+    {kind!=='insert'&&<div className="power-sample">{kind==='swap'?<div>{lesson.left}</div>:lesson.left} <b>{lesson.word}</b> {kind==='swap'?<b>{lesson.right}</b>:lesson.right}
       {kind==='seal' && <svg viewBox="0 0 24 24"><path d={powers[i][1]}/></svg>}
-    </div>
+    </div>}
     <div>{lesson.line}</div><kbd>{lesson.keys}　◇</kbd>
   </button>;
 }
