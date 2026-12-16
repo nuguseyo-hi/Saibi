@@ -8,7 +8,8 @@ import { DenialPen } from '../../prologue/DenialPen';
 import { proof } from './proof';
 
 import { PraiseWave } from './PraiseWave';
-import { bannerInk, recital, recitalSite } from './recital';
+import { podiumHeight, type Cut, type Cue } from './directions';
+import { recital, recitalSite } from './recital';
 
 import { atSource, vault } from './vault';
 
@@ -20,8 +21,9 @@ interface Bridge extends PassageBridge {
   room: RoomId;
   steps: () => number | null;
   quiet: () => boolean;
-  canDeny: () => boolean;
-  deny: () => void;
+  cuts: () => Cut[];
+  zone: (cue:Cue) => void;
+  medals: (n:number) => void;
   paused: () => boolean;
   reduced: () => boolean;
   ready: () => void;
@@ -38,6 +40,8 @@ const SPAWN = 185;
 
 export class LibraryScene extends Phaser.Scene {
   private passage?: PassageScene;
+  private riser?: Phaser.GameObjects.Graphics;
+  private zone: Cue = 'audience';
   private wave?: PraiseWave;
   private walker?: LibraryWalker;
   private near: Landmark = null;
@@ -66,9 +70,8 @@ export class LibraryScene extends Phaser.Scene {
     this.walker = new LibraryWalker(this, 'priest', this.passage && this.bridge.draft() === 'sealed' ? 3210 : SPAWN, this.bridge.steps() === null ? FLOOR : floorY, this.bridge.paused, this.passage ? 112 : 145);
     if (this.bridge.room === 'recital') {
       this.walker.setSurface(FLOOR, 2540);
-      this.wave = new PraiseWave(this, FLOOR);
-      this.pen = new DenialPen(this, () => !this.bridge.paused() && this.near === 0 && this.bridge.canDeny()
-        ? { words: [bannerInk], commit: this.bridge.deny } : undefined);
+      this.wave = new PraiseWave(this, FLOOR, this.bridge.medals);
+      this.riser = this.add.graphics();
     }
     if (this.bridge.room === 'stairs') this.pen = new DenialPen(this, () => !this.bridge.paused() && this.near === 'claim' && this.bridge.claim() === 'claim'
       ? { words: [claimInk], commit: () => this.bridge.strikeClaim() } : undefined);
@@ -77,6 +80,9 @@ export class LibraryScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     if (!this.walker) return;
+    const cuts = this.bridge.cuts();
+    this.walker.pace = cuts.includes('slow') ? 1.6 : 1;
+    this.walker.lift = cuts.includes('heavy') ? 1.4 : 1;
     if (this.passage) {
       const place = this.passage.update(this.walker, delta, this.bridge.reduced());
       this.walker.update(time, delta, this.bridge.paused() || this.passage.aiming, this.bridge.reduced());
@@ -85,6 +91,25 @@ export class LibraryScene extends Phaser.Scene {
         this.bridge.nearby(place);
       }
       return;
+    }
+    if (this.wave && this.riser) {
+      const x=this.walker.x;
+      const zone=x<935?'audience':x<1620?'jury':'speech';
+      if (this.zone!==zone) { this.zone=zone; this.bridge.zone(zone); }
+      const quiet=this.bridge.quiet();
+      const height=quiet?0:podiumHeight(cuts);
+      const stairs=height===100;
+      const g=this.riser.clear();
+      let floor=FLOOR, right=2540;
+      for(const [at,h] of [[1450,stairs?50:0],[1580,height]]) {
+        if(!h)continue;
+        g.fillStyle(0x40141b,.96).fillRect(at,FLOOR-h,1710-at,h);
+        g.lineStyle(3,0xf5ca78).lineBetween(at,FLOOR-h,1710,FLOOR-h);
+        if(x<at && this.walker.y>FLOOR-h+2)right=Math.min(right,at+10);
+        else if(x>=at-12 && x<1710)floor=FLOOR-h;
+      }
+      this.walker.setSurface(floor,right);
+      if(!quiet)this.wave.encumber(this.walker);
     }
     const count = this.bridge.steps();
     const ground = count === null ? null : surface(this.walker.x, count);
@@ -95,7 +120,7 @@ export class LibraryScene extends Phaser.Scene {
       const goal = Phaser.Math.Clamp(this.walker.x - 640, 0, 1280);
       camera.scrollX += (goal - camera.scrollX) * (this.bridge.reduced() ? 1 : 1 - Math.exp(-delta / 80));
       this.bridge.pan(camera.scrollX);
-      this.wave.update(delta, this.walker, this.bridge.quiet(), this.bridge.reduced());
+      this.wave.update(delta, this.walker, this.bridge.quiet(), this.bridge.reduced(), cuts);
     }
     const x = this.walker.x;
     const place = this.walker.grounded ? this.landmark(x, ground?.gate, count) : null;

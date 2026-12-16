@@ -39,7 +39,7 @@ function CluePage({ clue, progress }: { clue: ClueDef; progress: Chapter1State }
     <div className="rule">✦</div>
     <p className="desc">{clue.text}</p>
     <p className="hint">{shown ? '고해실에서 이미 제시한 단서입니다.' : clue.present
-      ? '☾　밤의 고해성사에서 제시할 수 있습니다.' : '정체의 실마리 · 고해자를 지목할 때 근거가 됩니다.'}</p>
+      ? '☾　미제시' : '정체의 실마리'}</p>
   </>;
 }
 
@@ -68,7 +68,7 @@ function WordsPage({ progress }: { progress: Chapter1State }) {
       <h1><em>{'적어 둔 낱말 ' + progress.words.length + '개'}</em>낱말</h1>
       {progress.words.length
         ? <ul className="word-chips">{progress.words.map(id => <li key={id}>{chapter1.words.find(w => w.id === id)!.text}</li>)}</ul>
-        : <p>책이나 신문, 사람들의 말 속에서 빛나는 낱말을 눌러 적어 둘 수 있다.</p>}
+        : <p>빈 페이지</p>}
     </section>
     <section>
       <div className="ribbon">✦</div>
@@ -77,8 +77,8 @@ function WordsPage({ progress }: { progress: Chapter1State }) {
       <div className="rule">✦</div>
       {items.length
         ? <ul className="item-list">{items.map(([id, n]) => { const item = chapter1.items.find(x => x.id === id)!; return <li key={id}><b>{item.name}</b> ×{n}<small>{item.text}</small></li>; })}</ul>
-        : <p className="desc">잡화점 진열대에서 산 물건은 대화를 마칠 때 선물할 수 있다.</p>}
-      <p className="hint">아침마다 헌금함에서 동전 {chapter1.rules.dailyCoins}닢을 받는다.</p>
+        : <p className="desc">비어 있음</p>}
+
     </section>
   </article>;
 }

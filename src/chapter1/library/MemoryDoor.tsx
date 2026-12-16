@@ -52,13 +52,13 @@ export function MemoryDoor({id, progress, open, leave}: Props) {
         {picked?.label ?? picked?.word ?? '　◇　'}</span>{door.after}</p>
       <div className="memory-echo" role="status">{!ready ? highGuard
         ? `경계도가 ${c.rules.vaultAt} 이하일 때 금서고가 열립니다.`
-        : '“'+door.echo+'”' : miss ? '잉크가 번진다. 그가 고백한 말을 다시 떠올려 보자.' : 'W · 숫자 키 또는 드래그로 파편 넣기　／　Enter 확정'}</div>
+        : '“'+door.echo+'”' : miss ? '잉크가 번진다.' : '“'+door.echo+'”'}</div>
       <div className="memory-words" aria-label="고해의 파편">
         {fragments.map((f,i)=><button key={f.id} disabled={!ready} draggable={ready}
           onDragStart={e=>e.dataTransfer.setData('text/plain',f.id)} aria-pressed={selected===f.id}
           onClick={()=>put(f.id)}><kbd>{i+1}</kbd>{f.label ?? f.word}</button>)}
       </div>
-      {!ready && <div className="memory-wait">이 문에 책갈피를 꽂았다. 다음 고해를 듣고 돌아오자.</div>}
+      {!ready && <div className="memory-wait">이 문에 책갈피를 꽂았다.</div>}
       <button className="memory-exit" onClick={leave}>고해실로 돌아가기</button>
       {ready && <button className="memory-open" disabled={!picked} onClick={submit}>봉인 풀기　◇</button>}
     </div>

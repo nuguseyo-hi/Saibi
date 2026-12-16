@@ -68,7 +68,7 @@ export function MaskGallery({ game, reduced }: { game: Chapter1Store; reduced: b
   const words = scene === 'intro' ? g.intro : scene === 'reply' ? g.mirror.reply : scene === 'voice' ? worn!.lines : undefined;
   const subject = x < 15 ? '거울 들여다보기' : x > 86 ? '무대 밖으로' : near
     ? seen(near) ? ending(near).title + ' 가면 들기' : '아직 보지 못한 결말'
-    : worn ? '기억 다시 보기' : '가면에 다가가세요';
+    : worn ? '기억 다시 보기' : '…';
 
   function show(next: Scene) { setIndex(0); setScene(next); pick(undefined); }
   function put(mask: Mask) { wear(mask); show('voice'); }
@@ -164,7 +164,7 @@ export function MaskGallery({ game, reduced }: { game: Chapter1Store; reduced: b
           <button onClick={() => { setX(9); show('mirror'); }}>← 거울</button>
           <div><button onClick={act} disabled={!picked && (near ? !seen(near) : !worn && x>=15 && x<=86)}>
             E　{picked ? ending(picked).title + ' 가면 씌우기' : subject}</button>
-            <small>← → 이동　·　가면을 인형에 끌거나 선택 후 씌우세요　·　Esc 취소</small></div>
+</div>
           <button onClick={() => { setX(92); show('exit'); }}>무대 밖으로 →</button>
         </div>
       </>}
@@ -176,7 +176,7 @@ export function MaskGallery({ game, reduced }: { game: Chapter1Store; reduced: b
         {memory?.text ?? words?.[index]}　◇</button>}
       {mirror && <div className="mh-verse" data-struck={scene === 'strike'}>
         {g.mirror.before} <button data-primary disabled={scene !== 'mirror'} onClick={() => show('strike')}>{g.mirror.target}</button> {g.mirror.after}
-        {scene === 'mirror' && <small><button className="mh-pen" {...piece(() => show('strike'), '.mh-verse > button')}>━━</button> 취소선을 단어에 끌거나 단어를 선택하세요　<button onClick={() => show('walk')}>돌아가기</button></small>}
+        {scene === 'mirror' && <small><button className="mh-pen" {...piece(() => show('strike'), '.mh-verse > button')}>━━</button> 　<button onClick={() => show('walk')}>돌아가기</button></small>}
       </div>}
       {scene === 'strike' && <img className="mh-hand" src={g.hand} alt="" />}
       {scene === 'exit' && <div className="mh-exit"><p>{g.exit}</p>

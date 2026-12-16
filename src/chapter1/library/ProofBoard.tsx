@@ -6,6 +6,7 @@ import { proof, sourceRecord } from './proof';
 import { stairs, wordText } from './stairs';
 
 interface Props {
+  blank:boolean; assisted:boolean;
   progress: Chapter1State;
   link: (step: string, source: string) => boolean;
   close: () => void;
@@ -27,7 +28,7 @@ function Echo({ text }: { text: string }) {
  * echoes the day line (only if that word was picked up); a wrong one snaps and can be tried again.
  * Linking saves the link and nothing else.
  */
-export function ProofBoard({ progress, link, close }: Props) {
+export function ProofBoard({ blank, assisted, progress, link, close }: Props) {
   const links = progress.proof?.links ?? [];
   const [picked, pick] = useState<number | null>(null);
   const [drag, setDrag] = useState<{ from: number; x: number; y: number } | null>(null);
@@ -55,7 +56,7 @@ export function ProofBoard({ progress, link, close }: Props) {
   const sourceOf = (step: string) => sources.findIndex(s => s.word === steps.find(x => x.id === step)!.word);
   function attempt(from: number, to: number) {
     pick(null);
-    if (links.includes(steps[from].id)) return;
+    if (blank || links.includes(steps[from].id)) return;
     if (!link(steps[from].id, sources[to].id)) setSnap({ from, to });
     board.current?.querySelector<HTMLButtonElement>('.board-answer:not([data-linked=true])')?.focus();
   }
@@ -64,7 +65,7 @@ export function ProofBoard({ progress, link, close }: Props) {
     return { x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100 };
   }
   function down(e: ReactPointerEvent<HTMLButtonElement>, i: number) {
-    if (e.button !== 0 || !e.isPrimary || links.includes(steps[i].id)) return;
+    if (blank || e.button !== 0 || !e.isPrimary || links.includes(steps[i].id)) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     setDrag({ from: i, ...local(e) });
   }
@@ -93,13 +94,13 @@ export function ProofBoard({ progress, link, close }: Props) {
     </svg>
     {steps.map((step, i) => {
       const linked = links.includes(step.id);
-      return <button key={step.id} className="board-answer" data-linked={linked} aria-pressed={picked === i}
+      return <button key={step.id} className="board-answer" disabled={blank} data-linked={linked} aria-pressed={picked === i}
         style={{ top: rowY(i, steps.length) + '%' }}
         onPointerDown={e => down(e, i)} onPointerMove={e => { if (drag && e.currentTarget.hasPointerCapture(e.pointerId)) setDrag({ ...drag, ...local(e) }); }}
         onPointerUp={up} onLostPointerCapture={() => setDrag(null)}
         onClick={e => { if (!e.detail && !linked) pick(picked === i ? null : i); }}
-        aria-label={`${step.question} ${wordText(step.word)}${linked ? ', 출처 확인됨' : ''}`}>
-        <small>{step.question}</small>{wordText(step.word)}
+        aria-label={`${step.question} ${blank?'◇':wordText(step.word)}${linked ? ', 출처 확인됨' : ''}`}>
+        <small>{step.question}</small>{blank?'◇':wordText(step.word)}
       </button>;
     })}
     {sources.map((source, j) => {
@@ -113,7 +114,10 @@ export function ProofBoard({ progress, link, close }: Props) {
         {record.echo && tied && <q><Echo text={record.echo} /></q>}
       </button>;
     })}
-    <footer>{links.length === steps.length ? '모든 답이 출처에 묶였다.　Esc 닫기'
-      : picked !== null ? '이을 출처를 고르세요　·　Esc 선택 취소' : '답을 출처로 끌어 실을 잇기　·　Tab·Enter로도 이을 수 있습니다　·　Esc 닫기'}</footer>
+    <footer>{assisted&&!blank && links.length<steps.length && <button onClick={()=>{
+      const i=steps.findIndex(s=>!links.includes(s.id));
+      if(i>=0)attempt(i,sourceOf(steps[i].id));
+    }}>✦　{proof.evidence.find(e=>e.id==='book')?.name}</button>}
+    <button onClick={close}>닫기</button></footer>
   </div>;
 }

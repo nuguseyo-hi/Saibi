@@ -124,7 +124,8 @@ export function decodeChapter1(raw: string, c: Chapter1Content = chapter1): Chap
   if (s.phase === 'finale' || post) {
     const f = s.finale;
     const allowed = new Set(finale.availableEndings(c, state).map(e => e.id));
-    if (!record(f) || Object.keys(f).length !== 3 || !uniqueOf(f.seenEndingIds, allowed)
+    if (!record(f) || Object.keys(f).length !== ('mark' in f?4:3)
+      || ('mark' in f && (typeof f.mark!=='number' || ![0,1,2].includes(f.mark))) || !uniqueOf(f.seenEndingIds, allowed)
       || (f.endingId !== null && (typeof f.endingId !== 'string' || !allowed.has(f.endingId)))) bad('결말');
     const { line, ending } = finale.finaleView(c, state);
     if (post && (!ending || line)) bad('회랑 진입');

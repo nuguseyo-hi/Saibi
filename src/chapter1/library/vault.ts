@@ -7,6 +7,7 @@ export const atSource = (x: number) => vault.slots.findIndex(slot => Math.abs(x 
 export interface Page {
   fields: EditState[];
   history: number[];
+  mark?: number;
 }
 export const blankPage: Page = {
   fields: vault.slots.map(() => ({ crossed: false, word: 'hidden' })),

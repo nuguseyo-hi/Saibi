@@ -89,3 +89,17 @@
 @keyframes ink-demo{from{scale:0 1}}
 @keyframes quill-fall{from{translate:1em -5em;rotate:32deg;opacity:0}}
 @keyframes seal-hit{from{scale:1.45;opacity:0;rotate:-9deg}}
+.scene-dungeon .lesson{width:43cqw;word-break:keep-all;line-height:1.6}
+.power-sample{position:relative;background:#eddbb6;color:#382017;padding:.32em 1.4em;margin:.6em 0;font-size:1.14em}
+.power-sample b{display:inline-block;color:#8e2632;border-bottom:1px solid;width:3.4em}
+.lesson[data-kind=swap] b:first-of-type{transform:translateX(3.4em)}
+.lesson[data-kind=swap] b+b{transform:translateX(-3.4em)}
+.power-sample svg{position:absolute;width:3em;right:-1em;bottom:-.7em;fill:#f0dab4;stroke:#972225;transform:rotate(-16deg)}
+.prologue-app:not(.reduced-effects) .lesson[data-kind=insert] b{animation:word-land 1.3s both}
+.prologue-app:not(.reduced-effects) .lesson[data-kind=swap] b{animation:word-cross 1.6s both}
+.prologue-app:not(.reduced-effects) .lesson[data-kind=swap] b+b{animation-name:word-return}
+.prologue-app:not(.reduced-effects) .power-sample svg{animation:word-stamp 1.2s both}
+@keyframes word-land{0%,25%{opacity:0;transform:translateY(-3em)}80%{transform:translateY(.14em)}}
+@keyframes word-cross{0%,30%{transform:none}65%{transform:translate(1.7em,-1em)}}
+@keyframes word-return{0%,30%{transform:none}65%{transform:translate(-1.7em,1em)}}
+@keyframes word-stamp{0%,50%{opacity:0;scale:3}80%{scale:.8}}

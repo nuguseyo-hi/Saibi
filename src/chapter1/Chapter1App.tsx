@@ -58,7 +58,6 @@ function MapScreen({ openBook, openPeople, back }: { back: () => void; openBook:
       <div><button onClick={back}>← 개인실</button><button onClick={openBook}>단서 수첩 {p.clues.length}</button><span className="c1-coins">동전 {p.coins}</span><button onClick={openPeople}>인물 수첩 {metNpcs(chapter1, p).length}</button></div>
       <button className="pro-main-button" onClick={game.beginNight}>밤 · 고해실로 가기</button>
     </div>
-    {!evening && <small className="c1-note">장소에서 나오면 다음 시간대로 넘어갑니다. 지금 밤으로 넘어가면 남은 시간대는 사라집니다.</small>}
   </section>;
 }
 
@@ -85,7 +84,7 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
     const timer = window.setTimeout(() => setNotes([]), 3600);
     return () => window.clearTimeout(timer);
   }, [notes]);
-  const [near, setNear] = useState<string | null>(null), [loaded, setLoaded] = useState(false), [loadError, setLoadError] = useState(false);
+  const [loaded, setLoaded] = useState(false), [loadError, setLoadError] = useState(false);
   const live = useRef({ convo, reduced }); live.current = { convo, reduced };
   const [shopOpen, setShopOpen] = useState(false), [giving, setGiving] = useState(false);
   const talk = (who: string) => {
@@ -110,7 +109,7 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
       const scene: TownScene = new TownScene({
         location, slot: s.slot, resumeWho: s.pendingTalk?.who, occupants: occupants(chapter1, s, location.id), npc: id => chapter1.npcs.find(n => n.id === id), object: id => chapter1.objects.find(o => o.id === id),
         label: id => entityLabel(store.getState().progress!, id), paused, reduced: () => live.current.reduced,
-        near: id => { if (!disposed) setNear(id); }, interact: id => talkRef.current(id), exit: () => store.getState().leave(),
+        near: () => {}, interact: id => talkRef.current(id), exit: () => store.getState().leave(),
         ready: () => { if (!disposed) { setLoaded(true); resumeWalking(); } },
       });
       phaser = new Phaser.Game({ type: Phaser.AUTO, parent: element, input: stageInput(element), width: 1280, height: 720, backgroundColor: '#18131b',
@@ -119,7 +118,7 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
     return () => { document.removeEventListener('close', resumeWalking, true); disposed = true; phaser?.destroy(true); element.replaceChildren(); };
   }, [location.id]);
   const line = convo?.line;
-  const atEnd = convo?.atEnd;
+
   const showChoices = !!convo?.choices;
   const next = () => {
     if (!p.pendingTalk || showChoices || store.getState().progress !== p) return;
@@ -141,7 +140,6 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [!!convo]);
-  const nearLabel = near === null ? null : near === '__exit' ? '나가기' : entityLabel(p, near);
   const talker = line && chapter1.npcs.find(n => n.id === line.speaker);
   const portrait = talker?.townPortraits?.[line?.expression ?? 'neutral'] ?? talker?.townPortraits?.neutral;
   return <section className="c1-location" data-talking={!!convo}>
@@ -153,7 +151,6 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
     {!convo && <button className="town-leave" onClick={game.leave}>← 지도 · {chapter1.rules.slots[p.slot + 1] ?? '해 질 녘'}으로</button>}
     {!loaded && !loadError && <p className="c1-loading">장소를 펼치는 중…</p>}
     {loadError && <p role="alert" className="c1-alert">장소를 불러오지 못했습니다. 새로고침해 주세요.</p>}
-    <p className="c1-hint">{convo ? '' : nearLabel ? `E · ${nearLabel}${near === '__exit' ? '' : ' 살펴보기 / 말 걸기'}` : 'A / D　또는　← / →　걷기　　 E　대화 · 조사'}</p>
     {shopOpen && <ShopDialog progress={p} buy={game.buy} close={() => setShopOpen(false)} />}
     {notes.length > 0 && <ul className="c1-feedback" role="status">{notes.map(n => <li key={n}>{n}</li>)}</ul>}
     {convo && line && <div className="c1-talk">
@@ -175,7 +172,7 @@ function LocationScreen({ reduced }: { reduced: boolean }) {
           game.collectWord(id);
           if (store.getState().progress!.words.includes(id)) setNotes([`단어 · ${chapter1.words.find(w => w.id === id)!.text}`]);
         }} /> : undefined}
-        hint={showChoices ? '대답을 고르세요.' : atEnd ? '대화를 마치려면 다음 · Enter' : undefined} />
+        hint="" />
     </div>}
   </section>;
 }
@@ -253,8 +250,7 @@ function NightScreen() {
       <DialogueBox node={reply ? lineNode(reply, `reply-${replyIndex}`) : node}
         speaker={speakerName(p, reply?.speaker ?? node.speaker)} onNext={next}
         disabledNext={!reply && (mode === 'end' || naming)}
-        hint={reply ? undefined : naming ? '고해자를 선택하세요.' : hasOffers ? '단서를 꺼내거나, 그대로 다음으로 넘어가세요.'
-          : mode === 'end' ? '고해를 마치면 다음 날 아침이 됩니다.' : undefined} />
+        hint="" />
       {game.actionError && <p role="alert" className="c1-alert">{game.actionError}</p>}
     </div>
   </section>;

@@ -1,3 +1,4 @@
+import {canSpeak, type Cut} from './directions.ts';
 import { chapter1 } from '../content.ts';
 
 export const recital = chapter1.library.recital;
@@ -39,12 +40,12 @@ export type Performance = 'applause' | 'struck' | 'held' | 'recalled' | 'swapped
 type Move = 'strike' | 'collect' | 'swap' | 'seal' | 'undo' | { insert: string };
 const order: Performance[] = ['applause', 'struck', 'held', 'recalled', 'swapped', 'sealed'];
 
-export function perform(state: Performance, move: Move, near: number | string | null, heard: string[]): Performance {
+export function perform(state: Performance, move: Move, near: number | string | null, heard: string[], cuts: Cut[] = []): Performance {
   if (state === 'sealed') return state;
   if (move === 'undo') return order[Math.max(0, order.indexOf(state) - 1)];
   if (near === 0 && state === 'applause' && move === 'strike') return 'struck';
   if (near !== lectern) return state;
-  if (state === 'struck' && move === 'collect') return 'held';
+  if ((state === 'struck' || (state==='applause' && canSpeak(cuts))) && move === 'collect') return 'held';
   if (state === 'held' && typeof move === 'object' && move.insert === recital.fragment && heard.includes(move.insert)) return 'recalled';
   if (state === 'recalled' && move === 'swap') return 'swapped';
   if (state === 'swapped' && move === 'seal') return 'sealed';

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type Phaser from 'phaser';
 import { chapter1 } from '../content';
 import type { Chapter1State } from '../rules';
+import { Direction, Imprint, useDirection } from './Direction';
 import { stageInput } from '../../prologue/stageInput';
 import { powers } from '../../prologue/DungeonHud';
 import { heard } from './memories';
@@ -29,7 +30,7 @@ const fragmentWord = (id: string) => chapter1.memories.fragments.find(f => f.id 
 export function ProofRoom({ progress, reduced, leave, enter, examine, link, engrave }: Props) {
   const done = engraved(progress);
   const p = progress.proof ?? { evidence: [], links: [] };
-  const ready = done || podiumReady(chapter1, progress);
+
   const canName = named(chapter1, progress);
   const knowsBook = heard(chapter1, progress).some(f => f.id === 'book');
   const stage = useRef<HTMLDivElement>(null);
@@ -49,10 +50,15 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
   const shown: PodiumEdit[] = done ? ['strike', ...proof.podium.confession.slots.map(id => `insert:${id}` as const), 'swap'] : edits;
 
   const playing = status === 'ready';
-  const live = useRef({ frozen: true, armed: false, strikable: false, open: done, reduced });
+  const ink=useDirection('proof', playing&&!done&&!script&&!paused&&!board&&!tool,edits.length?1:0);
+  const hidden=ink.cuts.includes('prove'), blank=ink.cuts.includes('solution');
+  const ready = done || (!hidden&&!blank&&podiumReady(chapter1, progress));
+  const [stamp,imprint]=useState(false);
+  const live = useRef({ fewer:false, frozen: true, armed: false, strikable: false, open: done, reduced });
   live.current = {
     frozen: !playing || paused || !focused || !!script || board || !!tool,
-    armed: !done && attacksArmed(chapter1, progress), strikable: !done && ready && edits.length === 0, open: done, reduced,
+    fewer:ink.cuts.includes('everyone'),
+    armed: !hidden && !done && attacksArmed(chapter1, progress), strikable: ink.cuts.length<2 && !done && ready && edits.length === 0, open: done, reduced,
   };
 
   function play(key: string | null, lines: Line[]) {
@@ -74,6 +80,7 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
         ready: () => { if (!disposed) setStatus(s => s === 'loading' ? 'ready' : s); },
         failed: fail,
         nearby: place => { if (!disposed) setNear(place); },
+        fewer: () => live.current.fewer,
         armed: () => live.current.armed,
         strikable: () => live.current.strikable,
         strike: () => { if (!disposed) strike(); },
@@ -121,8 +128,8 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
       play(null, told.current.has('memory') ? lines : [...lines, ...say(proof.narration.memory)]);
       told.current.add('memory');
     }
-    else if (near === 'board') setBoard(true);
-    else if (near.startsWith('evidence:')) {
+    else if (near === 'board' && !hidden) setBoard(true);
+    else if (!hidden && near.startsWith('evidence:')) {
       const e = proof.evidence.find(x => `evidence:${x.id}` === near)!;
       const fresh = !p.evidence.includes(e.id);
       if (fresh && !done) examine(e.id);
@@ -136,7 +143,7 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
     }
     else if (near === 'gate') {
       if (done) enter();
-      else play(null, [{ speaker: '', text: canName ? proof.podium.hint : proof.nameless[1] }]);
+      else if(!canName)play(null, [{ speaker: '', text: proof.nameless[1] }]);
     }
   }
 
@@ -184,7 +191,7 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
     if (tool !== 'C' || !podiumDone(edits) || done) return;
     setTool(null);
     stage.current?.focus();
-    engrave();
+    engrave();imprint(true);
     play(null, say(proof.narration.engrave));
   }
 
@@ -196,17 +203,7 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
     F: near === 'podium' && !done && proof.podium.confession.slots.every(s => edits.includes(`insert:${s}`)) && !edits.includes('swap'),
     C: near === 'podium' && !done && podiumDone(edits),
   };
-  const swapped = shown.includes('swap');
-  const named2 = proof.podium.confession.slots.every(s => shown.includes(`insert:${s}`));
-  const hint = tool === 'F' ? '두 단어를 끌어 잇거나 차례로 선택　·　Esc 취소' : !focused ? '화면을 클릭하거나 Tab 키로 탐색을 재개하세요'
-    : near === 'podium' ? done ? proof.podium.seal
-      : !ready ? '모든 증언을 살피고, 칠판의 답을 출처에 이어야 연단이 깨어납니다'
-      : edits.length === 0 ? 'Q 유지　·　‘스스로’와 ‘이해했다’를 한 번에 긋기 / Enter'
-      : !named2 ? 'W　고해의 파편 불러오기　　R　되돌리기'
-      : !swapped ? 'F　두 단어 연결하기　　R　되돌리기' : 'C　각인 살펴보기　　R　되돌리기'
-    : near && near !== 'back' && near !== 'gate' ? 'E　조사' : 'A D / ← →　이동　　Space　점프　　E　조사　　Esc　일시정지';
-
-  return <section className="archive proof-hall" aria-label={chapter1.library.title} data-reduced={reduced}>
+  return <section className="archive proof-hall" onKeyDownCapture={ink.key} aria-label={chapter1.library.title} data-reduced={reduced}>
     <div className="archive-stage">
       <div className="archive-world" ref={stage} tabIndex={0} aria-label="증명의 강의실. 방향키로 이동, Space로 점프, E로 조사"
         onPointerDown={() => stage.current?.focus()} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
@@ -226,19 +223,23 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
             if (e.key === 'Enter' && live.current.strikable && near === 'podium') { e.preventDefault(); strike(); }
             return;
           }
+          if(e.code==='KeyR'&&ink.cuts.length){ink.undo();return;}
+          if(e.code==='KeyQ'&&ink.active)return;
           if (podiumKey(e.code)) { e.preventDefault(); return; }
           const power = powerKey(e.code);
           if (power && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); fire(power); return; }
           if (['e', 'E', 'Enter'].includes(e.key)) { e.preventDefault(); interact(); }
         }} />
+      <Direction ink={ink}/>
+      {stamp&&<Imprint text={proof.podium.seal}/>}
       <div className="archive-heading"><small>{chapter1.library.title}</small><h2>{proof.title}</h2></div>
       <button className="archive-return" onClick={leave}>고해실로 돌아가기</button>
       {playing && <div className="passage proof-layer" data-tool={tool}>
         <div className="passage-pages">
           <Plate x={proof.sheet.x} y={290} name={proof.sheet.name} near={near === 'sheet'} />
-          <Plate x={proof.board.x} y={150} name={proof.board.name} near={near === 'board'}
-            note={`${p.links.length || (done ? proof.board.sources.length : 0)} / ${proof.board.sources.length}`} />
-          {proof.evidence.map(e => <Plate key={e.id} x={e.x} y={e.id === 'ink' ? 366 : e.id === 'book' ? 355 : 395} name={evidenceName(e.id, e.name)} place={e.place}
+          {!hidden && <Plate x={proof.board.x} y={150} name={proof.board.name} near={near === 'board'}
+            note={`${p.links.length || (done ? proof.board.sources.length : 0)} / ${proof.board.sources.length}`} />}
+          {!hidden && proof.evidence.map(e => <Plate key={e.id} x={e.x} y={e.id === 'ink' ? 366 : e.id === 'book' ? 355 : 395} name={evidenceName(e.id, e.name)} place={e.place}
             near={near === `evidence:${e.id}`} seen={done || p.evidence.includes(e.id)} />)}
           <Podium thread={tool === 'F' ? <SwapThread words={proof.podium.swap.from.split(' ')} commit={swap} cancel={closeSwap} /> : null} edits={shown} ready={ready} near={near === 'podium'} miss={miss} />
           <Plate x={proof.gate.x} y={250} name={done ? recital.title : proof.gate.name} near={near === 'gate'} />
@@ -250,16 +251,16 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
           })}
         </aside>}
         {tool === 'W' && <div className="proof-fragments" role="listbox" aria-label="고해의 파편">
-          <small>빈칸에 넣을 말　·　Esc 닫기</small>
+          <small>고해의 파편</small>
           {offered.map((f, i) => <button key={f.id} disabled={shown.includes(`insert:${f.id}`)} onClick={() => insert(f.id)}>{i + 1}　{f.label ?? f.word}</button>)}
         </div>}
         {tool === 'C' && <div className="seal-preview" role="dialog" aria-label="각인 확인">
           <p>{proof.podium.seal}</p>
-          <small>{proof.podium.hint}</small>
+
           <div><button onClick={() => { setTool(null); stage.current?.focus(); }}>취소 · Esc</button><button autoFocus onClick={confirm}>각인 · Enter</button></div>
         </div>}
       </div>}
-      {playing && board && <ProofBoard progress={progress} link={link} close={() => { setBoard(false); stage.current?.focus(); }} />}
+      {playing && board && <ProofBoard blank={blank} assisted={ink.cuts.includes('direct') && knowsBook} progress={progress} link={link} close={() => { setBoard(false); stage.current?.focus(); }} />}
       {playing && (paused ? <button className="archive-resume" onClick={() => { setPaused(false); stage.current?.focus(); }}>탐색 계속하기</button>
         : script ? <button className="archive-narrator proof-line" onClick={advance} aria-live="polite">
           {script[at].speaker && <b>{script[at].speaker}</b>} {script[at].tag && <i>{script[at].tag}</i>} {script[at].text} <small>E　◇</small>
@@ -267,7 +268,7 @@ export function ProofRoom({ progress, reduced, leave, enter, examine, link, engr
         : !board && (!tool || tool === 'F') && <>
           {(near === 'back' || (near === 'gate' && done)) && <button className={'archive-action ' + (near === 'back' ? 'back' : 'gate')} onClick={interact}>
             <kbd>E</kbd> {near === 'back' ? '고해실로 돌아가기' : recital.title + ' 진입'}</button>}
-          <div className="archive-help" aria-live="polite">{hint}</div>
+
         </>)}
       {playing && !script && misfire}
       {whisper && !script && <p className="proof-whisper" aria-live="polite"><b>{proof.speakers.narrator}</b> {whisper}</p>}

@@ -1,3 +1,6 @@
+import { Direction, Imprint, useDirection } from './Direction';
+import { canSpeak, directions, vaultMark, type Cue } from './directions';
+import { text } from './passage';
 import { MemoryDoor } from './MemoryDoor';
 import type { Chapter1State } from '../rules';
 import type { DoorId } from '../content';
@@ -55,22 +58,23 @@ export function LibraryEntrance(props: LibraryProps) {
       : room === 'proof' ? <ProofRoom key={room} progress={props.progress} reduced={props.reduced} leave={props.leave}
         examine={props.examine} link={props.link} enter={() => enter('recital', 0)}
         engrave={() => { props.engrave(); setRevisit('proof'); /* stay for the closing lines; the gate now opens */ }} />
-      : <Room sealRecital={() => { props.reach('vault'); setRevisit('recital'); }} key={room} room={room} enter={enter} {...props} />}
+      : <Room sealStairs={count=>{ props.finishStairs(count);setRevisit('stairs'); }} sealRecital={() => { props.reach('vault'); setRevisit('recital'); }} key={room} room={room} enter={enter} {...props} />}
     <ArchiveBookmarks current={room} destinations={available} visit={visit} />
   </>;
 }
 
-function Room({ progress, sealed, seal, room, enter, reduced, leave, finish, sealRecital }: LibraryProps & {
-  sealRecital: () => void; room: Exclude<RoomId, 'proof'>; enter: (room: Exclude<RoomId,'entrance'>, count: number) => void;
+function Room({ progress, sealed, seal, room, enter, reduced, leave, finish, sealStairs, sealRecital }: LibraryProps & {
+  sealStairs:(count:number)=>void; sealRecital: () => void; room: Exclude<RoomId, 'proof'>; enter: (room: Exclude<RoomId,'entrance'>, count: number) => void;
 }) {
   const stacks = room === 'vault';
   const [page, reviseText] = useReducer(revisePage, blankPage);
   const upstairs = room === 'stairs';
   const concert = room === 'recital';
   const title = stacks ? vault.title : concert ? recital.title : upstairs ? art.next : art.entrance;
-  const [count, setCount] = useState(0);
-  const [finished, setFinished] = useState(false);
-  const [claimDraft, reviseClaimDraft] = useReducer(reviseClaim, 'claim');
+  const passed=upstairs&&bookmarks(progress.door).includes('proof');
+  const [count, setCount] = useState(passed?stairs.steps.length:0);
+  const [finished, setFinished] = useState(passed);
+  const [claimDraft, reviseClaimDraft] = useReducer(reviseClaim, passed?'engraved':'claim');
   const [claimTool, setClaimTool] = useState<ClaimTool>(null);
   const [misfire, fire] = useMisfire();
   const narration = stacks ? vault.narration : concert ? recital.narration : upstairs ? stairs.narration : art.narration;
@@ -101,7 +105,7 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish, sea
     if (claimTool !== 'C' || claimDraft !== 'placed' || paused || near !== 'claim') return;
     reviseClaimDraft('engrave');
     setClaimTool(null);
-    setFinished(true);
+    setFinished(true); sealStairs(count); imprint(stairs.claim.seal);
     setLine(0);
     stage.current?.focus();
   }
@@ -117,19 +121,31 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish, sea
     stage.current?.focus();
   }
   function confirmSeal() {
-    if (tool === 'C' && !paused && near === 'C') seal(passage);
+    if (tool === 'C' && !paused && near === 'C') { seal(passage); imprint(text.oath); }
     closeTool();
   }
+  const [zone,setZone] = useState<Cue>('audience');
+  const [weight,setWeight] = useState(0);
+  const [preview,previewVault] = useState(false);
+  const [stamp,imprint] = useState('');
   const play = useRecital(progress, near, () => stage.current?.focus(), () => {
-    sealRecital();
+    sealRecital(); imprint(directions.stamp);
     setLine(0);
   });
   const unlocked = play.state === 'sealed';
   const quiet = concert && (unlocked || play.state === 'swapped');
   const intro = opening && !reduced;
   const playing = status === 'ready' && !intro;
-  const live = useRef({ reduced, steps, play, quiet, passage, claim: claimDraft, frozen: true });
-  live.current = { reduced, steps, play, quiet, passage, claim: claimDraft, frozen: !!play.tool || !!tool || !!claimTool || (finished && !upstairs) || !playing || paused || !focused || line !== null };
+  const editing = !!play.tool || !!tool || !!claimTool || preview || paused || line!==null;
+  const locked = entrance?sealed:concert?unlocked:finished;
+  const ink = useDirection(concert?zone:stacks?'vault':upstairs?'stairs':'entrance',
+    playing && !editing && !locked, stacks?page.fields.filter(f=>f.crossed).length:
+    upstairs && claimDraft!=='claim' ? 1 : entrance && !['book','deny'].includes(passage)?1:0);
+  const cuts=ink.cuts;
+  const mark=vaultMark(cuts);
+  const written=mark<0?page:{...page,mark};
+  const live = useRef({ reduced, steps, cuts, quiet, passage, claim: claimDraft, frozen: true });
+  live.current = { reduced, steps:upstairs&&cuts.includes("flight")?0:steps, cuts, quiet, passage, claim: claimDraft, frozen: preview || !!play.tool || !!tool || !!claimTool || (finished && !upstairs) || !playing || paused || !focused || line !== null };
 
   useEffect(() => {
     let disposed = false, game: Phaser.Game | undefined;
@@ -140,13 +156,14 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish, sea
       const scene = new LibraryScene({
         room,
         draft: () => live.current.passage,
-        strike: () => { if (!disposed) reviseDraft('strike'); },
+        strike: () => { if (!disposed && !live.current.cuts.length) reviseDraft('strike'); },
         claim: () => live.current.claim,
-        strikeClaim: () => { if (!disposed) reviseClaimDraft('strike'); },
+        strikeClaim: () => { if (!disposed && live.current.cuts.length<2) reviseClaimDraft('strike'); },
         pan: x => host.parentElement?.style.setProperty('--pan', (-x / 12.8).toFixed(3) + '%'),
         quiet: () => live.current.quiet,
-        canDeny: () => live.current.play.state === 'applause',
-        deny: () => live.current.play.move('strike'),
+        cuts: () => live.current.cuts,
+        zone: setZone,
+        medals: setWeight,
         steps: () => live.current.steps,
         paused: () => live.current.frozen || document.hidden || document.activeElement !== host,
         reduced: () => live.current.reduced,
@@ -184,6 +201,7 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish, sea
 
   function alter(action: PageAction) {
     if (!stacks || paused || finished) return;
+    if(action.type==='strike' && cuts.length+page.fields.filter(f=>f.crossed).length>=3)return;
     reviseText(action);
     stage.current?.focus();
   }
@@ -192,24 +210,40 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish, sea
     stage.current?.focus();
     if (line !== null) setLine(line + 1 < narration.length ? line + 1 : null);
     else if (stacks && near === 'book') {
-      if (finished) finish(page);
-      else if (complete(page)) { setFinished(true); setLine(0); }
+      if (complete(page)) previewVault(true);
     }
     else if (stacks && typeof near === 'number') alter({ type: 'collect', index: near });
     else if (near === 'book') { reviseDraft('read'); setLine(0); }
-    else if (concert && near === lectern) play.move('collect');
+    else if (concert && near === lectern && canSpeak(cuts)) play.move('collect', cuts);
     else if (near === 'gate' && !concert) enter(upstairs ? 'proof' : 'stairs', count);
     else if (near === 'gate' && unlocked) enter('vault', count);
     else if (near === 'back') leave();
   }
   const resume = () => { setPaused(false); stage.current?.focus(); };
-  return <section className="archive" aria-label={art.title}>
+  return <section className="archive" data-reduced={reduced} onKeyDownCapture={ink.key} aria-label={art.title}>
     <div className="archive-stage">
       <div className="archive-world" ref={stage} tabIndex={0} aria-label="서고 탐색. 방향키로 이동, Space로 점프, E로 조사"
         onPointerDown={() => stage.current?.focus()} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         onKeyDown={e => {
           if (e.repeat || !playing) return;
-          if (concert && !paused && line === null && !e.altKey && !e.ctrlKey && !e.metaKey && play.key(e)) {
+          if(preview)return;
+          if(ink.active && e.code==='KeyR' && cuts.length && !(concert && near===lectern && canSpeak(cuts) && play.state!=='applause') && !(stacks&&page.history.length)) {
+            ink.undo();return;
+          }
+          if(ink.active && e.code==='KeyQ')return;
+          if(ink.held && stacks && e.key==='Enter'){
+            const index=page.fields.findIndex(f=>!f.crossed);
+            if(index>=0)alter({type:'strike',index});
+            return;
+          }
+          if(ink.active && stacks && e.code==='KeyW'){
+            const i=page.fields.findIndex(f=>f.word==='held'&&f.crossed);
+            if(i>=0)alter({type:'insert',index:i,wordId:vault.slots[i].id});
+            else fire('W');
+            return;
+          }
+          if(stacks && !editing && !finished && near==='book' && complete(page) && e.code==='KeyC'){previewVault(true);return;}
+          if (concert && !paused && canSpeak(cuts) && line === null && !e.altKey && !e.ctrlKey && !e.metaKey && play.key(e)) {
             e.preventDefault();
             return;
           }
@@ -226,7 +260,7 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish, sea
           }
           if (upstairs && near === 'claim' && !paused && line === null) {
             if (e.currentTarget.classList.contains('denying')) {
-              if (e.key === 'Enter') { e.preventDefault(); claimEdit('strike'); }
+              if (e.key === 'Enter' && cuts.length<2) { e.preventDefault(); claimEdit('strike'); }
               return;
             }
             if (e.code === 'KeyW' && claimDraft === 'struck') { setClaimTool('W'); return; }
@@ -246,7 +280,7 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish, sea
           }
           if (entrance && !paused && line === null) {
             if (e.currentTarget.classList.contains('denying')) {
-              if (e.key === 'Enter') reviseDraft('strike');
+              if (e.key === 'Enter' && !cuts.length) reviseDraft('strike');
               return;
             }
             if ((near === 'W' || near === 'F' || near === 'C') && e.code === 'Key'+near) { setTool(near); return; }
@@ -255,14 +289,13 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish, sea
           if (e.key === 'Escape') { setPaused(!paused); return; }
           // Any power, any time: a key the room did not use just misfires.
           const power = powerKey(e.code);
-          if (power && !paused && line === null && !e.ctrlKey && !e.metaKey && !e.altKey) {
-            const used = stacks && !finished && (power === 'Q' || power === 'W');
-            if (!used) { fire(power); return; }
+          if (power && !editing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            fire(power); return;
           }
-          if (stacks && !paused && !finished) {
+          if (stacks && !editing && !finished) {
             const key = e.key.toLowerCase();
             if (key === 'r') alter({ type: 'restore' });
-            if (key === 'q' || key === 'w') alter({ type: 'strike', index: key === 'q' ? 0 : 1 });
+
             if (key === '1' || key === '2') {
               const index = Number(key) - 1;
               alter({ type: 'insert', index, wordId: vault.slots[index].id });
@@ -271,14 +304,21 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish, sea
           if (!paused && ['e','E','Enter'].includes(e.key)) { e.preventDefault(); interact(); }
         }} />
       <div className="archive-heading"><small>{art.title}</small><h2>{title}</h2></div>
-      <button className="archive-return" onClick={stacks && finished ? () => finish(page) : leave}>{stacks && finished ? '마지막 고해로' : '고해실로 돌아가기'}</button>
+      <button className="archive-return" onClick={leave}>고해실로 돌아가기</button>
       {playing && <>
-        {stacks && <ForbiddenStacks key={String(paused) + page.fields.map(f => f.word + f.crossed).join()} page={page} near={near} disabled={paused || finished}
+        <Direction ink={ink}/>
+        {stamp && <Imprint text={stamp}/>}
+        {preview && !paused && <div className="seal-preview" role="dialog" aria-label="각인" onKeyDown={e=>{if(e.key==='Escape'){previewVault(false);stage.current?.focus();}}}>
+          <p>{mark<0?vault.closing:directions.marks[mark]}</p>
+          <div><button onClick={()=>{previewVault(false);stage.current?.focus();}}>취소</button>
+          <button autoFocus onClick={()=>{finish(written);}}>각인</button></div>
+        </div>}
+        {stacks && <ForbiddenStacks key={String(paused) + page.fields.map(f => f.word + f.crossed).join()} page={page} aiming={ink.held} near={near} disabled={preview || paused || finished}
           reduced={reduced} alter={alter} interact={interact} />}
-        {upstairs && <BorrowedStairs count={count} known={progress.words} near={near === 'step'} reduced={reduced} disabled={paused} finished={finished}
+        {upstairs && <BorrowedStairs cuts={cuts} count={count} known={progress.words} near={near === 'step'} reduced={reduced} disabled={paused} finished={finished}
           advance={() => { setCount(count + 1); stage.current?.focus(); }} />}
-        {concert && <RecitalStage play={play} busy={paused || line !== null} />}
-        {upstairs && count === stairs.steps.length && claimDraft !== 'engraved' && !paused && line === null && <StairClaim draft={claimDraft} near={near === 'claim'}
+        {concert && <RecitalStage strike={ink.held && zone==='audience' ? ()=>ink.strike(4) : undefined} cuts={cuts} weight={weight} play={play} busy={paused || line !== null} />}
+        {upstairs && !cuts.includes('flight') && count === stairs.steps.length && claimDraft !== 'engraved' && !paused && line === null && <StairClaim draft={claimDraft} near={near === 'claim'}
           tool={claimTool} heard={heard(chapter1, progress).map(f => f.id)} edit={claimEdit} open={t => { setClaimTool(t); if (!t) stage.current?.focus(); }} engrave={engraveClaim} />}
         {entrance && !paused && line === null && <PassageHud draft={passage} near={near} tool={tool}
           edit={apply} confirm={confirmSeal} cancel={closeTool} />}
@@ -288,16 +328,13 @@ function Room({ progress, sealed, seal, room, enter, reduced, leave, finish, sea
           </button> : <>
             {(near === 'back' || near === 'gate' || near === 'book') && (!stacks || near !== 'book' || complete(page)) && <button className={'archive-action ' + near} onClick={interact}
               disabled={near === 'gate' && concert && !unlocked}>
-              {near === 'gate' && concert && !unlocked ? '← 연단에서 낭독을 마치세요' : <>
-                <kbd>E</kbd> {stacks && near === 'book' ? (finished ? '고해실로 돌아가기' : '마지막 문장 확정')
+              {near === 'gate' && concert && !unlocked ? '◆' : <>
+                <kbd>E</kbd> {stacks && near === 'book' ? '마지막 문장'
                   : near === 'book' ? '책 조사하기'
                   : near === 'gate' && concert ? vault.title + ' 봉인으로'
                   : near === 'gate' ? (upstairs ? stairs.next : art.next) + ' 진입' : '고해실로 돌아가기'}
               </>}
             </button>}
-            {upstairs && (count < stairs.steps.length || claimDraft === 'engraved') && <div className="archive-help">{count < stairs.steps.length
-              ? near === 'step' ? '책에서 답을 옮기거나 모르는 낱말은 윤곽으로 추론하기' : '→　계단 앞까지 다가가 답을 놓기　·　← → 이동　·　Space 점프'
-              : !finished ? '→　계단을 올라 빛나는 문으로' : focused ? 'A D  /  ← →　이동　　 Space　점프　　 E　조사　　 Esc　일시정지' : '화면을 클릭하거나 Tab 키로 탐색을 재개하세요'}</div>}
           </>}
       </>}
       {playing && misfire}

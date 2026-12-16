@@ -111,3 +111,28 @@ test('회랑 가면이 빠지거나 중복되거나 잘못된 파일을 참조�
     assert.throws(() => parseChapter1(data), /gallery/);
   }
 });
+
+test('금서고 각인 직후와 최종 응답 때 새로고침해도 선택한 목소리와 기록이 유지된다',()=>{
+  for(const mark of [0,1,2]){
+    const {storage,saved}=setup();
+    const original=JSON.parse(saved());
+    original.state.entranceSealed=true;
+    original.state.log=c.scenario.nodes.filter(n=>["n1_1","n2_2","n2_3","n3_1"].includes(n.id)).flatMap(n=>'text' in n?[{speaker:n.speaker,text:n.text}]:[]);
+    original.state.door={id:'vault',open:true};
+    original.version=5;
+    original.state.finale=null;
+    storage.setItem('',JSON.stringify(original));
+    const game=createChapter1Store(storage).getState();
+    game.beginFinale({...page,mark});
+    assert.equal(decodeChapter1(saved()).finale?.mark,mark);
+    for(const i of c.library.vault.narration.keys())game.advanceFinale('vault_'+i);
+    for(const line of c.finale.lines)game.advanceFinale(line.id);
+    game.answerFinale('faith');
+    const p=decodeChapter1(saved());
+    assert.equal(p.finale?.endingId,'faith');
+    assert.notEqual(p.log.at(-1)?.text,c.finale.endings[0].lines[0].text);
+    const bad=JSON.parse(saved());
+    bad.state.finale.mark=3;
+    assert.throws(()=>decodeChapter1(JSON.stringify(bad)));
+  }
+});

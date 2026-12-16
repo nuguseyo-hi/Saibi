@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import type { Cut } from './directions';
+import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { chapter1 } from '../content';
 import { accepts, left, stairs, top, width, wordText } from './stairs';
@@ -19,6 +20,7 @@ function chime(index: number) {
 }
 
 interface Props {
+  cuts: Cut[];
   count: number;
   /** The priest stands at the edge of the unfinished flight: only then does the blank take an answer. */
   near: boolean;
@@ -30,7 +32,7 @@ interface Props {
   advance: () => void;
 }
 
-export function BorrowedStairs({ count, known, near, finished, reduced, disabled, advance }: Props) {
+export function BorrowedStairs({ cuts, count, known, near, finished, reduced, disabled, advance }: Props) {
   const [guess, setGuess] = useState(false);
   const [selected, select] = useState('');
   const [wrong, setWrong] = useState(false);
@@ -39,10 +41,22 @@ export function BorrowedStairs({ count, known, near, finished, reduced, disabled
   const current = stairs.steps[count];
   const words = known.map(id => ({ id, answer: wordText(id) }));
 
+  const [shaky,shake]=useState<Record<number,string>>({});
+  const [late,expire]=useState(false);
+  const timed=!cuts.includes('flight') && near && !!current && !disabled && !cuts.includes('deadline');
+  useEffect(()=>{
+    if(!timed){expire(false);return;}
+    if(late){const reset=setTimeout(()=>expire(false),1400);return ()=>clearTimeout(reset);}
+    const timer=setTimeout(()=>{select('');setGuess(false);expire(true);},12000);
+    return ()=>{clearTimeout(timer);};
+  },[timed,count,late]);
   function place(id: string) {
-    if (disabled || !current || !id || !near) return;
+    if (disabled || late || !current || !id || !near) return;
     select('');
-    if (!accepts(count, id)) { setWrong(true); return; }
+    if (!accepts(count, id)) {
+      if(!cuts.includes('exact')){setWrong(true);return;}
+      shake(list=>({...list,[count]:id}));
+    }
     setWrong(false);
     setGuess(false);
     advance();
@@ -55,10 +69,12 @@ export function BorrowedStairs({ count, known, near, finished, reduced, disabled
     setCopy({ x: e.clientX - rect.left, y: e.clientY - rect.top });
   }
 
+  if(cuts.includes('flight')) return null;
   return <div className="borrowed" data-reduced={reduced} inert={disabled}>
     {!finished && <>
       <div className="borrow-book" data-count={words.length} style={{ backgroundImage: `url(${chapter1.nightArt.apokrisis})` }}>
-        {!words.length && <p className="borrow-empty">아직 아무것도 적혀 있지 않다.</p>}
+        {near && current && cuts.includes('alone') && <button onClick={()=>place(current.word)}>✦　{wordText(current.word)}</button>}
+        {!words.length && !cuts.includes('alone') && <p className="borrow-empty">아직 아무것도 적혀 있지 않다.</p>}
         {words.map(word => <button key={word.id} disabled={!current} aria-pressed={selected === word.id}
           onClick={e => { if (!e.detail) { select(word.id); setWrong(false); slot.current?.focus(); } }}
           onPointerDown={e => {
@@ -81,8 +97,8 @@ export function BorrowedStairs({ count, known, near, finished, reduced, disabled
       </div>
     </>}
     {stairs.steps.slice(0, count).map((step, i) =>
-      <div className="borrow-tread" key={step.id} style={{ left: left(i)/12.8+'%', top: top(i)/7.2+'%', width: width/12.8+'%' }}>
-        {!finished && wordText(step.word)}
+      <div className="borrow-tread" data-shaky={!!shaky[i]} key={step.id} style={{ left: left(i)/12.8+'%', top: top(i)/7.2+'%', width: width/12.8+'%' }}>
+        {!finished && wordText(shaky[i]??step.word)}
       </div>)}
     {current && near && !known.includes(current.word) && <aside className="stair-inference">
       <button aria-expanded={guess} onClick={()=>setGuess(!guess)}>◇　{guess ? '추론 접기' : '기억의 윤곽 살피기'}</button>
@@ -92,7 +108,8 @@ export function BorrowedStairs({ count, known, near, finished, reduced, disabled
       </>}
     </aside>}
     {current && <div className="borrow-question" style={{ left: left(count)/12.8+'%', top: top(count)/7.2+'%' }}>
-      <span aria-live="polite">{wrong ? '다른 답을 옮겨 보세요.' : current.question}{!near && <small className="borrow-far">　계단 앞으로</small>}</span>
+      <span aria-live="polite">{late?'…':wrong?'✕':current.question}</span>
+      {timed&&!late&&<i key={count} className="stair-clock"/>}
       <button ref={slot} aria-disabled={!selected || !near} aria-label={current.question + ' 빈칸'} onClick={() => place(selected)}>〔　　 〕</button>
     </div>}
     {copy && <span className="borrow-copy" style={{ left: copy.x, top: copy.y }}>{words.find(w => w.id === selected)?.answer}</span>}

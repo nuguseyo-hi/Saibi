@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { chapter1 } from './content';
 import { objectParticle, type Chapter1State } from './rules';
 
@@ -17,7 +17,8 @@ export function WordLine({ text, found, pick }: { text: string; found: readonly 
 export function ShopDialog({ progress: p, buy, close }: { progress: Chapter1State; buy: (id: string) => void; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [last, setLast] = useState<string | null>(null);
-  useEffect(() => {
+  // Close while the dialog is still attached so the browser restores focus to the town stage.
+  useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
     return () => dialog.close();
@@ -30,7 +31,7 @@ export function ShopDialog({ progress: p, buy, close }: { progress: Chapter1Stat
       <button disabled={p.coins < item.price} onClick={() => { buy(item.id); setLast(item.name); }}>
         동전 {item.price}닢 · 사기</button>
     </li>)}</ul>
-    <p className="c1-shop-note" role="status">{last ? `${last}${objectParticle(last)} 샀다. 대화를 마칠 때 선물할 수 있다.` : '선물은 대화를 마칠 때 건넬 수 있다. 사람마다 좋아하는 것이 다르다.'}</p>
+    <p className="c1-shop-note" role="status">{last ? `${last}${objectParticle(last)} 샀다.` : ''}</p>
     <button className="c1-shop-close" onClick={close}>닫기</button>
   </dialog>;
 }

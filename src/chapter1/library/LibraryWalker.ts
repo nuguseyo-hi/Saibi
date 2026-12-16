@@ -8,6 +8,13 @@ export class LibraryWalker {
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private lastFloor = -Infinity;
   private jumpAt = -Infinity;
+  pace = 1;
+  lift = 1;
+  returnTo(x:number) {
+    (this.actor.body as Phaser.Physics.Arcade.Body).reset(x,this.floor);
+    this.stagger=0;
+    this.actor.setVelocity(0);
+  }
   private stride = 0;
   private stagger = 0;
 
@@ -68,11 +75,11 @@ export class LibraryWalker {
     }
     const k = this.keys;
     const axis = Number(k.D.isDown || k.RIGHT.isDown) - Number(k.A.isDown || k.LEFT.isDown);
-    this.actor.setVelocityX(axis * physics.speed);
+    this.actor.setVelocityX(axis * physics.speed * this.pace);
     if (axis) this.actor.setFlipX(axis < 0);
     if (body.blocked.down) this.lastFloor = time;
     if (time - this.jumpAt < 125 && time - this.lastFloor < 95) {
-      this.actor.setVelocityY(-physics.jumpSpeed);
+      this.actor.setVelocityY(-physics.jumpSpeed * this.lift);
       this.jumpAt = this.lastFloor = -Infinity;
     }
     this.stride += delta / 90;

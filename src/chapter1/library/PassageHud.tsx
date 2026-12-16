@@ -37,13 +37,6 @@ export function PassageHud({ draft, near, tool, edit, confirm, cancel }: {
       if (e.currentTarget.hasPointerCapture(e.pointerId)) setThread(t=>[...t.slice(0,2),...point(e)]);
     } };
   const open = draft === 'sealed' || draft === 'seal';
-  const hint = near === 'Q' ? 'Q 유지　·　가로선 긋기 / Enter'
-    : near === 'W' ? tool ? '단어를 빈칸으로 드래그　·　1 / 2' : 'W　단어 펼치기'
-    : near === 'F' ? tool ? '두 단어를 이어 긋기　·　Enter' : 'F　열림과 닫힘 치환'
-    : near === 'C' ? 'C　각인 살펴보기'
-    : near === 'R' ? draft === 'silent' ? 'R　침묵 거두기' : '→　계속 이동'
-    : draft === 'swap' ? 'Space　책등을 밟고 뛰어오르기'
-    : draft === 'book' ? 'A / D　이동　　 Space　점프　　 E　조사' : '오른쪽으로　→';
   return <div className="passage" ref={layer} data-tool={tool} data-draft={draft}>
     <div className="passage-pages">
       {draft === 'book' && <span className="passage-mark">✦</span>}
@@ -71,12 +64,8 @@ export function PassageHud({ draft, near, tool, edit, confirm, cancel }: {
         return <span key={key} className={near===key?'available':''}><svg viewBox="0 0 24 24" aria-hidden><path d={path}/></svg>{key} · {name}</span>;
       })}
     </aside>
-    {!tool && near !== 'back' && near !== 'book' && near !== 'gate' && <div className="archive-help">{hint}</div>}
-    {tool && tool!=='C' && <div className="archive-help">{hint}　·　Esc 취소</div>}
-    {near === 'R' && <span className="restore-key">R　복원</span>}
     {tool==='C' && <div className="seal-preview" role="dialog" aria-label="각인 확인" onKeyDown={e=>{if(e.key==='Escape') cancel();}}>
       <p>{text.oath}</p>
-      <small>서고의 문이 영구히 열립니다. 이 편집은 복원할 수 없습니다.</small>
       <div><button onClick={cancel}>취소 · Esc</button><button onClick={confirm}>각인 · Enter</button></div>
     </div>}
   </div>;

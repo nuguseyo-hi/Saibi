@@ -37,13 +37,13 @@ export class ProofJudges {
   }
 
   /** `armed`: two testimonies are examined and the podium is not yet engraved. */
-  update(delta: number, walker: LibraryWalker, armed: boolean, reduced: boolean) {
-    this.drawEyes(walker, armed);
+  update(delta: number, walker: LibraryWalker, armed: boolean, reduced: boolean, fewer:boolean) {
+    this.drawEyes(walker, armed, fewer);
     if (!armed) { this.reset(); return; }
     const dt = Math.min(50, delta);
     const a = proof.attack;
     if (this.phase === 'idle') {
-      this.timer -= dt;
+      this.timer -= dt*(fewer?.5:1);
       if (this.timer > 0) return;
       // Shelter postpones the question instead of wasting it.
       if (sheltered(walker.x)) { this.timer = 600; return; }
@@ -115,11 +115,11 @@ export class ProofJudges {
     }
   }
 
-  private drawEyes(walker: LibraryWalker, open: boolean) {
+  private drawEyes(walker: LibraryWalker, open: boolean, fewer:boolean) {
     const g = this.eyes.clear();
     for (const x of EYES) {
       g.fillStyle(0x12090c).fillEllipse(x, EYE_Y, 52, 16);
-      if (!open) { g.lineStyle(2, 0x8d6a45, .7).lineBetween(x - 26, EYE_Y, x + 26, EYE_Y); continue; }
+      if (!open || (fewer && EYES.indexOf(x)%2===1)) { g.lineStyle(2, 0x8d6a45, .7).lineBetween(x - 26, EYE_Y, x + 26, EYE_Y); continue; }
       const dx = Math.max(-1, Math.min(1, (walker.x - x) / 500)) * 13;
       const dy = Math.max(-1, Math.min(1, (walker.y - EYE_Y) / 600)) * 2;
       g.fillStyle(0xf3e2bd, .92).fillEllipse(x, EYE_Y, 52, 19);

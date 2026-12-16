@@ -1,10 +1,10 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useState, useRef } from 'react';
 import type { Landmark } from './LibraryScene';
 import { complete, vault, type PageAction, type Page } from './vault';
 import './vault.css';
 
 interface Props {
-  page: Page;
+  page: Page; aiming:boolean;
   near: Landmark;
   disabled: boolean;
   reduced: boolean;
@@ -12,25 +12,25 @@ interface Props {
   interact: () => void;
 }
 
-export function ForbiddenStacks({ page, near, disabled, reduced, alter, interact }: Props) {
+export function ForbiddenStacks({ page, aiming, near, disabled, reduced, alter, interact }: Props) {
   const [picked, pick] = useState<number | null>(null);
   const [drag, move] = useState<{ x: number; y: number } | null>(null);
-  const [notice, tell] = useState('');
+
+  const start=useRef<number|null>(null);
   const done = complete(page);
   const tools = [-1, ...page.fields.flatMap((field, i) => field.word === 'held' ? [i] : [])];
   const label = (i: number) => i < 0 ? '취소선' : vault.slots[i].word;
-  const available = page.fields.some(field => field.word === 'held' && field.crossed);
   const memory = typeof near === 'number' && page.fields[near].crossed ? vault.slots[near].memory : null;
 
   function place(i: number, tool: number | null) {
     const field = page.fields[i];
-    if (tool === null) { tell('먼저 취소선이나 수집한 단어를 선택하세요.'); return; }
+    if (tool === null) { return; }
     if (tool < 0 && !field.crossed) alter({ type: 'strike', index: i });
     else if (field.crossed && field.word === 'held' && tool === i)
       alter({ type: 'insert', index: i, wordId: vault.slots[tool].id });
-    else { tell('다른 자리에 놓아 보세요.'); return; }
+    else { return; }
     pick(null);
-    tell('');
+
   }
 
   return <div className="proof vault" inert={disabled} data-done={done} data-reduced={reduced}>
@@ -42,7 +42,18 @@ export function ForbiddenStacks({ page, near, disabled, reduced, alter, interact
           const filled = field.word === 'placed';
           return <Fragment key={slot.id}>
             <button className="vault-slot" data-index={i} data-cut={field.crossed && !filled}
-              data-filled={filled} onClick={() => place(i, picked)}>
+              data-filled={filled} data-aim={aiming&&!field.crossed}
+              onPointerDown={e=>{
+                if(!aiming||field.crossed||e.button!==0)return;
+                e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);start.current=e.clientX;
+              }}
+              onLostPointerCapture={()=>{start.current=null;}}
+              onPointerUp={e=>{
+                const r=e.currentTarget.getBoundingClientRect();
+                if(aiming&&start.current!==null&&e.clientY>=r.top&&e.clientY<=r.bottom
+                  &&Math.min(start.current,e.clientX)<r.left+r.width*.3&&Math.max(start.current,e.clientX)>r.left+r.width*.7)
+                  alter({type:'strike',index:i});
+              }} onClick={() => {if(!aiming)place(i,picked);}}>
               {filled ? slot.word : slot.original}
             </button>{filled ? slot.replacementSuffix : slot.suffix}
           </Fragment>;
@@ -54,7 +65,7 @@ export function ForbiddenStacks({ page, near, disabled, reduced, alter, interact
           return <button key={i} className="vault-tool" data-ink={i < 0} aria-pressed={picked === i}
             onPointerDown={e => {
               if (!e.isPrimary || e.button !== 0) return;
-              tell('');
+
               e.currentTarget.setPointerCapture(e.pointerId);
             }}
             onPointerMove={e => {
@@ -70,10 +81,10 @@ export function ForbiddenStacks({ page, near, disabled, reduced, alter, interact
               else pick(i);
             }}
             onLostPointerCapture={() => move(null)}
-            onClick={e => { if (!e.detail) { pick(i); tell(''); } }}>{label(i)}</button>;
+            onClick={e => { if (!e.detail) { pick(i);  } }}>{label(i)}</button>;
         })}
         {page.history.length > 0 && <button className="proof-undo" onClick={() => {
-          pick(null); tell(''); alter({ type: 'restore' });
+          pick(null);  alter({ type: 'restore' });
         }}>R　되돌리기</button>}
       </div>}
     </div>
@@ -84,16 +95,9 @@ export function ForbiddenStacks({ page, near, disabled, reduced, alter, interact
       if (field.word === 'placed') return <span className="vault-print" data-index={i} key={slot.id}>{slot.word}</span>;
       if (!field.crossed || field.word !== 'hidden') return null;
       return <button key={slot.id} className="proof-desk vault-source" style={{ left: slot.x / 12.8 + '%' }}
-        disabled={near !== i} onClick={() => { pick(null); tell(''); interact(); }}>
+        disabled={near !== i} onClick={() => { pick(null);  interact(); }}>
         {near === i ? 'E　' : '◇ '}{slot.source} · {slot.word}
       </button>;
     })}
-    {!disabled && <div className="archive-help" aria-live="polite">
-      {done ? '중앙의 ' + vault.book + ' 앞에서 E로 확정　·　R 되돌리기'
-        : notice || (picked !== null ? label(picked) + " · 놓을 칸을 선택하세요"
-        : available ? '단어를 지운 자리에 드래그　·　1 / 2 삽입　·　R 되돌리기'
-        : page.fields.some(f => f.crossed && f.word === 'hidden') ? '← → 이동　·　종이 앞에서 E로 단어 수집　·　R 되돌리기'
-        : '두 단어 위로 취소선을 드래그　·　Q / W 취소선　·　← → 이동')}
-    </div>}
   </div>;
 }

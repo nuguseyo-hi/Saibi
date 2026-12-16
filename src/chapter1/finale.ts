@@ -1,22 +1,33 @@
 import type { Chapter1Content, FinaleLine } from './content.ts';
 import type { Chapter1State } from './rules.ts';
+import { directions } from './library/directions.ts';
 import { complete, type Page } from './library/vault.ts';
 
 export interface FinaleState {
   lineId: string | null;
   endingId: string | null;
   seenEndingIds: string[];
+  mark?: number;
 }
 
 export function availableEndings(c: Chapter1Content, s: Chapter1State) {
   return c.finale.endings.filter(e => !e.requiresClue || s.clues.includes(e.requiresClue));
 }
 
+function reply(line:FinaleLine,mark?:number) {
+  return mark===undefined?line:{...line,text:directions.final[mark]+' '+line.text};
+}
+
+function closingLines(c:Chapter1Content, s:Chapter1State): FinaleLine[] {
+  if(s.door?.id!=='vault')return c.finale.lines;
+  return [...c.library.vault.narration.map((text,i)=>({id:'vault_'+i,speaker:'narrator',text})), ...c.finale.lines];
+}
+
 export function finaleView(c: Chapter1Content, s: Chapter1State) {
   const ending = availableEndings(c, s).find(e => e.id === s.finale?.endingId);
-  const lines = ending?.lines ?? c.finale.lines;
+  const lines = ending?.lines ?? closingLines(c,s);
   const index = lines.findIndex(l => l.id === s.finale?.lineId);
-  return { ending, line: lines[index], next: lines[index + 1] };
+  return { ending, line: ending && index===0 ? reply(lines[index],s.finale?.mark) : lines[index], next: lines[index + 1] };
 }
 
 function display(s: Chapter1State, cursor: FinaleState, line: FinaleLine): Chapter1State {
@@ -28,7 +39,8 @@ export function beginFinale(c: Chapter1Content, s: Chapter1State, page: Page): C
   if (s.day < 3 || s.guard > c.rules.vaultAt || (s.entranceSealed && !(s.door?.id === 'vault' && s.door.open))) return null;
   if (s.phase !== 'dungeon' || !s.identified || page.fields.length !== c.library.vault.slots.length
     || !complete(page) || !page.fields.every(f => f.crossed)) return null;
-  return display(s, { lineId: null, endingId: null, seenEndingIds: [] }, c.finale.lines[0]);
+  if(page.mark!==undefined && (!Number.isInteger(page.mark) || !directions.final[page.mark]))return null;
+  return display(s, { lineId: null, endingId: null, seenEndingIds: [], ...(page.mark===undefined?{}:{mark:page.mark}) }, closingLines(c,s)[0]);
 }
 
 export function advanceFinale(c: Chapter1Content, s: Chapter1State, expected: string): Chapter1State | null {
@@ -48,7 +60,7 @@ export function answerFinale(c: Chapter1Content, s: Chapter1State, id: string): 
   const ending = availableEndings(c, s).find(e => e.id === id);
   if (!ending) return null;
   return display({ ...s, log: [...s.log, { speaker: 'player', text: ending.choice }] },
-    { ...cursor, endingId: id }, ending.lines[0]);
+    { ...cursor, endingId: id }, reply(ending.lines[0],cursor.mark));
 }
 
 export function revisit(s: Chapter1State): Chapter1State | null {

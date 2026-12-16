@@ -13,6 +13,7 @@ export interface ProofBridge {
   failed: () => void;
   nearby: (place: ProofSite | null) => void;
   /** Attacks run: two testimonies examined, podium not engraved. */
+  fewer: () => boolean;
   armed: () => boolean;
   /** The podium claim can still be struck (board and testimonies done, nothing struck yet). */
   strikable: () => boolean;
@@ -116,7 +117,7 @@ export class ProofScene extends Phaser.Scene {
     }
     if (paused) this.pen?.cancel();
     this.walker.update(time, delta, paused || !!this.pen?.held, reduced);
-    if (!paused) this.judges.update(delta, this.walker, this.bridge.armed() && !this.pen?.held, reduced);
+    if (!paused) this.judges.update(delta, this.walker, this.bridge.armed() && !this.pen?.held, reduced,this.bridge.fewer());
     const camera = this.cameras.main;
     const goal = Math.max(0, Math.min(SPAN - 1280, this.walker.x - 540));
     if (!paused && !this.pen?.held) {

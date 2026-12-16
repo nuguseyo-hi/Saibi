@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { chapter1 as c } from './content';
+import { Imprint } from './library/Direction';
+import { directions } from './library/directions';
 import { availableEndings, finaleView } from './finale';
 import type { Chapter1Store } from './store';
 import './finale.css';
@@ -21,14 +23,16 @@ export function FinaleScreen({ game, reduced, onTitle, openLog }: Props) {
     panel.current?.querySelector('button')?.focus({ preventScroll: true });
   }, [cursor.lineId, cursor.endingId]);
 
-  return <section className="c1-finale" data-reduced={reduced} data-ending={!!ending}
+  const inVault=cursor.lineId?.startsWith('vault_');
+  return <section className="c1-finale"  data-reduced={reduced} data-ending={!!ending}
     onKeyDown={e => { if (e.repeat && ['Enter', ' '].includes(e.key)) e.preventDefault(); }}>
-    <img className="finale-scene" key={ending?.id ?? 'night'} src={ending?.image ?? c.finale.background} alt="" />
-    {!ending && <img className="finale-theodor" src={c.nightArt.prayer} alt={name} />}
+    <img className="finale-scene" key={ending?.id ?? 'night'} src={inVault?c.library.vault.background:ending?.image ?? c.finale.background} alt="" />
+    {cursor.lineId==='vault_0' && <Imprint text={cursor.mark===undefined?c.library.vault.closing:directions.marks[cursor.mark]}/>}
+    {!ending && !inVault && <img className="finale-theodor" src={c.nightArt.prayer} alt={name} />}
     <div className="finale-copy" ref={panel}>
       <div className="finale-caption">{c.title}　✦　{c.finale.title}</div>
       {line ? <button className="finale-line" aria-live="polite" onClick={() => game.advanceFinale(line.id)}>
-        <b>{line.speaker === c.characterId ? name : '이야기'}</b>
+        <b>{line.speaker === c.characterId ? name : '나레이터'}</b>
         <span key={line.id}>{line.text}</span>
         <small>다음　◇</small>
       </button> : !ending ? <>
