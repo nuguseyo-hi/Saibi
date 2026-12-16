@@ -1,6 +1,13 @@
 .bk-room{display:grid;place-items:center;background:#100809}
 .bk-host{position:relative;width:min(100vw,177.7778dvh);aspect-ratio:16/9;container-type:inline-size;outline:none;overflow:hidden;color:#f7e8cc}
 .bk-view{display:block;width:100%;height:100%;user-select:none}
-.bk-caption{position:absolute;bottom:4%;left:50%;translate:-50%;width:max-content;max-width:88%;font-size:1.84cqw;line-height:1.55;text-align:center;word-break:keep-all;padding:.56em 1.85em;color:#ffe9bc;background:linear-gradient(90deg,#140d0ad9,#201111fc 50%,#140d0ad9);border-block:1px solid #b98e54;box-shadow:0 .35em .9em #100503;pointer-events:none}
-.bk-caption:before,.bk-caption:after{content:"✧";position:absolute;top:50%;translate:0 -50%;color:#dbac65;font-size:.88em}
-.bk-caption:before{left:.55em}.bk-caption:after{right:.55em}
+.bk-guide,.bk-controls{position:absolute;pointer-events:none;font:600 1.86cqw/1.42 'Memory Serif',serif}
+.bk-guide{transition:top .22s ease-out,left .075s ease-out,opacity .25s}
+.bk-guide svg{position:absolute;width:7.8cqw;translate:-31% -50%;filter:drop-shadow(0 .2em .16em #180908bf);animation:drift92 3s ease-in-out infinite}
+@keyframes drift92{0%,100%{transform:translateY(-5%) rotate(-6deg)}50%{transform:translateY(5%) rotate(4deg)}}
+.bk-speech{position:absolute;bottom:4.6cqw;translate:-50%;width:max-content;max-width:34cqw;color:#301607;text-align:center;text-wrap:balance;word-break:keep-all;padding:.77em 1.1em;filter:drop-shadow(0 .18em .18em #140603b0)}
+.bk-speech:before,.bk-speech:after{content:'';position:absolute;inset:0 0 -1.3cqw;z-index:-1;clip-path:polygon(0 19%,5% 5%,43% 0,86% 5%,96% 3%,100% 39%,98% 78%,92% 84%,52% 85%,46% 100%,47% 85%,6% 82%,2% 73%);background:#30190e}
+.bk-speech:after{inset:.17cqw .2cqw -1cqw;background:radial-gradient(ellipse,#fff5db 10%,#f6dfae 62%,#bc8446)}
+.bk-controls{top:65%;left:50%;translate:-50%;display:flex;align-items:center;gap:.42em;color:white;text-shadow:0 2px 4px #000,0 0 6px black;animation:showKey .2s;filter:drop-shadow(0 1px 3px black)}
+.bk-controls kbd{border:.075em solid;border-radius:.26em;padding:0 .4em;background:#11090652;font:normal 1em/1.34 Georgia,serif}
+@keyframes showKey{from{opacity:0}}

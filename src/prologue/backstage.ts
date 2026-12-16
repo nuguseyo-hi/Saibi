@@ -61,6 +61,7 @@ export class Rehearsal {
   get prompt(){
     if(!this.moving)return '';
     if(this.near)return 'E';
+    if(!this.ground)return '';
     if(!this.stop&&!this.seen.has('moved'))return 'A · D';
     if(this.ground==='lift')return this.lift>246?'Space':'';
     if((this.x>450&&this.x<660)||(this.x>983&&this.x<1500)||this.ground==='ledger'||this.ground==='landing')return 'Space';

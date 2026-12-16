@@ -92,8 +92,6 @@ function SetPiece({run:r,reduced}:{run:Rehearsal;reduced:boolean}){
   const opening=ease((r.opening-2900)/3200),zoom=reduced?1:1+.13*opening+.035*ease(r.intro/1500);
   const exit=stage.exit-cam;
   const bg=-(2320-1280)*ratio;
-  const prompt=r.prompt;
-  const anchor=prompt==='E'?exit:r.x-cam;
   return <svg viewBox="0 0 1280 720" aria-hidden="true" className="bk-view">
     <g transform={`translate(${(1-zoom)*(r.opening?exit:300)} ${(1-zoom)*360}) scale(${zoom})`}>
       <image href={art+'backstage.png'} x={bg} width="2320" height="720" preserveAspectRatio="none"/>
@@ -110,14 +108,6 @@ function SetPiece({run:r,reduced}:{run:Rehearsal;reduced:boolean}){
       {[0,1,2,3].map(i=><image key={i} href={theatre+'tassel-l.webp'} x={30+1080*i-cam*1.25} y={-80-i%2*55} width="114" height="270"/>)}
       <rect width="1280" height="720" fill="url(#bk-shade)"/>
       <rect y="575" width="1280" height="145" fill="url(#bk-pit)"/>
-      {prompt&&prompt.split(' · ').map((label,i)=>{
-        const w=label==='Space'?103:43;
-        const px=anchor+(prompt.includes('·')?(i?72:-72):0);
-        return <g key={label} transform={`translate(${px} ${r.y-185})`}>
-          <rect x={-w/2} y="-20" width={w} height="40" rx="3" fill="url(#bk-paper)" stroke="#3a1b10" strokeWidth="3"/>
-          <text fill="#321509" textAnchor="middle" y="8" fontSize="24" fontWeight="bold">{label}</text>
-        </g>;
-      })}
     </g>
     <rect width="1280" height="720" fill="#0c0606" opacity={Math.max(ease((r.intro-2800)/700),ease((r.opening-5460)/900))}/>
   </svg>;
@@ -154,11 +144,37 @@ export function Backstage({initialStop,store,reduced,onTitle,toggleEffects}:Dung
         e.preventDefault();if(!e.repeat)run.press(e.code);
       }} onKeyUp={e=>run.keys.delete(e.code)}>
       <SetPiece run={run} reduced={reduced}/>
-      {run.line&&<div className="bk-caption" aria-live="polite">{stage.lines[run.line]}</div>}
+      <Guide run={run} reduced={reduced}/>
     </div>
     <DungeonHud rehearsal progress={store.getState().progress} life={3} title={stage.title}
       pause={pause} paused={paused} resume={()=>setPause(false)} reduced={reduced} toggleEffects={toggleEffects} onTitle={onTitle}>
       <p>{stage.help}</p>
     </DungeonHud>
   </section>
+}
+function Guide({run:r,reduced}:{run:Rehearsal;reduced:boolean}){
+  const player=r.x-r.camera;
+  const left=Math.min(1030,Math.max(250,player+(player>860?-135:135)));
+  const top=Math.min(366,Math.max(204,r.y-157));
+  const key=r.prompt;
+  return <>
+    <div className="bk-guide" style={{left:left/12.8+'%',top:top/7.2+'%',opacity:r.intro>2950||r.opening>6050?0:1,transition:reduced?'none':undefined}}>
+      {r.line&&<div className="bk-speech" aria-live="polite">{stage.lines[r.line]}</div>}
+      <svg aria-hidden="true" viewBox="0 0 110 80" style={{animation:reduced?'none':undefined}}>
+        <defs>
+          <radialGradient id="ivory" cx=".42" cy=".38" r=".62">
+            <stop stopColor="#fffef3"/><stop offset=".72" stopColor="#fff3dd"/><stop offset="1" stopColor="#c49872"/>
+          </radialGradient>
+        </defs>
+        <path d="M6 32C5 -6 63 -6 62 31Q61 60 34 74Q9 68 6 32" fill="url(#ivory)" stroke="#613818" strokeWidth="1.6"/>
+        <path fill="#452518" d="M14 40q7-15 14 0q-7-6-14 0M40 40q7-15 14 0q-7-6-14 0"/>
+        <path stroke="#452518" strokeWidth="2" fill="none" strokeLinecap="round" d="M30 52q4 4 9 0"/>
+        <path fill="#c7892c" d="M34 9q1 8 7 8-6 1-7 8-1-7-7-8 6 0 7-8"/>
+        <path fill="none" stroke="#b12222" strokeWidth="2.2" d="M61 24C46 9 48 31 61 24C76 5 78 28 61 24Q72 48 87 43T108 53M61 24Q72 54 94 49"/>
+      </svg>
+    </div>
+    <div className="bk-controls" style={{opacity:key?1:0,transition:reduced?'none':undefined}}>
+      {!key?null:key==="A · D"?<><kbd>A</kbd><kbd>D</kbd> 이동</>:key==='E'?<><kbd>E</kbd> 커튼 열기</>:<><kbd>Space</kbd> 점프</>}
+    </div>
+  </>;
 }
