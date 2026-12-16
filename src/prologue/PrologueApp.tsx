@@ -7,6 +7,7 @@ import { getDialogue } from '../domain/scenario';
 import { scenario, meta, keywords, questions } from './content';
 import { createPrologueStore } from './store';
 import {AltarDungeon} from './AltarDungeon';
+import { Backstage } from './BackstageScreen';
 import { PrologueDungeon } from './PrologueDungeon';
 import { EDIT_DURATION, INTERVENTION_DURATION, INTERVENTION_REDUCED_DURATION, RewriteText, RoleHandoff } from './PrologueEditing';
 import './prologue.css';
@@ -87,6 +88,7 @@ export default function PrologueApp(){
       </nav>}
     </div>
   </section> :
+   p.backstage?<Backstage initialStop={p.backstage} store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:
    (p.phase==='dungeon'||p.phase==='core')?(p.dungeon.roomId==='altar'?<AltarDungeon store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:<PrologueDungeon store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>):
    p.phase==='village'?<Chapter1App onTitle={title} toggleEffects={()=>setReduced(v=>!v)} name={p.name} runId={p.runId} reduced={reduced}/>:
    <section className={`pro-story ${m.scene==='theatre'&&theatreOpening&&p.nodeId==='myth_0'?'theatre-opening':''}`} key={m.scene}>

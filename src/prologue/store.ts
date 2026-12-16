@@ -21,8 +21,10 @@ import { emptyInk, validInk, validStroke, projectInk, roomEnvironment, readRealm
 import type { InkState, InkStroke, InkRoom } from './strikes.ts';
 import { corridor, emptyCorridor, validCorridor } from './corridor.ts';
 import type { CorridorState, CorridorSlot } from './corridor.ts';
+import { checkpointIndex,firstStop,lastStop } from './backstage.ts';
 export const PROLOGUE_SAVE_KEY='saibi.prologue.v1';
 export interface PrologueState {
+ backstage?:string;
  phase:'story'|'dungeon'|'core'|'village'|'church';nodeId:string;guard:number;questions:string[];keywords:string[];
  altarStrokes:AltarInk;altar:AltarBossState;altarCue:{id:keyof typeof altarBoss.narration;index:number}|null;chapel:ChapelState;corridor:CorridorState;ink:InkState;environment:EnvironmentState;dungeon:DungeonProgress;events:string[];editResult:EditResult|null;resistance:number;
  name:string;
@@ -101,6 +103,10 @@ export function decodePrologue(raw:string):PrologueState {
   decoded.events=[...new Set([...decoded.events,decoded.cue.id])];
   decoded.cue=null;
  }
+ if(Object.hasOwn(s,'backstage')&&(checkpointIndex(s.backstage)<0||decoded.phase!=='dungeon'||
+    decoded.nodeId!=='infiltrate'||decoded.dungeon.roomId!=='betrayal'||decoded.cue||
+    decoded.events.includes('corridor_intro')||decoded.corridor.bridgeWord||decoded.corridor.doorWord))
+    throw new Error('잘못된 무대 뒤편 체크포인트');
  return decoded;
 }
 /** Removing a floor returns the observer to the nearest surviving edge, not a distant spawn. */
@@ -118,6 +124,7 @@ export function createPrologueStore(storage?:StorageLike) {
  return createStore<{
   progress:PrologueState;hasSave:boolean;error:string|null;actionError:string|null;
   start:()=>void;advance:(nodeId:string)=>void;choose:(nodeId:string,choiceId:string)=>void;ask:(id:string)=>void;collect:(id:string)=>void;finishQuestions:()=>void;enter:()=>void;name:(value:string)=>void;
+  markLanding:(id:string)=>void; openCurtain:()=>void;
   learnDenial:(position:Point)=>void;
   altarEditInk:(id:AltarLightId,stroke:InkStroke,position:Point)=>string|null;
   altarAct:(id:AltarAction,position:Point,remove?:boolean)=>string|null;altarNext:()=>void;altarHit:(position:Point,elapsed:number,now:number)=>void;
@@ -137,7 +144,7 @@ export function createPrologueStore(storage?:StorageLike) {
    if(m.mode==='village')next.phase='village';
    return next;
   };
-  const near=(id:string,point:Point)=>{const p=get().progress,r=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;const source=r.objects.find(o=>o.id===id),o=source?stageObject(source,p.environment):null;return ['dungeon','core'].includes(p.phase)&&!p.cue&&p.dungeon.stability>0&&validPosition(point,r)&&o&&Math.hypot(point.x-o.x,point.y-o.y)<=dungeon.rules.interactionRadius+8?o:null;};
+  const near=(id:string,point:Point)=>{const p=get().progress,r=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;const source=r.objects.find(o=>o.id===id),o=source?stageObject(source,p.environment):null;return !p.backstage&&['dungeon','core'].includes(p.phase)&&!p.cue&&p.dungeon.stability>0&&validPosition(point,r)&&o&&Math.hypot(point.x-o.x,point.y-o.y)<=dungeon.rules.interactionRadius+8?o:null;};
   const event=(events:string[],id:string)=>events.includes(id)?events:[...events,id];
   return {progress:loaded??initial(),hasSave:!!loaded,error,actionError:null,
    start:()=>persist(initial()),
@@ -146,9 +153,17 @@ export function createPrologueStore(storage?:StorageLike) {
    ask:id=>{const p=get().progress,q=questions.find(q=>q.id===id);if(p.phase!=='story'||p.nodeId!=='questions'||!q)return;change(move({...p,questions:p.questions.includes(id)?p.questions:[...p.questions,id],log:[...p.log,{speaker:'player',text:q.text}]},q.nodeId));},
    collect:id=>{const p=get().progress;if(p.phase!=='story'||!meta[p.nodeId].segments?.some(s=>s.keywordId===id)||p.keywords.includes(id))return;change({...p,keywords:[...p.keywords,id]});},
    finishQuestions:()=>{const p=get().progress;if(p.phase==='story'&&p.nodeId==='questions'&&questions.every(q=>p.questions.includes(q.id)))change(move(p,'infiltrate'));},
-   enter:()=>{const p=get().progress;if(p.phase!=='story'||p.nodeId!=='infiltrate'||p.guard!==0)return;change({...p,phase:'dungeon',events:event(p.events,'corridor_intro'),cue:null});},
+   enter:()=>{const p=get().progress;if(p.phase!=='story'||p.nodeId!=='infiltrate'||p.guard!==0)return;change({...p,phase:'dungeon',backstage:firstStop,cue:null});},
+   markLanding:id=>{
+    const p=get().progress;
+    if(p.backstage&&checkpointIndex(id)===checkpointIndex(p.backstage)+1)change({...p,backstage:id});
+   },
+   openCurtain:()=>{
+    const {backstage,...p}=get().progress;
+    if(backstage===lastStop)change({...p,events:event(p.events,'corridor_intro')});
+   },
    name:value=>{const p=get().progress;if(p.phase!=='story'||meta[p.nodeId].mode!=='name')return;if(!validName(value)){set({actionError:'이름은 공백을 제외하고 1~20자로 입력해 주세요.'});return;}change(move({...p,name:value.trim()},getDialogue(scenario,p.nodeId).next!));},
-   fall:()=>{const p=get().progress;if(!['dungeon','core'].includes(p.phase)||p.cue)return;const room=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;change({...p,dungeon:{...p.dungeon,position:safeRealmPosition(p,room.start,room.id)}});},
+   fall:()=>{const p=get().progress;if(p.backstage||!['dungeon','core'].includes(p.phase)||p.cue)return;const room=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;change({...p,dungeon:{...p.dungeon,position:safeRealmPosition(p,room.start,room.id)}});},
    learnDenial:position=>{
     const p=get().progress;
     if(p.phase!=='dungeon'||p.dungeon.roomId!=='chapel'||p.cue||!p.dungeon.stability||knowsDenial(p)||!atLightGate(position))return;
@@ -264,7 +279,7 @@ export function createPrologueStore(storage?:StorageLike) {
     }
     return o.text;
    },
-   checkpoint:position=>{const p=get().progress;if(!['dungeon','core'].includes(p.phase))return;const safe=safeRealmPosition(p,position,p.dungeon.roomId);if(Math.hypot(safe.x-p.dungeon.position.x,safe.y-p.dungeon.position.y)<1)return;change({...p,dungeon:{...p.dungeon,position:safe}});},
+   checkpoint:position=>{const p=get().progress;if(p.backstage||!['dungeon','core'].includes(p.phase))return;const safe=safeRealmPosition(p,position,p.dungeon.roomId);if(Math.hypot(safe.x-p.dungeon.position.x,safe.y-p.dungeon.position.y)<1)return;change({...p,dungeon:{...p.dungeon,position:safe}});},
    travel:(id,position)=>{const p=get().progress,o=near(id,position);if(!o||o.kind!=='door')return;if(id==='to_chapel'){if(!p.corridor.doorWord){set({actionError:!p.corridor.bridgeWord?corridor.ui.needBridge:corridor.ui.needDoor});return;}change({...p,cue:{id:'corridor_exit',index:0}});return;}if(id==='to_altar'){if(p.environment.chapelPath!=='stairs'){set({actionError:chapel.ui.blocked});return;}change({...p,cue:{id:'chapel_exit',index:0}});return;}if(!exitAvailable(id,p.environment)){set({actionError:id==='to_chapel'?'다리를 펼치고 건너편 인형의 기억을 확인하세요.':'봉인 뒤의 무대를 먼저 펼치세요.'});return;}change({...p,phase:'dungeon',dungeon:{...p.dungeon,roomId:o.targetRoom!,position:safeRealmPosition(p,o.spawn!,o.targetRoom!)}});},
    inspect:(id,position)=>{const p=get().progress,o=near(id,position);if(!o)return false;
     if(id==='altar_seal'&&(p.environment.negation!=='detached'||p.environment.door!=='open')){set({actionError:'빛이 지탱하는 길을 유지하며 문을 통과해 오세요.'});return false;}
@@ -279,7 +294,7 @@ export function createPrologueStore(storage?:StorageLike) {
     }catch(e){set({actionError:e instanceof Error?e.message:'편집 실패'});}
    },
    settle:()=>{const p=get().progress;if(p.environment.door==='waiting'&&p.doorOpensAt!==null&&Date.now()>=p.doorOpensAt)change({...p,environment:{...p.environment,door:'open'},doorOpensAt:null});},
-   hit:(id,position,now)=>{const p=get().progress,r=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;if(p.phase!=='dungeon'||p.cue||p.dungeon.stability===0||!Number.isFinite(now)||now-p.dungeon.lastHitAt<1000||!(r.enemies.some(e=>e.id===id)||id==='resistance_enemy')||(id==='refusal_charger'&&p.environment.punctuation==='question'))return;change({...p,dungeon:{...p.dungeon,position:safePosition(position,r),stability:Math.max(0,p.dungeon.stability-1),lastHitAt:now}});},
+   hit:(id,position,now)=>{const p=get().progress,r=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;if(p.backstage||p.phase!=='dungeon'||p.cue||p.dungeon.stability===0||!Number.isFinite(now)||now-p.dungeon.lastHitAt<1000||!(r.enemies.some(e=>e.id===id)||id==='resistance_enemy')||(id==='refusal_charger'&&p.environment.punctuation==='question'))return;change({...p,dungeon:{...p.dungeon,position:safePosition(position,r),stability:Math.max(0,p.dungeon.stability-1),lastHitAt:now}});},
    retry:()=>{const p=get().progress;if(p.phase!=='dungeon'||p.dungeon.stability!==0)return;const room=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;change({...p,dungeon:{...p.dungeon,position:safeRealmPosition(p,room.start,room.id),stability:3,lastHitAt:Date.now()}});},
    beginResistance:keyword=>{const p=get().progress;if(p.dungeon.roomId==='altar')return;if(!near('identity_belief',p.dungeon.position)||!p.keywords.includes(keyword)||!['sun','apostle','betrayal'].includes(keyword)||p.environment.identity!=='sealed')return;if(p.environment.order!=='swapped'){set({actionError:inkUI.finalNeed});return;}change({...p,environment:{...p.environment,identity:'resisting'},resistance:1,cue:{id:'resistance',index:0}});},
    beginSeal:()=>{const p=get().progress;if(!near('altar_seal',p.dungeon.position)||p.environment.negation!=='detached'||p.environment.door!=='open')return;change({...p,sealAttempted:true});},

@@ -11,7 +11,9 @@ export function bossAct(s:Store,id:AltarAction,remove=false){const o=altarBoss.o
 export function solveBoss(s:Store){finishBossCue(s);for(const id of ['light1','reason1','light2','reason2','belief','identity'] as const){bossAct(s,id);finishBossCue(s);}}
 export function enterBoss(s:Store){
  s.getState().start();const advance=(id:string)=>{for(let i=0;i<80&&s.getState().progress.nodeId!==id;i++)s.getState().advance(s.getState().progress.nodeId);};const cue=()=>{for(let i=0;i<10&&s.getState().progress.cue;i++)s.getState().cueNext();};
- advance('rescue');s.getState().choose('rescue','yes');advance('threat');s.getState().choose('threat','called');advance('questions');for(const q of questions){s.getState().ask(q.id);s.getState().advance(q.nodeId);}s.getState().finishQuestions();s.getState().enter();cue();
+ advance('rescue');s.getState().choose('rescue','yes');advance('threat');s.getState().choose('threat','called');advance('questions');for(const q of questions){s.getState().ask(q.id);s.getState().advance(q.nodeId);}s.getState().finishQuestions();s.getState().enter();
+ for(const id of ['aisle','ledger','landing','curtain'])s.getState().markLanding(id);
+ s.getState().openCurtain();cue();
  const object=(id:string)=>dungeon.rooms.find(r=>r.id===s.getState().progress.dungeon.roomId)!.objects.find(o=>o.id===id)!;
  s.getState().editCorridor('bridge','companion',object('trust_bridge'));s.getState().editCorridor('door','betrayal',object('betrayal_door'));cue();s.getState().travel('to_chapel',object('to_chapel'));cue();
  s.getState().editStroke('chapel',strokeAcross('chapel','c_light1'),strikeRoom('chapel').anchor);cue();for(const id of ['chapel_memory','chapel_slot'])s.getState().touch(id,null,false,object(id));cue();s.getState().travel('to_altar',object('to_altar'));cue();finishBossCue(s);

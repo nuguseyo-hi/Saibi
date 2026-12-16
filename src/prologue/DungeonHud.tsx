@@ -15,8 +15,8 @@ export const powers=[
  ['치환','M4 8H20L15 3M20 16H4L9 21'],
  ['각인','M2 12Q12 -1 22 12Q12 25 2 12ZM9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12M12 1V4M12 20V23']
 ];
-export function DungeonHud({progress,title, life, pause, resume, paused, onTitle, reduced, toggleEffects, children}: DungeonSettings & {
-  progress: PrologueState; title: string; life: number; pause: () => void; resume: () => void;
+export function DungeonHud({progress,title, life, rehearsal, pause, resume, paused, onTitle, reduced, toggleEffects, children}: DungeonSettings & {
+  rehearsal?:boolean; progress: PrologueState; title: string; life: number; pause: () => void; resume: () => void;
   paused: boolean; children: ReactNode;
 }) {
   const menu = useRef<HTMLDialogElement>(null);
@@ -26,6 +26,7 @@ export function DungeonHud({progress,title, life, pause, resume, paused, onTitle
     else dialog.close();
   }, [paused]);
   return <>
+    {!rehearsal&&<>
     <aside className="power-seals" aria-label="습득한 권능" aria-live="polite">
       {powers.slice(0,powerCount(progress)).map(([name,path])=><span key={name}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg>{name}
@@ -34,7 +35,7 @@ export function DungeonHud({progress,title, life, pause, resume, paused, onTitle
     <header className="dungeon-heading-ink">
       <h1>{title}</h1>
       <span role="img" aria-label={`생명력 ${life} / 3`} aria-live="polite">{'♥'.repeat(life)}{'♡'.repeat(3-life)}</span>
-    </header>
+    </header></>}
     <button className="stage-bookmark" aria-haspopup="dialog" aria-label="잠시 멈춤 · 조작법" onClick={pause}><span/></button>
     <dialog className="stage-menu dungeon-break" aria-label="일시정지" ref={menu}
       onKeyDown={e=>e.stopPropagation()} onCancel={e=>{e.preventDefault();resume();}}>
