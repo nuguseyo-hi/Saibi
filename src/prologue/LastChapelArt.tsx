@@ -59,17 +59,17 @@ export function ChapelRelics({save,sunFall,loss}:{save:LastChapelSave;sunFall:nu
    {chapelScript.notes.map((text,i)=><p key={text} style={{'--note':i} as CSSProperties}>{text}</p>)}
   </div>
   {[1780,1905,2065,2595,2690].map((x,i)=><div key={x} className={'lc-praying-print'+(realm.prayer?'':' bowed')} style={{...pin(x,LOWER-12),'--prayer':i} as CSSProperties}><i/><b/></div>)}
-  <div className={'lc-mini-apostle'+(realm.mercy?'':' bowed')} style={pin(3000,UPPER-18)} aria-hidden="true">
+  {!save.inspected&&<div className={'lc-mini-apostle'+(realm.mercy?'':' bowed')} style={pin(3000,UPPER-18)} aria-hidden="true">
    {realm.mercy&&<i/>}<img src={dungeonArt+'blond-side.webp'} alt=""/>
-  </div>
+  </div>}
   {!realm.mercy&&loss>.15&&<div className="lc-loss lc-inscription" style={pin(3000,UPPER-222)}>
    {chapelScript.loss.map((line,i)=><p key={line} style={{opacity:loss>(i+1)*.14?1:0}}>{line}</p>)}
   </div>}
  </>;
 }
 
-const memoryWords=chapel.memory.prefix.split(/s+/);
-const afterWords=chapel.memory.suffix.split(/s+/);
+const memoryWords=chapel.memory.prefix.split(/\s+/);
+const afterWords=chapel.memory.suffix.split(/\s+/);
 export function ChapelMemory({save,clock}:{save:LastChapelSave;clock:number}){
  const realm=chapelRealm(save),reveal=realm.dark?clock:0;
  const shown=Math.max(0,Math.floor((reveal-.65)*17)),fixed=save.seen.includes('darkness');
@@ -77,6 +77,7 @@ export function ChapelMemory({save,clock}:{save:LastChapelSave;clock:number}){
   {realm.remaining<=2&&<div className="lc-doubts" style={{...pin(MEMORY.x,LOWER-255),opacity:realm.dark?1:realm.remaining===2?.16:.44}}>
    {chapelScript.doubts.map((sentence,i)=><p key={sentence} style={{'--note':i} as CSSProperties}>{sentence}</p>)}
   </div>}
+  {realm.dark&&!save.inspected&&<div className="lc-memory-apostle lc-mini-apostle bowed" style={pin(MEMORY.x-205,LOWER-12)} aria-hidden="true"><img src={dungeonArt+'blond-side.webp'} alt=""/></div>}
   {(realm.dark||realm.mirage&&save.inspected)&&<article className="lc-memory lc-inscription" style={{...pin(MEMORY.x,LOWER-295),opacity:realm.mirage?.28:Math.max(.12,Math.min(1,reveal*1.8))}}>
    <p>{memoryWords.map((word,i)=><span key={i} style={{opacity:fixed||shown>i?1:0}}>{word} </span>)}</p>
    <p style={{visibility:fixed||shown>memoryWords.length?'visible':'hidden'}}>나는 이 <strong>{chapel.memory.word}</strong>{' '}

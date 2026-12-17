@@ -119,6 +119,9 @@
  background:url('/assets/prologue/bell-tower/door.webp') center/100% 100%;filter:drop-shadow(0 0 1cqw #ddae6a9e)}
 .lc-actor{position:absolute;width:7.2cqw;height:13.3cqw;object-fit:contain;object-position:bottom;translate:-50% -100%;z-index:5;
  filter:drop-shadow(.23cqw .28cqw .27cqw #090819)}
+.lc-follower-body{display:block;width:100%;height:100%;object-fit:contain;object-position:bottom}
+.lc-cover-eyes{position:absolute;object-fit:contain;left:36%;top:9%;width:40%;height:19%;rotate:-24deg;filter:brightness(.66) sepia(.26)}
+.lc-memory-apostle{opacity:.83;filter:drop-shadow(0 0 .6cqw #7e8aa975)}
 .lc-follower{width:6.7cqw;filter:drop-shadow(0 0 .49cqw #796c91);z-index:4}
 .lc-hand-memory,.lc-ascent-thought{position:absolute;translate:-50% 0;white-space:nowrap;z-index:6;
  color:#f0dcd0;text-shadow:0 .12cqw .3cqw #120b18,0 0 .45cqw #241325;font:600 1.53cqw/1.5 'Memory Serif',serif}
@@ -138,3 +141,7 @@
 @keyframes lc-split{to{filter:brightness(.23);clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 0,49% 0,48% 100%,53% 100%,51% 0,49% 0)}}
 .lc-paused *,.lc-reduced *{animation-play-state:paused}
 .lc-reduced .lc-curtain span,.lc-reduced .lc-world{animation:none}
+.lc-last-hand .lc-scenery:after{
+ content:'';position:absolute;inset:0 auto 0 0;width:360%;height:152.8%;z-index:5;pointer-events:none;
+ background:linear-gradient(90deg,transparent 83%,#100c1d92 96%,#100c1d72);
+}
