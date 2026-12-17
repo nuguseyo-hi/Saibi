@@ -3,7 +3,7 @@ import {useStore} from 'zustand';
 import {Guide} from './BackstageScreen';
 import {DungeonHud,type DungeonSettings} from './DungeonHud';
 import {
- CHAPEL_WIDTH,DOOR,LOWER,MEMORY,SHAFT,UPPER,VIEW_H,VIEW_W,chapelFloors,chapelMotion,chapelRealm,
+ CHAPEL_WIDTH,DOOR,LOWER,MEMORY,SHAFT,UPPER,VIEW_W,chapelFloors,chapelMotion,chapelRealm,
  chapelScript,nearChapelDoor,nearChapelMemory,nearPrayer,paperStairs,prayers,safeChapelPoint,walkChapel
 } from './lastChapel';
 import type {ChapelMotion,ChapelWord,LastChapelSave} from './lastChapel';
