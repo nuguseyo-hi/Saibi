@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { chromium } from '/tmp/saibi-browser/node_modules/playwright/index.mjs';
+import { createPrologueStore, PROLOGUE_SAVE_KEY } from '../src/prologue/store.ts';
+const map=new Map();
+const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+createPrologueStore(storage).getState().start();
+const legacy=JSON.parse(map.get(PROLOGUE_SAVE_KEY));
+Object.assign(legacy.state,{phase:'dungeon',guard:0,cue:null,lesson:{stage:'passed',erased:['faith'],shortcut:true},
+ tower:{checkpoint:2,seen:['intro','spotted'],memory:-1,avoided:false,erased:[]}});
+Object.assign(legacy.state.dungeon,{roomId:'chapel',position:{x:180,y:570}});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+try{
+ const page=await browser.newPage({viewport:{width:1400,height:910}});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(({key,data})=>localStorage.setItem(key,JSON.stringify(data)),{key:PROLOGUE_SAVE_KEY,data:legacy});
+ await page.goto('http://127.0.0.1:5173/');
+ const host=page.locator('.tower-host');
+ await host.waitFor();
+ await host.focus();
+ await page.locator('.tower-held-book.open').waitFor();
+ await page.locator('.tower-ink-letter').first().waitFor();
+ await page.screenshot({path:'/tmp/attack-windup.png',animations:'disabled'});
+ const dart=page.locator('.tower-paper-dart').first();
+ await dart.waitFor();
+ await page.keyboard.press('q');
+ await page.locator('.tower-host[data-gray=true]').waitFor();
+ const point=await dart.getAttribute('transform');
+ await page.waitForTimeout(280);
+ assert.equal(await dart.getAttribute('transform'),point);
+ await page.screenshot({path:'/tmp/attack-dart.png',animations:'disabled'});
+ const word=page.getByRole('button',{name:'공격한다',exact:true});
+ await word.click();
+ assert.equal(await word.getAttribute('aria-pressed'),'true');
+ await page.locator('.tower-paper-fragments').first().waitFor();
+ assert.equal(await dart.count(),0);
+ await page.screenshot({path:'/tmp/attack-fragments.png',animations:'disabled'});
+ await page.keyboard.press('Escape');
+ await page.locator('.tower-paper-fragments').first().waitFor({state:'detached'});
+ assert.equal(await page.getByRole('img',{name:'생명력 3 / 3'}).count(),1);
+ assert.deepEqual(errors,[]);
+ console.log('Book opens, ink appears, projectile freezes in gray and scatters harmlessly after denying 공격한다.');
+}finally{await browser.close();}
