@@ -115,3 +115,12 @@
 .ar-still-hand{position:absolute;left:34%;width:11%;height:27%;object-fit:contain;top:14%;opacity:.78;transform:rotate(11deg)}
 .ar-stage[data-phase=entrance] .ar-canvas{animation:ar-lights 1.5s both}
 @keyframes ar-lights{0%{filter:brightness(.26)}52%{filter:brightness(.73)}100%{filter:brightness(1)}}
+.ar-fragments{position:absolute;inset:0;z-index:1;pointer-events:none}
+.ar-fragments i{position:absolute;inset:0;background:url('/assets/prologue/dungeon-v2/altar.webp') center/100% 100%;transform-origin:53% 58%;animation:ar-falling-paper 1.18s calc(var(--piece) * .036s) ease-in both}
+.ar-joining{position:absolute;z-index:6;width:9%;height:21%;translate:-50% -70%;pointer-events:none;isolation:isolate}
+.ar-joining img{position:absolute;width:52%;height:100%;bottom:0;object-fit:contain}
+.ar-joining img:first-child{right:18%;animation:ar-receive .85s both}
+.ar-joining img+i,.ar-joining img+img{left:0;filter:brightness(.2) contrast(1.6);animation:ar-ink-join .84s both}
+@keyframes ar-falling-paper{0%,15%{opacity:1}72%{opacity:.86}100%{opacity:0;translate:var(--sway) 28%;scale:1 .22;rotate:5deg}}
+@keyframes ar-ink-join{8%{opacity:.96}68%{opacity:.72;filter:brightness(.06) blur(1px)}100%{translate:70% 18%;scale:.4 .8;opacity:0;filter:blur(6px)}}
+@keyframes ar-receive{0%,20%{filter:brightness(.65)}90%{filter:brightness(1.3)}}

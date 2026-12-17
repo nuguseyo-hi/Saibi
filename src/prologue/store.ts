@@ -1,4 +1,4 @@
-import {engravedRite,migrateRite,riteChange,riteDamage,riteSafe,validRite,type AltarRite,type RiteAction,type RiteFrame} from './altarRite.ts';
+import {engravedRite,migrateRite,riteAttacks,riteChange,riteDamage,riteSafe,validRite,type AltarRite,type RiteAction,type RiteFrame} from './altarRite.ts';
 import {advanceChapel,chapelRealm,DOOR,freshLastChapel,nearChapelDoor,nearChapelMemory,paperStairs,queueChapel,safeChapelPoint,toggleChapel,validLastChapel,type ChapelCue,type ChapelWord,type LastChapelSave} from './lastChapel.ts';
 import {editTower,memoryLength,newTower,validTower,type TowerCue,type TowerSave,type TowerWord} from './bellTower.ts';
 import {firstLesson,validLesson,editLesson,gateFree,type Lesson,type Word} from './vestibule.ts';
@@ -83,7 +83,8 @@ export function decodePrologue(raw:string):PrologueState {
  if(s.lastChapel!==undefined&&(!validLastChapel(s.lastChapel)||!s.lastChapel.done&&(s.phase!=='dungeon'||d.roomId!=='chapel'||s.lesson||s.cue)))throw new Error('잘못된 예배당 심층 저장');
  if(s.altarRite!==undefined&&(!validRite(s.altarRite)||d.roomId!=='altar'||
   (s.altarRite.phase!=='returned'&&s.phase!=='dungeon')||
-  engravedRite(s.altarRite)!==(s.editResult!==null)))throw new Error('잘못된 제단 각인 저장');
+  engravedRite(s.altarRite)!==(s.editResult!==null)||
+  ['possessed','returned'].includes(s.altarRite.phase)!==(s.playableId==='inquisitor')))throw new Error('잘못된 제단 각인 저장');
  const decoded=s as unknown as PrologueState;
  if(!decoded.lastChapel&&decoded.tower?.completed&&decoded.phase==='dungeon'&&decoded.dungeon.roomId==='chapel'&&!decoded.cue)decoded.lastChapel=freshLastChapel();
  if(!['first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))){
@@ -341,6 +342,8 @@ export function createPrologueStore(storage?:StorageLike) {
     const p=get().progress,r=p.altarRite;
     if(!r||p.phase!=='dungeon'||p.dungeon.roomId!=='altar'||p.cue||r.phase!=='fight'||r.cue||
      p.dungeon.stability===0||!Number.isFinite(now)||now-p.dungeon.lastHitAt<1000||!riteDamage(frame,position))return;
+    const attacks=riteAttacks(r);
+    if(frame.column?!attacks.burn:!attacks.slam)return;
     change({...p,dungeon:{...p.dungeon,stability:p.dungeon.stability-1,lastHitAt:now}});
    },
    altarEditInk:(id,stroke,position)=>{
