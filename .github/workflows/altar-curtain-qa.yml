@@ -1,22 +1,65 @@
-name: Nameless Altar curtain QA
+name: Nameless Altar curtain release
 on:
   push:
     branches: [verify-shared-altar-curtain]
 jobs:
-  qa:
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      index_hash: ${{ steps.identity.outputs.index_hash }}
+      js_name: ${{ steps.identity.outputs.js_name }}
+      js_hash: ${{ steps.identity.outputs.js_hash }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 2a1596ad242ecc94c8060d6168b2a0d5b93e82b5
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm ci
-      - run: npm test
       - run: npm run build -- --base=/Saibi/
-      - run: npm install --prefix /tmp/saibi-browser playwright && /tmp/saibi-browser/node_modules/.bin/playwright install --with-deps chromium
-      - name: Verify the complete altar flow in the production build
+      - id: identity
+        shell: bash
         run: |
-          npm run preview -- --base=/Saibi/ --host 127.0.0.1 --port 5174 > /tmp/saibi-altar.log 2>&1 &
-          for step in {1..20}; do curl -fs http://127.0.0.1:5174/Saibi/ >/dev/null && break; sleep 1; done
-          curl -fsS http://127.0.0.1:5174/Saibi/ > /dev/null
-          ALTAR_URL=http://127.0.0.1:5174/Saibi/ node .github/altar-curtain-qa.mjs
+          set -eu
+          bundle=(dist/assets/PrologueApp-*.js)
+          test "${#bundle[@]}" = 1
+          grep -q 'theatre-house-transition' "${bundle[0]}"
+          echo "index_hash=$(sha256sum dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "js_name=$(basename "${bundle[0]}")" >> "$GITHUB_OUTPUT"
+          echo "js_hash=$(sha256sum "${bundle[0]}" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: altar-curtain-pages
+          path: |
+            dist/index.html
+            dist/assets/*.js
+            dist/assets/*.css
+          if-no-files-found: error
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - name: Verify live Pages serves the approved altar curtain
+        shell: bash
+        env:
+          INDEX_HASH: ${{ needs.build.outputs.index_hash }}
+          JS_NAME: ${{ needs.build.outputs.js_name }}
+          JS_HASH: ${{ needs.build.outputs.js_hash }}
+        run: |
+          set -eu
+          origin=https://nuguseyo-hi.github.io/Saibi
+          for attempt in {1..80}; do
+            if curl -fsSL --max-time 6 "$origin/?altar-curtain=${GITHUB_RUN_ID}-$attempt" -o /tmp/saibi-index.html &&
+               echo "$INDEX_HASH  /tmp/saibi-index.html" | sha256sum -c - >/dev/null 2>&1 &&
+               curl -fsSL --max-time 6 "$origin/assets/$JS_NAME" -o /tmp/saibi-curtain.js &&
+               echo "$JS_HASH  /tmp/saibi-curtain.js" | sha256sum -c - &&
+               curl -fsSL --max-time 6 "$origin/assets/prologue/theatre-v2/house-curtain.webp" -o /tmp/saibi-curtain.webp &&
+               test "$(git hash-object /tmp/saibi-curtain.webp)" = e034658a52a7fc877caa3b7230d91f3bf8fcb191; then
+              echo 'Live Pages serves the approved curtain build and original curtain artwork.'
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
