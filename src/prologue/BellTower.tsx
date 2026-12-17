@@ -5,7 +5,7 @@ import {Guide} from './BackstageScreen';
 import {DungeonHud,type DungeonSettings} from './DungeonHud';
 import type {PrologueStore} from './store';
 import {
- BELL, EXIT, GATE, GROUND, MEMORY, VIEW, WIDTH, awake, memoryLength, phrases,
+ ATTACK_WINDUP, SCATTER_TIME, BELL, EXIT, GATE, GROUND, MEMORY, VIEW, WIDTH, attackOrigin, awake, memoryLength, phrases,
  stepTower, strikeChanges, towerFrame, towerRules, towerScript, worshippers
 } from './bellTower';
 import type {TowerCue,TowerFrame,TowerSave,TowerWord} from './bellTower';
@@ -29,9 +29,11 @@ function Bell({frame,save,reduced}:{frame:TowerFrame;save:TowerSave;reduced:bool
  </div>;
 }
 
-function Worshipper({x,pose,raised,looking,hostile,confused=false,guard=false}:{x:number;pose:number;raised:boolean;looking:number;hostile:boolean;confused?:boolean;guard?:boolean}){
+function Worshipper({x,pose,raised,looking,hostile,confused=false,guard=false,scribe=false,opening=0}:{x:number;pose:number;raised:boolean;looking:number;hostile:boolean;confused?:boolean;guard?:boolean;scribe?:boolean;opening?:number}){
  return <div aria-hidden="true" className={'tower-worshipper'+(raised?' awake':'')+(hostile?' hostile':'')+(guard?' guard':'')+(confused?' confused':'')} style={{left:px(x),'--face':looking, '--pose':pose} as CSSProperties}>
   {!guard&&<div className="tower-pew"/>}<div className="tower-effigy"><div className="tower-hood"><b/></div><div className="tower-robe"/><div className="tower-hands"/></div>
+  {scribe&&<img className={'tower-held-book'+(opening?' open':'')} src={towerArt+'book.webp'} alt=""
+   style={{'--opening':opening} as CSSProperties}/>}
  </div>;
 }
 
@@ -46,6 +48,58 @@ const Architecture=memo(function Architecture(){
  </>;
 });
 
+const inkLetters=['침','입','자','공','격'];
+const paperShapes=[
+ '-5,-4 5,-2 0,5','-6,-2 4,-5 6,1 -3,4','-5,-4 6,1 -1,6','-4,0 5,-4 4,5'
+];
+
+function Attacks({frame,reduced}:{frame:TowerFrame;reduced:boolean}){
+ const windup=frame.windup>0?1-frame.windup/ATTACK_WINDUP:0;
+ const origin=frame.windup>0?attackOrigin(frame.caster):null;
+ return <svg className="tower-attacks" viewBox="0 0 1280 720" aria-hidden="true">
+  {origin&&(()=>{
+   const x=origin.x-frame.camera,y=origin.y,dx=frame.targetX-origin.x,dy=frame.targetY-y;
+   const bearing=Math.atan2(dy,dx)*180/Math.PI,spread=Math.min(1,windup*2.4);
+   const draw=Math.max(0,windup-.35)/.65,length=Math.min(230,Math.hypot(dx,dy));
+   return <g className="tower-cast" transform={`translate(${x} ${y})`}>
+    <path className="tower-ink-spill" d="M-30 1Q-53-14-23-19Q-37-39-9-30Q4-56 13-30Q42-34 29-13Q56-7 32 7Q9 25-4 11Q-21 25-30 1Z"
+     transform={`scale(${.25+spread*.85} ${.2+spread*.72})`} opacity={.36+spread*.52}/>
+    {inkLetters.map((letter,i)=>{
+     const collect=Math.max(0,windup-.53)/.47;
+     const lx=(i-2)*(15-i%2*3)*(1-collect*.87);
+     const ly=-10-spread*(17+i%3*11)+collect*21;
+     return <text key={letter} className="tower-ink-letter" x={lx} y={ly} opacity={Math.min(1,windup*(4-i*.37))}
+      transform={`rotate(${reduced?0:(i-2)*14*(1-collect)} ${lx} ${ly})`}>{letter}</text>;
+    })}
+    {draw>0&&<g transform={`rotate(${bearing})`} opacity={.4+draw*.55}>
+     <path className="tower-attack-trail" d={`M20 0H${Math.max(25,length*draw)}`}/>
+     {length*draw>64&&<path className="tower-attack-chevron" d={`M${length*draw-12} -6l11 6-11 6`}/>}
+    </g>}
+   </g>;
+  })()}
+  {frame.shards.map((shard,i)=>{
+   const bearing=Math.atan2(shard.vy,shard.vx)*180/Math.PI;
+   const x=shard.x-frame.camera,y=shard.y;
+   if(shard.fading){
+    const t=Math.min(1,shard.age/SCATTER_TIME);
+    return <g className="tower-paper-fragments" key={i} transform={`translate(${x} ${y}) rotate(${bearing})`} opacity={1-t}>
+     {Array.from({length:8},(_,j)=>{
+      const a=j*Math.PI/4,d=(reduced?22:17+t*49)+(j%3)*5;
+      return <polygon key={j} points={paperShapes[j%paperShapes.length]}
+       transform={`translate(${Math.cos(a)*d} ${Math.sin(a)*d}) rotate(${j*39+(reduced?0:t*180)})`}/>;
+     })}
+    </g>;
+   }
+   return <g className="tower-paper-dart" key={i} transform={`translate(${x} ${y}) rotate(${bearing})`}>
+    <path className="tower-attack-trail" d="M-62 1L-29-3m-25 12l25-5m-15-13l17 2"/>
+    <path className="tower-dart-body" d="M-29-9l17 2 10-5 32 11L3 9l-11-4-25 4 8-10z"/>
+    <path className="tower-dart-fold" d="M-26-1L30-1 3 9-10 3z"/>
+    <text className="tower-dart-ink" x="-7" y="5">侵　者</text>
+   </g>;
+  })}
+ </svg>;
+}
+
 function World({frame,save,reduced,gray,locked,onWord}:{frame:TowerFrame;save:TowerSave;reduced:boolean;gray:boolean;locked:boolean;onWord:(word:TowerWord)=>void}){
  const rule=towerRules(save);
  const bias=rule.guard?0:84;
@@ -57,18 +111,15 @@ function World({frame,save,reduced,gray,locked,onWord}:{frame:TowerFrame;save:To
    <Bell frame={frame} save={save} reduced={reduced}/>
    {worshippers.map((w,i)=><Worshipper key={w.x} x={w.x} pose={w.pose} raised={awake(frame,i)&&rule.watch}
     looking={frame.x<w.x?-1:1} hostile={awake(frame,i)&&rule.watch&&rule.hostile&&Math.abs(frame.x-w.x)<285}
-    confused={i>=4&&awake(frame,i)&&rule.confused}/>)}
+    confused={i>=4&&awake(frame,i)&&rule.confused} scribe={i>=4}
+    opening={frame.caster===i&&frame.windup>0?Math.max(.08,1-frame.windup/ATTACK_WINDUP):0}/>)}
    <div className={'tower-gateway'+(weathering?' walled':'')+(rule.pass?' free':'')} style={{left:px(GATE)}} aria-hidden="true"/>
    {[-1,1].map((side,i)=><div key={side}>
     {rule.guards?<Worshipper x={GATE+side*(56+bias)} pose={i+1} raised={rule.guard} looking={-side} hostile={rule.guard} guard/>:
      <div className="tower-confetti" style={{left:px(GATE+side*56)}} aria-hidden="true">{Array.from({length:11},(_,n)=><i key={n} style={{'--i':n} as CSSProperties}/>)}</div>}
    </div>)}
    {frame.waves.map((wave,i)=><div key={i} className="tower-wave" style={{left:px(wave.x),height:wave.power===60?'4cqw':'7cqw'}} aria-hidden="true"/>)}
-   {frame.windup>0&&<svg className="tower-aim" viewBox="0 0 1280 720" aria-hidden="true">
-    <line x1={worshippers[frame.caster].x-frame.camera} y1={GROUND-98} x2={frame.targetX-frame.camera} y2={frame.targetY}/>
-    <text x={worshippers[frame.caster].x-frame.camera} y={GROUND-104}>侵　者</text>
-   </svg>}
-   {frame.shards.map((shard,i)=><div key={i} className={'tower-shard'+(shard.fading?' scattering':'')} style={{left:px(shard.x),top:ypx(shard.y)}} aria-hidden="true">{shard.fading?'◌ ⋰':'侵'}</div>)}
+   <Attacks frame={frame} reduced={reduced}/>
    <img alt="" className={'tower-actor'+(frame.invulnerable>0&&!reduced?' struck':'')} src={art+'robe-side.webp'}
     style={{left:px(frame.x),top:ypx(frame.y),scale:frame.facing+' 1'}}/>
    <div className={'tower-apostle'+(memory>=towerScript.apostle.length?' dissolving':'')} style={{left:px(MEMORY+240)}} aria-hidden="true">

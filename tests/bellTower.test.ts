@@ -96,3 +96,34 @@ test('10-3 저장은 종탑으로 이어지고 부정, 특수 대사, 생명력,
  assert.equal(run.getState().progress.lesson,undefined);
  assert.equal(run.getState().progress.dungeon.roomId,'chapel');
 });
+
+test('신도는 전조가 남은 울림 안에 끝날 때만 조준하고 경전 위치에서 투사체를 발사한다',()=>{
+ const save=newTower(),frame=towerFrame(save);
+ frame.x=3440;
+ frame.wake=.12;
+ stepTower(frame,save,{direction:0,jump:false},.016);
+ assert.equal(frame.windup,0);
+
+ frame.wake=2;
+ stepTower(frame,save,{direction:0,jump:false},.016);
+ assert.ok(frame.windup>0);
+ assert.equal(frame.targetX,3440);
+ assert.equal(frame.shards.length,0);
+ for(let i=0;i<41;i++)stepTower(frame,save,{direction:0,jump:false},.016);
+ assert.equal(frame.shards.length,1);
+ const shard=frame.shards[0];
+ assert.equal(shard.from,4);
+ assert.ok(shard.vx<0&&shard.vy>0,'경전에서 왼쪽에 있는 플레이어의 몸을 향한다');
+
+ const muted=editTower(save,'attack',3860);
+ strikeChanges(frame,save,muted);
+ assert.equal(frame.shards[0].fading,true);
+ const oldX=frame.shards[0].x;
+ for(let i=0;i<30;i++){
+  const effects=stepTower(frame,muted,{direction:0,jump:false},.016);
+  assert.equal(effects.hit,false);
+ }
+ assert.equal(frame.shards[0].x,oldX);
+ stepTower(frame,muted,{direction:0,jump:false},.04);
+ assert.equal(frame.shards.length,0);
+});

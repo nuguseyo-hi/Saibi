@@ -4,6 +4,7 @@ import {physics} from './sideScroll.ts';
 
 export const towerScript=script;
 export const WIDTH=5760, VIEW=1280, GROUND=558, BELL=1360, GATE=5050, MEMORY=5310, EXIT=5670;
+export const ATTACK_WINDUP=.62, SCATTER_TIME=.5;
 export const SPAWNS=[170,2190,3440] as const;
 export const phrases=[
  {x:BELL,reach:410,kind:'parchment',rows:[[['그날, '],['거대한','large'],[' '],['종','bell'],['이']],[['끊임없이','often'],[' '],['울렸다','ring'],['.']]]},
@@ -67,6 +68,7 @@ export function towerFrame(save:TowerSave):TowerFrame{
   wake:0,wakeNear:false,waves:[],shards:[],windup:0,caster:0,targetX:0,targetY:0,nextAttack:0,invulnerable:0,push:0};
 }
 export const awake=(r:TowerFrame,i:number)=>r.wake>0&&(!r.wakeNear||i<2);
+export const attackOrigin=(i:number)=>({x:worshippers[i].x,y:GROUND-98});
 export const alert=(r:TowerFrame,i:number)=>awake(r,i)&&Math.abs(r.x-worshippers[i].x)<285;
 export interface TowerInput {direction:number;jump:boolean}
 export interface TowerEffects {hit:boolean;bell:boolean;cue?:TowerCue;checkpoint?:number;memory:boolean;exit:boolean;missed:boolean}
@@ -135,16 +137,17 @@ export function stepTower(frame:TowerFrame,save:TowerSave,input:TowerInput,secon
  if(r.windup>0){
   r.windup-=dt;
   if(r.windup<=0){
-   const x=worshippers[r.caster].x,y=GROUND-98,dx=r.targetX-x,dy=r.targetY-y,length=Math.hypot(dx,dy)||1;
+   const {x,y}=attackOrigin(r.caster);
+   const dx=r.targetX-x,dy=r.targetY-y,length=Math.hypot(dx,dy)||1;
    r.shards.push({x,y,from:r.caster,vx:dx/length*385,vy:dy/length*385,age:0,fading:false});
    r.nextAttack=r.time+1.5;
   }
- }else if(caster>=0&&r.time>=r.nextAttack&&rules.watch&&rules.hostile&&rules.attack){
-  r.windup=.62;r.caster=caster;r.targetX=r.x;r.targetY=r.y-56;
+ }else if(caster>=0&&r.wake>=ATTACK_WINDUP&&r.time>=r.nextAttack&&rules.watch&&rules.hostile&&rules.attack){
+  r.windup=ATTACK_WINDUP;r.caster=caster;r.targetX=r.x;r.targetY=r.y-56;
  }
  r.shards=r.shards.filter(p=>{
   p.age+=dt;
-  if(p.fading)return p.age<.5;
+  if(p.fading)return p.age<SCATTER_TIME;
   p.x+=p.vx*dt;p.y+=p.vy*dt;
   if(Math.abs(p.x-r.x)<26&&p.y>=r.y-113&&p.y<=r.y+8){hit();return false;}
   return p.age<2.2&&p.y<GROUND+32;
