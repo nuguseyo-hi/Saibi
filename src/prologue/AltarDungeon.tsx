@@ -6,6 +6,7 @@ import {DungeonHud,type DungeonSettings} from './DungeonHud';
 import {Guide} from './BackstageScreen';
 import {ChapelSound} from './lastChapelSound';
 import {stageInput} from './stageInput';
+import {puppetArt} from './sideScroll';
 import {altarBoss,altarStart} from './altarBoss';
 import {anchors,awardedRite,brokenRite,cutRite,insertWords,riteSlotNear,riteSlotOpen,riteText,riteWordNear} from './altarRite';
 import type {AltarRite,InsertWord,RiteAction,RiteSlot,RiteWord} from './altarRite';
@@ -62,6 +63,10 @@ function PaperStage({room,mode,actor,deny,put}:{room:AltarRite;mode:EditMode;act
  };
  const subject=['approach','mission','stamped'].includes(room.phase);
  return <div className="ar-papers">
+  {room.phase==='entrance'&&<svg className="ar-lids" viewBox="0 0 1280 720" aria-hidden="true">
+   <path d="M700 100Q710 100 723 109Q712 115 700 100Z M748 120Q757 123 762 130Q754 135 748 120Z"/>
+  </svg>}
+  {!broken&&<div className="ar-bound-oath" aria-hidden="true">{riteText.prior.map(line=><p key={line}>{line}</p>)}</div>}
   {room.phase==='collapse'&&<div className="ar-fragments" aria-hidden="true">
    {fragments.map((shape,i)=><i key={shape} style={{clipPath:'polygon('+shape+')','--piece':i,'--sway':(i-3)*1.65+'cqw'} as CSSProperties}/>)}
   </div>}
@@ -98,6 +103,7 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
  const room=p.altarRite;
  const sound=useRef<ChapelSound|null>(null);
  const canvas=useRef<HTMLDivElement>(null),stage=useRef<HTMLDivElement>(null),scene=useRef<AltarScene|null>(null);
+ const actorSprite=useRef<HTMLDivElement>(null);
  const [actor,locate]=useState<Point>(altarStart),[mode,edit]=useState<EditMode>('walk');
  const [paused,pause]=useState(false),[ready,loaded]=useState(false),[failed,fail]=useState(false);
  const [selected,select]=useState<InsertWord|null>(null),[leaving,leave]=useState(false);
@@ -163,6 +169,11 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
     hit:(position,frame,now)=>store.getState().riteHit(position,frame,now),
     checkpoint:position=>store.getState().checkpoint(position),
     locate:position=>{if(!disposed)locate(position);},
+    drawActor:(x,foot,direction)=>{
+     const sprite=actorSprite.current;
+     if(!sprite)return;
+     sprite.style.left=x/12.8+'%';sprite.style.top=foot/7.2+'%';sprite.style.scale=direction+' 1';
+    },
     ready:()=>{if(!disposed){loaded(true);root.focus();}},
    });
    scene.current=instance;
@@ -232,6 +243,10 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
     if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
    }}>
    <div className="ar-canvas" ref={canvas}/>
+   <div className="ar-actor" ref={actorSprite} style={{width:puppetArt.width/12.8+'%',height:puppetArt.height/7.2+'%',
+    translate:'-50% -'+puppetArt.footY/puppetArt.sourceHeight*100+'%'}} aria-hidden="true">
+    {ready&&!joining&&<img src={puppet+(room?.phase==='possessed'?'blond-side.webp':'robe-side.webp')} alt=""/>}
+   </div>
    {!ready&&<p className="ar-controls">{failed?'무대를 불러오지 못했습니다.':'천사의 무대를 펼치는 중…'}</p>}
    {ready&&room&&<>
     <PaperStage room={room} actor={actor} mode={mode} deny={word=>{act({type:'deny',word});focus();}} put={setWord}/>

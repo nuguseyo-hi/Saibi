@@ -6,7 +6,7 @@ import {anchors,brokenRite,cutRite,riteAttacks,riteClock,riteFrame,riteSafe,rite
 import type {RiteAction,RiteFrame} from './altarRite';
 import type {PrologueState} from './store';
 import type {Point} from '../dungeon/model';
-import {physics as movement,puppetArt} from './sideScroll';
+import {physics as movement} from './sideScroll';
 
 export interface AltarBridge{
  read:()=>PrologueState;
@@ -16,12 +16,12 @@ export interface AltarBridge{
  act:(action:RiteAction,position:Point)=>void;
  checkpoint:(position:Point)=>void;
  locate:(point:Point)=>void;
+ drawActor:(x:number,foot:number,direction:number)=>void;
  ready:()=>void;
 }
 const asset='/assets/prologue/dungeon-v2/';
 export class AltarScene extends Phaser.Scene {
  private player!:Phaser.GameObjects.Rectangle;
- private puppet!:Phaser.GameObjects.Image;
  private floors!:Phaser.Physics.Arcade.StaticGroup;
  private scenery!:Phaser.GameObjects.Graphics;
  private veil!:Phaser.GameObjects.Graphics;
@@ -42,12 +42,11 @@ export class AltarScene extends Phaser.Scene {
  private finishedAt=0;
  private pausedLast=true;
  private life=3;
+ private direction=1;
  constructor(private readonly bridge:AltarBridge){super('AltarBoss');}
  preload(){
   this.load.image('altar-bg',asset+'altar.webp');
   this.load.image('judgment-hand',asset+'angel-hand.webp');
-  this.load.image('altar-vessel',asset+'robe-side.webp');
-  this.load.image('altar-person',asset+'blond-side.webp');
  }
  create(){
   const p=this.bridge.read(),r=p.altarRite!;
@@ -68,11 +67,10 @@ export class AltarScene extends Phaser.Scene {
    const floor=(platform as Phaser.GameObjects.Rectangle).body as Phaser.Physics.Arcade.StaticBody;
    return canLandOnAltarPlatform(this.body.prev.y+this.body.height,this.body.velocity.y,floor.top);
   });
-  this.puppet=this.add.image(altarStart.x,FLOOR_Y,'altar-vessel').setDepth(13)
-   .setOrigin(.5,puppetArt.footY/puppetArt.sourceHeight).setDisplaySize(puppetArt.width,puppetArt.height);
   this.keys=this.input.keyboard!.addKeys('A,D,LEFT,RIGHT,SPACE') as Record<string,Phaser.Input.Keyboard.Key>;
   const start=riteSafe(p.dungeon.position,r);
   this.body.reset(start.x,start.y);
+  this.bridge.drawActor(start.x,start.y+44,this.direction);
   this.bridge.locate(start);
   this.bridge.ready();
  }
@@ -122,8 +120,7 @@ export class AltarScene extends Phaser.Scene {
   this.life=p.dungeon.stability;
   const mark=[r.phase,a.hand,a.light,a.slam,a.burn,a.tracksHand,a.tracksLight,a.narrow].join(':');
   if(mark!==this.flags){this.flags=mark;this.clock=riteClock();this.frame=null;}
-  this.puppet.setTexture(r.phase==='possessed'?'altar-person':'altar-vessel')
-   .setDisplaySize(puppetArt.width,puppetArt.height).setPosition(this.player.x,this.body.bottom);
+  this.bridge.drawActor(this.player.x,this.body.bottom,this.direction);
   const pose=[r.phase,cuts.left,cuts.right,a.light,a.slam,a.burn].join(':');
   if(pose!==this.posed){
    this.posed=pose;this.lamps.clear();this.veil.clear();
@@ -158,7 +155,7 @@ export class AltarScene extends Phaser.Scene {
   const axis=Number(this.keys.D.isDown||this.keys.RIGHT.isDown)-Number(this.keys.A.isDown||this.keys.LEFT.isDown);
   const still=r.phase==='collapse'||r.phase==='award';
   this.body.setVelocityX(still?0:axis*movement.speed);
-  if(axis&&!still)this.puppet.setFlipX(axis<0);
+  if(axis&&!still)this.direction=axis;
   if(this.body.onFloor())this.groundedAt=this.activeMs;
   if(!still&&Phaser.Input.Keyboard.JustDown(this.keys.SPACE))this.jumpAt=this.activeMs;
   if(this.activeMs-this.jumpAt<120&&this.activeMs-this.groundedAt<105){
