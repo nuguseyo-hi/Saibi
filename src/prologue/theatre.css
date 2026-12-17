@@ -1,0 +1,103 @@
+/* Prologue puppet theatre. Visual only: story, input and saving never wait on it.
+   The stage is a fixed 1672x941 design box scaled uniformly, so art never stretches. */
+
+/* ---------- 16:9 stage box with the dialogue frame drawn inside it ----------
+   Shared by the theatre and the ruins dialogue scene (`framed-scene` on the app). */
+.framed-scene .pro-story{position:relative;width:min(100%,calc((100svh - 104px) * 1672 / 941));aspect-ratio:1672/941;height:auto;min-height:0;margin:0 auto 40px;overflow:visible;container-type:inline-size}
+.framed-scene .pro-stage{background:#07060a}
+.framed-scene .pro-stage:after{display:none}
+.paper-theatre{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#07060a;pointer-events:none}
+.theatre-box{position:absolute;left:0;top:0;transform-origin:0 0}
+.theatre-box>*{position:absolute;left:0;top:0}
+.theatre-box img{display:block;user-select:none;-webkit-user-drag:none}
+.theatre-backcloth{width:1672px;height:941px}
+.theatre-dark{width:1672px;height:941px;background:#05060c}
+.theatre-sun-glow{left:-420px!important;top:-420px!important;width:840px;height:840px;border-radius:50%;background:radial-gradient(circle,#ffd98a66 0,#f4b75a33 28%,#d7893014 52%,transparent 70%);mix-blend-mode:screen;will-change:transform,opacity}
+.theatre-sun{transform-origin:50% 50%;will-change:transform,filter}
+.theatre-sun img{width:100%;height:100%}
+.theatre-sun i{position:absolute;left:35%;top:35%;width:30%;height:30%;border-radius:50%;background:radial-gradient(circle,#2a17066b 0,#5a33101c 55%,transparent 72%);opacity:0}
+.theatre-landscape{width:1672px;height:941px;will-change:filter}
+.theatre-collage{position:absolute;transform-origin:50% 100%;will-change:transform;visibility:hidden;filter:drop-shadow(0 5px 4px #0007)}
+.theatre-night{width:1672px;height:941px;opacity:0;background:linear-gradient(#0c112600,#0b1430a0 75%,#09102a);mix-blend-mode:multiply}
+.theatre-puppet-spot{left:-240px!important;top:300px!important;width:480px;height:460px;opacity:0;background:radial-gradient(ellipse 50% 46% at 50% 62%,#ffdc9a40,#f2b86414 55%,transparent 72%);mix-blend-mode:screen}
+.theatre-puppet{width:1672px;height:941px;will-change:filter,opacity;opacity:0}
+.puppet-piece{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.puppet-head>img{width:100%;height:100%}
+.puppet-face{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.face-smile{opacity:0}
+.face-tear{fill:#d9efffd9;stroke:#f8fdff;stroke-width:2.4;opacity:0;filter:drop-shadow(1px 2px 1px #2b3a5a66)}
+.theatre-floor{width:1672px;height:236px;overflow:hidden;isolation:isolate;background:linear-gradient(#2c1e15,#1a110c 40%,#0d0907)}
+.theatre-floor:after{content:'';position:absolute;left:-600px;top:0;width:2872px;height:700px;transform-origin:50% 0;transform:perspective(520px) rotateX(64deg);background:repeating-linear-gradient(90deg,#00000000 0 78px,#0000006b 78px 81px,#ffffff10 81px 83px),linear-gradient(#5a3e2a,#3a271b 40%,#20150f)}
+.theatre-floor:before{content:'';position:absolute;inset:0 0 auto;height:5px;z-index:2;background:linear-gradient(#a88a62aa,#0000)}
+.theatre-floor i,.theatre-floor b{position:absolute;inset:0;opacity:0;z-index:1}
+.theatre-floor i{background:radial-gradient(ellipse 50% 70% at 52% 0,#f8cf8a5a,transparent 70%);mix-blend-mode:screen}
+.theatre-floor b{background:radial-gradient(ellipse 45% 70% at 55% 0,#6a85d84a,transparent 70%),#0a10289a}
+.theatre-house{width:1672px;height:941px;overflow:hidden}
+.theatre-house-curtain{position:absolute;top:-10px;width:880px;height:960px;will-change:transform;filter:drop-shadow(10px 0 12px #000b)}
+.theatre-house-curtain.left{left:-30px}.theatre-house-curtain.right{left:822px}
+.theatre-footlight{position:absolute;inset:0;background:radial-gradient(ellipse 60% 34% at 50% 104%,#ffcf8a70,#d0893022 55%,transparent 75%);mix-blend-mode:screen}
+.theatre-proscenium{width:1672px;height:941px;filter:brightness(.8)}
+.theatre-tassel{position:absolute;will-change:transform}
+.theatre-strings{overflow:visible}
+.theatre-strings path{fill:none;stroke:#efe6d2;stroke-width:1.4;opacity:.85}
+.theatre-hand-piece{transform-origin:0 0;will-change:transform;filter:drop-shadow(6px 10px 7px #0006)}
+.theatre-cut{width:1672px;height:941px;background:#05060c;animation:theatre-cut .38s ease-out both}
+@keyframes theatre-cut{from{opacity:.85}to{opacity:0}}
+/* Reduced effects: no long moves, just a short cut between the settled tableaux. */
+.reduced-effects .theatre-cut{animation-duration:.32s!important}
+
+/* ---------- dialogue frame (07) in stage proportions ----------
+   Frame art is 2101x359 after trimming; percentages below are measured on that art:
+   name tiles at x353 y46 (64x65, 11 apart), text panel from x315 y143. */
+.framed-scene .pro-dialogue{position:absolute;inset:0;width:auto;height:auto;max-height:none;max-width:none;padding:0;margin:0;z-index:10}
+.framed-scene .pro-dialogue .dialogue-panel{position:absolute;left:2.153%;top:69.96%;width:95.5%;aspect-ratio:2101/359;height:auto;min-height:0;padding:0;border:0;box-shadow:none;backdrop-filter:none;background:url('/assets/prologue/theatre-v2/dialogue-frame.webp') 0 0/100% 100% no-repeat}
+.framed-scene .pro-dialogue .dialogue-panel:before,.framed-scene .pro-dialogue .dialogue-panel:after{display:none}
+.framed-scene .pro-dialogue .speaker{position:absolute;left:16.8%;top:12.81%;gap:0;letter-spacing:0;z-index:3}
+.framed-scene .speaker-line,.framed-scene .speaker-caption{display:none}
+.speaker-tiles{display:flex;gap:.5cqw;background:#0b0b0d;padding:0 .5cqw 0 0}
+.speaker-tiles>span{display:grid;place-items:center;width:2.91cqw;height:2.95cqw;background:#ede4cf;color:#141414;font-size:2.05cqw;line-height:1;box-shadow:inset 0 0 .3cqw #9c8f7466}
+.speaker-tiles>span:nth-child(even){background:#151518;color:#f2ead8;box-shadow:inset 0 0 0 1px #3a3a3e}
+.framed-scene .pro-dialogue .dialogue-text{position:absolute;left:16%;right:9.5%;top:38.5%;margin:0;min-height:0;font-size:max(12px,1.86cqw);line-height:1.6;color:#f7f2e7;text-shadow:0 .1cqw .15cqw #000c;letter-spacing:.02em}
+.framed-scene .dialogue-bottom{position:absolute;left:16%;right:8%;top:73.5%;color:#d8d1c4;font-size:max(10px,.78cqw);z-index:2}
+.framed-scene .next-button{font-size:max(12px,1.35cqw);color:#f4efe4;padding:.2cqw .4cqw;letter-spacing:.08em}
+.framed-scene .next-button span{margin-left:.7cqw}
+.framed-scene .pro-dialogue .choices,.framed-scene .pro-dialogue .rewritten-choices{position:absolute;left:26%;width:48%;bottom:30%;margin:0;padding:.6cqw;background:#0d0d13d9;border:1px solid #c9bfa955}
+.framed-scene .pro-dialogue .choice{font-size:max(12px,1.15cqw)}
+.framed-scene .pro-toolbar{position:absolute;top:100%;left:0;right:0;padding:8px 2px 0}
+.framed-scene:has(.pro-story)>.pro-save{top:auto;bottom:8px;right:15px}
+/* The first line waits for the curtain to open. */
+.theatre-opening .pro-dialogue .dialogue-panel{animation:theatre-dialogue-in .5s 3s both}
+@keyframes theatre-dialogue-in{from{opacity:0;transform:translateY(1.2cqw)}to{opacity:1;transform:none}}
+.reduced-effects .theatre-opening .pro-dialogue .dialogue-panel{animation:none}
+@media(prefers-reduced-motion:reduce){.theatre-opening .pro-dialogue .dialogue-panel{animation:none}}
+
+/* ---------- refused answer ("아니요" → forced_yes) ----------
+   Stage strips, ink and flash are driven by theatreMotion's `intervention` cue; the
+   choice layer below runs on the same clock (both start when forced_yes appears). */
+.theatre-filters{position:absolute;width:0;height:0;overflow:hidden}
+.theatre-ink-blot{left:300px!important;top:90px!important;width:470px;height:450px;opacity:0;border-radius:46% 54% 41% 59%/52% 38% 62% 48%;background:radial-gradient(circle at 48% 52%,#050104 0,#0d0408e6 38%,#1a060c99 58%,transparent 74%);filter:blur(3px)}
+.theatre-flash{width:1672px;height:941px;opacity:0;background:#fff7ea;mix-blend-mode:screen}
+.scene-theatre .pro-story .dialogue-text,.scene-theatre .pro-story .choice{text-shadow:calc(var(--chroma,0) * -.28cqw) 0 #ff2d55cc,calc(var(--chroma,0) * .28cqw) 0 #2ff7ffcc}
+.theatre-intervention,.theatre-intervention .choice{overflow:visible}
+.rewrite-target{position:relative}
+.theatre-intervention{animation:intervention-shake 1s 1.8s both}
+.theatre-intervention .ink-before{position:relative;justify-self:start;animation:intervention-smear .9s 1.2s both}
+.theatre-intervention .ink-before:after{content:'';position:absolute;left:-.3em;right:-.6em;top:30%;height:.62em;border-radius:40%;background:#12040a;filter:blur(2.5px);transform-origin:0 50%;animation:intervention-trail .9s 1.2s both}
+.theatre-intervention .ink-after>span{animation:intervention-stamp .22s both;animation-delay:calc(1800ms + var(--i) * 42ms)!important}
+.theatre-intervention .ink-after>span:after{display:none}
+.theatre-intervention .ink-after{animation:intervention-chroma .18s 2.74s both}
+.intervention-hand{position:absolute;width:29cqw;left:-23.8cqw;top:calc(-13.6cqw + 1.05em);max-width:none;pointer-events:none;z-index:20;transform-origin:82% 99%;filter:drop-shadow(.4cqw .8cqw .5cqw #0008);animation:intervention-hand 1.45s 1s both}
+@keyframes intervention-shake{0%{transform:translate(1px,0)}10%{transform:translate(-1px,1px)}20%{transform:translate(1px,-1px)}30%{transform:translate(-1px,0)}40%{transform:translate(1px,1px)}50%{transform:translate(0,-1px)}60%{transform:translate(-1px,1px)}70%{transform:translate(1px,0)}80%{transform:translate(-1px,-1px)}90%{transform:translate(2px,0)}100%{transform:none}}
+@keyframes intervention-smear{0%{opacity:1;filter:none;letter-spacing:0}55%{opacity:1;color:#3a0c16;filter:blur(1.4px);letter-spacing:.22em;text-shadow:.35cqw 0 .3cqw #17050b}100%{opacity:0;color:#12040a;filter:blur(3px);letter-spacing:.5em}}
+@keyframes intervention-trail{0%{opacity:.95;transform:scaleX(0)}70%{opacity:.9;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1.08)}}
+@keyframes intervention-stamp{0%{opacity:0;transform:scale(1.7);filter:blur(2px)}60%{opacity:1;transform:scale(.92);filter:none}100%{opacity:1;transform:none}}
+@keyframes intervention-chroma{0%{text-shadow:-.3cqw 0 #ff2d55dd,.3cqw 0 #2ff7ffdd}100%{text-shadow:none}}
+@keyframes intervention-hand{0%{opacity:0;transform:translate(-3cqw,-9cqw) rotate(-6deg)}14%{opacity:1;transform:translate(0,0) rotate(0)}62%{opacity:1;transform:translate(6.5cqw,.2em) rotate(3deg)}78%{opacity:1;transform:translate(7.5cqw,-3cqw) rotate(5deg)}100%{opacity:0;transform:translate(9cqw,-12cqw) rotate(10deg)}}
+/* Reduced effects: no strips, shake or flash; only a short wipe and the new reply. */
+.reduced-effects .theatre-intervention.is-reduced{animation:none}
+.reduced-effects .theatre-intervention.is-reduced .ink-before{display:block;animation-duration:.55s!important;animation-delay:.25s}
+.reduced-effects .theatre-intervention.is-reduced .ink-before:after{animation-duration:.55s!important;animation-delay:.25s}
+.reduced-effects .theatre-intervention.is-reduced .intervention-hand{animation-duration:.9s!important;animation-delay:.05s}
+.reduced-effects .theatre-intervention.is-reduced .ink-after>span{animation-duration:.15s!important;animation-delay:calc(750ms + var(--i) * 18ms)!important}
+.reduced-effects .theatre-intervention.is-reduced .ink-after{animation:none}
+.reduced-effects .pro-story:has(.theatre-intervention.is-reduced) .theatre-hand-piece[src*="hand-l"]{opacity:0!important}
