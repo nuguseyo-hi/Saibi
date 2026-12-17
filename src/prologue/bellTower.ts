@@ -4,7 +4,7 @@ import {physics} from './sideScroll.ts';
 
 export const towerScript=script;
 export const WIDTH=5760, VIEW=1280, GROUND=558, BELL=1360, GATE=5050, MEMORY=5310, EXIT=5670;
-export const ATTACK_WINDUP=.62, SCATTER_TIME=.5;
+export const ATTACK_WINDUP=.92, ATTACK_COOLDOWN=1.5, SCATTER_TIME=.5;
 export const SPAWNS=[170,2190,3440] as const;
 export const phrases=[
  {x:BELL,reach:410,kind:'parchment',rows:[[['그날, '],['거대한','large'],[' '],['종','bell'],['이']],[['끊임없이','often'],[' '],['울렸다','ring'],['.']]]},
@@ -68,6 +68,8 @@ export function towerFrame(save:TowerSave):TowerFrame{
   wake:0,wakeNear:false,waves:[],shards:[],windup:0,caster:0,targetX:0,targetY:0,nextAttack:0,invulnerable:0,push:0};
 }
 export const awake=(r:TowerFrame,i:number)=>r.wake>0&&(!r.wakeNear||i<2);
+const SCRIBE_RANGE=440, SCRIBE_MIN_DISTANCE=88;
+export const scribeInRange=(x:number,i:number)=>i>=4&&Math.abs(x-worshippers[i].x)<=SCRIBE_RANGE;
 export const attackOrigin=(i:number)=>({x:worshippers[i].x,y:GROUND-98});
 export const alert=(r:TowerFrame,i:number)=>awake(r,i)&&Math.abs(r.x-worshippers[i].x)<285;
 export interface TowerInput {direction:number;jump:boolean}
@@ -76,10 +78,9 @@ const clamp=(x:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,x));
 
 export function strikeChanges(frame:TowerFrame,previous:TowerSave,next:TowerSave){
  const before=towerRules(previous),after=towerRules(next);
- if(!after.ringing){frame.waves=[];frame.wake=0;frame.bellTime=0;frame.push=0;frame.windup=0;}
+ if(!after.ringing){frame.waves=[];frame.wake=0;frame.bellTime=0;frame.push=0;}
  else if(!before.ringing)frame.bellTime=0;
  if(!after.attack){frame.shards=frame.shards.map(shard=>({...shard,age:shard.fading?shard.age:0,fading:true}));frame.windup=0;}
- if(!after.watch||!after.hostile)frame.windup=0;
  if(!after.pass&&before.pass&&Math.abs(frame.x-GATE)<38)frame.x=GATE+(frame.x<GATE?-38:38);
 }
 
@@ -130,19 +131,22 @@ export function stepTower(frame:TowerFrame,save:TowerSave,input:TowerInput,secon
   if(save.avoided&&!out.missed)cue('nimble');
  }
 
- const watcher=worshippers.findIndex((_,i)=>alert(r,i));
+ const watcher=worshippers.findIndex((_,i)=>i<4&&alert(r,i));
  if(watcher>=0&&rules.watch&&rules.hostile)cue('spotted');
- const caster=worshippers.findIndex((w,i)=>i>=4&&awake(r,i)&&Math.abs(r.x-w.x)<360);
- if(r.windup>0&&!awake(r,r.caster))r.windup=0;
+ const caster=worshippers.reduce((closest,w,i)=>{
+  const distance=Math.abs(r.x-w.x);
+  if(!scribeInRange(r.x,i)||distance<SCRIBE_MIN_DISTANCE)return closest;
+  return closest<0||distance<Math.abs(r.x-worshippers[closest].x)?i:closest;
+ },-1);
  if(r.windup>0){
   r.windup-=dt;
   if(r.windup<=0){
    const {x,y}=attackOrigin(r.caster);
    const dx=r.targetX-x,dy=r.targetY-y,length=Math.hypot(dx,dy)||1;
    r.shards.push({x,y,from:r.caster,vx:dx/length*385,vy:dy/length*385,age:0,fading:false});
-   r.nextAttack=r.time+1.5;
+   r.nextAttack=r.time+ATTACK_COOLDOWN;
   }
- }else if(caster>=0&&r.wake>=ATTACK_WINDUP&&r.time>=r.nextAttack&&rules.watch&&rules.hostile&&rules.attack){
+ }else if(caster>=0&&r.time>=r.nextAttack&&rules.attack){
   r.windup=ATTACK_WINDUP;r.caster=caster;r.targetX=r.x;r.targetY=r.y-56;
  }
  r.shards=r.shards.filter(p=>{

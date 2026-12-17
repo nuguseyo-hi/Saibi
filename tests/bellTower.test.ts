@@ -97,23 +97,27 @@ test('10-3 저장은 종탑으로 이어지고 부정, 특수 대사, 생명력,
  assert.equal(run.getState().progress.dungeon.roomId,'chapel');
 });
 
-test('신도는 전조가 남은 울림 안에 끝날 때만 조준하고 경전 위치에서 투사체를 발사한다',()=>{
- const save=newTower(),frame=towerFrame(save);
- frame.x=3440;
- frame.wake=.12;
+test('종과 감시가 꺼져도 경전 신도는 접근을 감지하고 공격 기도문에만 반응한다',()=>{
+ let save=newTower();
+ save=editTower(save,'bell',BELL);
+ save=editTower(save,'watch',2910);
+ save=editTower(save,'stranger',2910);
+ const frame=towerFrame(save);
+ frame.x=3000;
  stepTower(frame,save,{direction:0,jump:false},.016);
  assert.equal(frame.windup,0);
 
- frame.wake=2;
+ frame.x=3440;
  stepTower(frame,save,{direction:0,jump:false},.016);
  assert.ok(frame.windup>0);
+ assert.equal(frame.wake,0);
  assert.equal(frame.targetX,3440);
  assert.equal(frame.shards.length,0);
- for(let i=0;i<41;i++)stepTower(frame,save,{direction:0,jump:false},.016);
+ for(let i=0;i<60;i++)stepTower(frame,save,{direction:0,jump:false},.016);
  assert.equal(frame.shards.length,1);
  const shard=frame.shards[0];
  assert.equal(shard.from,4);
- assert.ok(shard.vx<0&&shard.vy>0,'경전에서 왼쪽에 있는 플레이어의 몸을 향한다');
+ assert.ok(shard.vx<0&&shard.vy>0);
 
  const muted=editTower(save,'attack',3860);
  strikeChanges(frame,save,muted);
@@ -126,4 +130,21 @@ test('신도는 전조가 남은 울림 안에 끝날 때만 조준하고 경전
  assert.equal(frame.shards[0].x,oldX);
  stepTower(frame,muted,{direction:0,jump:false},.04);
  assert.equal(frame.shards.length,0);
+
+ const blocked=towerFrame(save);
+ blocked.x=3800;
+ const noIntruder=editTower(save,'intruder',3860);
+ stepTower(blocked,noIntruder,{direction:0,jump:false},.016);
+ assert.equal(blocked.windup,0);
+ stepTower(blocked,save,{direction:0,jump:false},.016);
+ assert.ok(blocked.windup>0);
+});
+
+test('신도 바로 앞에서도 반대편 경전이 공격 전조를 보여 준다',()=>{
+ const save=editTower(newTower(),'bell',BELL);
+ const frame=towerFrame(save);
+ frame.x=3650;
+ stepTower(frame,save,{direction:0,jump:false},.016);
+ assert.equal(frame.caster,5);
+ assert.ok(frame.windup>0);
 });

@@ -5,7 +5,7 @@ import {Guide} from './BackstageScreen';
 import {DungeonHud,type DungeonSettings} from './DungeonHud';
 import type {PrologueStore} from './store';
 import {
- ATTACK_WINDUP, SCATTER_TIME, BELL, EXIT, GATE, GROUND, MEMORY, VIEW, WIDTH, attackOrigin, awake, memoryLength, phrases,
+ ATTACK_COOLDOWN, ATTACK_WINDUP, SCATTER_TIME, BELL, EXIT, GATE, GROUND, MEMORY, VIEW, WIDTH, alert, attackOrigin, awake, memoryLength, phrases, scribeInRange,
  stepTower, strikeChanges, towerFrame, towerRules, towerScript, worshippers
 } from './bellTower';
 import type {TowerCue,TowerFrame,TowerSave,TowerWord} from './bellTower';
@@ -29,11 +29,29 @@ function Bell({frame,save,reduced}:{frame:TowerFrame;save:TowerSave;reduced:bool
  </div>;
 }
 
-function Worshipper({x,pose,raised,looking,hostile,confused=false,guard=false,scribe=false,opening=0}:{x:number;pose:number;raised:boolean;looking:number;hostile:boolean;confused?:boolean;guard?:boolean;scribe?:boolean;opening?:number}){
- return <div aria-hidden="true" className={'tower-worshipper'+(raised?' awake':'')+(hostile?' hostile':'')+(guard?' guard':'')+(confused?' confused':'')} style={{left:px(x),'--face':looking, '--pose':pose} as CSSProperties}>
-  {!guard&&<div className="tower-pew"/>}<div className="tower-effigy"><div className="tower-hood"><b/></div><div className="tower-robe"/><div className="tower-hands"/></div>
-  {scribe&&<img className={'tower-held-book'+(opening?' open':'')} src={towerArt+'book.webp'} alt=""
-   style={{'--opening':opening} as CSSProperties}/>}
+interface WorshipperProps {
+ x:number;pose:number;raised:boolean;looking:number;hostile:boolean;eyes?:boolean;gaze?:number;
+ confused?:boolean;guard?:boolean;scribe?:boolean;opening?:number;recoil?:number;
+}
+function Worshipper({x,pose,raised,looking,hostile,eyes=false,gaze=0,confused=false,guard=false,scribe=false,opening=0,recoil=0}:WorshipperProps){
+ const classes=['tower-worshipper',raised&&'awake',hostile&&'hostile',guard&&'guard',confused&&'confused',opening>0&&'casting',recoil>0&&'releasing'];
+ const style={left:px(x),'--face':looking,'--pose':pose,'--opening':opening,'--recoil':recoil} as CSSProperties;
+ return <div aria-hidden="true" className={classes.filter(Boolean).join(' ')} style={style}>
+  {!guard&&<div className="tower-pew"/>}
+  <div className="tower-effigy">
+   <div className="tower-hood">
+    <b/>
+    <svg className={'tower-mask-eye'+(eyes?' open':'')} viewBox="0 0 28 16">
+     {eyes?<><path d="M1 8Q7 0 14 2Q22 2 27 8Q21 15 14 14Q7 14 1 8Z" fill="#211324" stroke="#75433c" strokeWidth=".8"/>
+      <circle cx={14+gaze*6} cy="8" r="3.7" fill={hostile?'#df964f':'#a88257'}/>
+      <circle cx={14+gaze*6} cy="8" r="1.8" fill="#281623"/>
+      <circle cx={15+gaze*6} cy="6.7" r=".9" fill="#f6ddad"/></>
+      :<path d="M3 6Q14 13 25 6" fill="none" stroke="#4b3132" strokeWidth="1.7" strokeLinecap="round"/>}
+    </svg>
+   </div>
+   <div className="tower-robe"/><div className="tower-hands"/>
+  </div>
+  {scribe&&<img className={'tower-held-book'+(opening||recoil?' open':'')} src={towerArt+'book.webp'} alt=""/>}
  </div>;
 }
 
@@ -105,14 +123,26 @@ function World({frame,save,reduced,gray,locked,onWord}:{frame:TowerFrame;save:To
  const bias=rule.guard?0:84;
  const memory=save.memory;
  const weathering=!rule.exit;
+ const nearbyWatch=worshippers.some((_,i)=>i<4&&alert(frame,i));
  return <div className={'tower-view'+(gray?' is-gray':'')} style={{'--camera':px(-frame.camera)} as CSSProperties}>
   <div className="tower-scenery">
    <Architecture/>
    <Bell frame={frame} save={save} reduced={reduced}/>
-   {worshippers.map((w,i)=><Worshipper key={w.x} x={w.x} pose={w.pose} raised={awake(frame,i)&&rule.watch}
-    looking={frame.x<w.x?-1:1} hostile={awake(frame,i)&&rule.watch&&rule.hostile&&Math.abs(frame.x-w.x)<285}
-    confused={i>=4&&awake(frame,i)&&rule.confused} scribe={i>=4}
-    opening={frame.caster===i&&frame.windup>0?Math.max(.08,1-frame.windup/ATTACK_WINDUP):0}/>)}
+   {worshippers.map((w,i)=>{
+    const scribe=i>=4,close=Math.abs(frame.x-w.x)<285;
+    const watching=rule.watch&&awake(frame,i)&&nearbyWatch&&Math.abs(frame.x-w.x)<550;
+    const opening=frame.caster===i&&frame.windup>0?Math.max(.06,1-frame.windup/ATTACK_WINDUP):0;
+    const recoilTime=frame.nextAttack-ATTACK_COOLDOWN;
+    const sinceRelease=frame.time-recoilTime;
+    const recoil=frame.caster===i&&frame.nextAttack>0&&sinceRelease>=0&&sinceRelease<.32?1-sinceRelease/.32:0;
+    const ready=scribe&&(scribeInRange(frame.x,i)||opening>0||recoil>0);
+    const confused=ready&&rule.confused;
+    const gaze=confused?Math.sin(frame.time*8):Math.max(-1,Math.min(1,(frame.x-w.x)/84));
+    return <Worshipper key={w.x} x={w.x} pose={w.pose} raised={scribe?ready:rule.watch&&awake(frame,i)}
+     looking={frame.x<w.x?-1:1} eyes={scribe?ready:watching} gaze={gaze}
+     hostile={scribe?ready&&rule.attack:watching&&close&&rule.hostile}
+     confused={confused} scribe={scribe} opening={opening} recoil={recoil}/>;
+   })}
    <div className={'tower-gateway'+(weathering?' walled':'')+(rule.pass?' free':'')} style={{left:px(GATE)}} aria-hidden="true"/>
    {[-1,1].map((side,i)=><div key={side}>
     {rule.guards?<Worshipper x={GATE+side*(56+bias)} pose={i+1} raised={rule.guard} looking={-side} hostile={rule.guard} guard/>:
