@@ -297,7 +297,8 @@ export function BellTower({store,reduced,onTitle,toggleEffects}:DungeonSettings&
    }} onKeyUp={e=>held.current.delete(e.code)}>
    <World frame={frame} save={save} gray={gray} reduced={reduced} locked={paused||!!talk.length||remembering||progress.dungeon.stability===0} onWord={word}/>
    {(!remembering||reply)&&<Guide reduced={reduced||stopped} run={{x:frame.x,y:frame.y,camera:frame.camera,prompt:'',line:null,intro:0,exitTime:0}} message={remembering?undefined:talk[0]}/>}
-   <p className="tower-monologue" aria-live="polite" aria-atomic="true" hidden={!memoryLine}>{memoryLine}</p>
+   <p className="tower-monologue" aria-live="polite" aria-atomic="true" hidden={!memoryLine}
+    style={{'--caption-x':px(frame.x-frame.camera),'--caption-y':ypx(frame.y)} as CSSProperties}>{memoryLine}</p>
    <div className="bk-controls tower-controls">
     {progress.dungeon.stability===0?<button onClick={retry}>이 구간에서 다시 시작</button>:
      talk.length||remembering?<button disabled={!talk.length&&!memoryReady} onClick={advance}>Enter　다음 ◇</button>:
