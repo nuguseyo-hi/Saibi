@@ -93,7 +93,7 @@ export function PrologueDungeon({store,reduced,onTitle,toggleEffects}:DungeonSet
  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),2200);return()=>clearTimeout(timer);},[notice]);
  const room=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;
  const isCorridor=room.id==='betrayal';
- const available=[...keywords.filter(k=>p.keywords.includes(k.id)&&k.id!=='merit'),{id:'attack',label:corridor.ui.attack}];
+ const available=keywords.filter(k=>p.keywords.includes(k.id)&&k.id!=='merit');
  useEffect(()=>{
    if(!isCorridor||!loaded||pause)return;
    const id=setInterval(()=>{const pos=scene.current?.position();if(pos)track(a=>a.x===pos.x&&a.y===pos.y?a:pos)},50);
