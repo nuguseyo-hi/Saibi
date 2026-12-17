@@ -55,7 +55,7 @@ export function Vestibule({store,reduced,onTitle,toggleEffects}:DungeonSettings&
     if(!s&&pos>=610){say(lines.intro);return}
     if(s?.stage==='sun'&&pos>=1460){learn('gate');say(lines.door);return}
     if(gate&&s&&pos>=2140){learn('pass');if(s.shortcut)say(lines.praise);return}
-    if(passed&&pos>=2320){learn('finish');return}
+    if(passed&&pos>=2320){learn('tower');return}
    }
    id=requestAnimationFrame(tick);
   }

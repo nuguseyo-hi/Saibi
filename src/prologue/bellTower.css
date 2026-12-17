@@ -1,0 +1,108 @@
+.tower-host{background:#10171f;isolation:isolate}
+.tower-view,.tower-scenery,.tower-words{position:absolute;inset:0}
+.tower-view{overflow:hidden;background:radial-gradient(ellipse at 50% 26%,#2c4851,#131923 62%,#090c14)}
+.tower-scenery,.tower-words{transform:translateX(var(--camera))}
+.tower-scenery{pointer-events:none}
+.tower-view.is-gray .tower-scenery{filter:grayscale(1) brightness(.67)}
+.tower-architecture,.tower-floor{position:absolute;left:0;width:450%}
+.tower-architecture{inset:0 auto 0 0;background:
+ linear-gradient(0deg,#151018 10%,transparent 38%,#0d0e16 98%),
+ url('/assets/prologue/dungeon-v2/chapel.webp') 0 0 / 100cqw 100% repeat-x;
+ opacity:.32;filter:sepia(.3) hue-rotate(125deg) saturate(.7)}
+.tower-floor{top:77.5%;bottom:0;border-top:.65cqw double #a39876;background:
+ linear-gradient(#343a3a,#10111c 76%),repeating-linear-gradient(103deg,#453b33 0 7%,#22191c 7% 7.4%);
+ background-blend-mode:multiply;box-shadow:0 -.25cqw .8cqw #c2a46d28}
+.tower-beam{position:absolute;top:-1%;bottom:22.5%;width:3.5cqw;transform:translateX(-50%);
+ background:linear-gradient(90deg,#251a1b,#7b6d55 15%,#a09172 32%,#39362e 45%,#696346 74%,#251e1c);
+ border-inline:.3cqw double #8c7e66;box-shadow:1cqw 0 2cqw #080a12aa}
+.tower-beam:before,.tower-beam:after{content:'';position:absolute;left:-47%;right:-47%;height:4%;background:#89806b;border-block:.45cqw double #29292b}
+.tower-beam:before{top:10%}.tower-beam:after{bottom:0}
+.tower-window{position:absolute;top:6%;bottom:33%;width:19cqw;translate:-50% 0;overflow:hidden;
+ border:.85cqw double #807d68;border-radius:55% 55% 3% 3% / 43% 43% 0 0;
+ background:radial-gradient(circle at 41% 31%,#cfbc8d 0 .13cqw,transparent .18cqw),
+ radial-gradient(circle at 26% 48%,#beb7ad 0 .08cqw,transparent .14cqw),
+ radial-gradient(circle at 66% 25%,#dfcc99 0 .12cqw,transparent .18cqw),
+ radial-gradient(circle at 71% 60%,#748da7 0 .17cqw,transparent .22cqw),
+ conic-gradient(from 12deg at 45% 48%,#182336,#354e55,#432b48,#152b3b,#51454b,#182336);
+ box-shadow:0 0 2cqw #568a9638,inset 0 0 2cqw #040a12}
+.tower-window b{position:absolute;top:26%;left:47%;color:#a9a284;font-size:2cqw}
+.tower-window i{position:absolute;inset:9% 11%;background:
+ repeating-linear-gradient(65deg,transparent 0 25%,#1d2428aa 25% 26%),
+ repeating-linear-gradient(-62deg,transparent 0 23%,#1d2428aa 23% 24%);border:1px solid #7f776997}
+.window-1{width:12cqw;top:11%;opacity:.68}.window-2{width:22cqw;top:3%;filter:hue-rotate(-14deg)}
+.tower-velvet{position:absolute;top:-3%;width:17cqw;height:77%;translate:-50%;opacity:.63;
+ background:repeating-linear-gradient(93deg,#2a0d18,#64242d 8%,#411522 16%,#2a0d18 24%);
+ clip-path:polygon(0 0,100% 0,76% 62%,100% 99%,0 93%,22% 56%);border-bottom:.65cqw double #af894c}
+.tower-candle{position:absolute;width:1.1cqw;height:3.4cqw;border-radius:.25cqw;background:#968374;box-shadow:0 1.2cqw 0 -.5cqw #5d4937}
+.tower-candle i{position:absolute;top:-1.05cqw;left:.2cqw;width:.64cqw;height:1.03cqw;background:#ffdfa2;border-radius:75% 30% 60% 47%;
+ box-shadow:0 0 2.4cqw 1.2cqw #efbc6870}
+.tower-bell{position:absolute;top:-5%;width:29cqw;height:auto;transform-origin:50% 0;filter:drop-shadow(.8cqw 1.1cqw .45cqw #0a0d13)}
+.tower-actor{position:absolute;width:7.2cqw;height:13.3cqw;object-fit:contain;translate:-50% -100%;z-index:5;filter:drop-shadow(.3cqw .3cqw .25cqw #0e090b)}
+.tower-actor.struck{opacity:.55}
+.tower-worshipper{position:absolute;top:77.5%;width:12cqw;height:14.2cqw;translate:-50% -100%;z-index:2}
+.tower-worshipper.guard{scale:1.48;transform-origin:50% 100%}
+.tower-effigy{position:absolute;inset:0 18% 0 7%;rotate:calc(-7deg + var(--pose) * 4deg);transform-origin:50% 98%;
+ filter:drop-shadow(.35cqw .3cqw .3cqw #0a080e);transition:rotate .28s}
+.tower-pew{position:absolute;inset:63% 0 0 47%;background:repeating-linear-gradient(2deg,#44312c 0 16%,#251a1c 16% 20%);border:.27cqw solid #6d4f3a}
+.tower-robe{position:absolute;inset:32% 2% 0 0;
+ background:repeating-linear-gradient(112deg,#1e161f 0 8%,#372636 8% 10%,#211929 11% 19%);
+ clip-path:polygon(39% 0,67% 1%,76% 24%,90% 55%,99% 97%,51% 90%,0 98%,15% 64%,24% 22%)}
+.tower-hood{position:absolute;z-index:1;top:12%;left:29%;width:46%;height:36%;border-radius:68% 56% 22% 19%;
+ transform-origin:53% 90%;rotate:calc(-21deg + var(--pose) * 5deg);background:radial-gradient(ellipse at 46% 19%,#443247,#18131d 77%);transition:rotate .25s,translate .25s}
+.tower-hood b{position:absolute;inset:26% 22% 11% 21%;border-radius:50% 50% 60% 55%;background:linear-gradient(108deg,#696455,#d5c6a3 65%,#887a66);
+ box-shadow:inset .2cqw .1cqw .3cqw #292631}
+.tower-hands{position:absolute;left:44%;top:55%;width:27%;height:9%;background:#a79a84;border-radius:48%;rotate:calc(-38deg + var(--pose) * 18deg)}
+.awake .tower-hood{rotate:calc(var(--face) * 14deg);translate:calc(var(--face) * .5cqw) -.72cqw}
+.hostile .tower-hood b{box-shadow:0 0 .75cqw #dab879,inset .2cqw .1cqw .3cqw #292631}
+.tower-worshipper.hostile:not(.guard):after{content:'';position:absolute;top:24%;left:46%;width:18cqw;height:78%;z-index:-1;
+ transform-origin:0 0;scale:var(--face) 1;background:linear-gradient(100deg,#dbb66c45,#dbb66c09);
+ clip-path:polygon(0 0,100% 86%,83% 100%,0 6%)}
+.confused .tower-hood{rotate:34deg}
+.tower-gateway{position:absolute;top:34%;bottom:22.5%;width:16cqw;translate:-50%;border:1cqw double #786346;z-index:1;
+ border-radius:50% 50% 0 0/36% 36% 0 0;display:grid;place-items:center;
+ background:repeating-linear-gradient(90deg,#23191e 0 9%,#615044 10% 13%,#392c30 14% 20%);
+ box-shadow:0 0 2cqw #080912}
+.tower-gateway.free{background:radial-gradient(ellipse at bottom,#ba9d675e,#141522 69%);border-color:#958469}
+.tower-gateway b{color:#d0a962;text-shadow:0 0 .6cqw #8c642d;font:4.3cqw serif}
+.tower-gateway.walled{border-radius:0;border-color:#575451;background:repeating-linear-gradient(0deg,#434647 0 14%,#282a30 14% 16%)}
+.tower-gateway.walled b{visibility:hidden}
+.tower-confetti{position:absolute;top:61%;z-index:3}
+.tower-confetti i{position:absolute;display:block;width:1cqw;height:.7cqw;left:calc((var(--i) - 5) * .92cqw);top:calc(var(--i) * .7cqw);
+ rotate:calc(var(--i) * 41deg);background:#ac9581;clip-path:polygon(0 0,100% 20%,65% 100%);animation:tower-scatter .55s both}
+@keyframes tower-scatter{from{translate:calc((5 - var(--i)) * .86cqw) -1cqw;opacity:1}to{opacity:.7}}
+.tower-wave{position:absolute;bottom:22.5%;width:6cqw;translate:-50%;z-index:3;
+ background:repeating-linear-gradient(164deg,transparent 0 12%,#d9ad64 13% 16%,transparent 18% 22%);
+ clip-path:polygon(0 95%,16% 52%,28% 70%,42% 0,54% 55%,65% 21%,74% 57%,100% 91%,85% 100%);filter:drop-shadow(0 0 .6cqw #ffcc6c)}
+.tower-aim{position:absolute;inset:0;width:100%;height:100%;transform:translateX(calc(-1 * var(--camera)));z-index:4;overflow:visible}
+.tower-aim line{stroke:#b48595;stroke-width:2;stroke-dasharray:11 7}
+.tower-aim text{fill:#ba9b9e;font:28px serif;paint-order:stroke;stroke:#291523;stroke-width:3}
+.tower-shard{position:absolute;translate:-50% -50%;z-index:4;font:1.9cqw serif;color:#f1d5c5;rotate:-25deg;text-shadow:2px 3px #220c1e}
+.tower-shard.scattering{color:#bca691;text-shadow:none}
+.tower-apostle{position:absolute;top:77.5%;height:14cqw;translate:-50% -100%;z-index:2;transition:opacity 1.5s,filter 1.5s;
+ filter:drop-shadow(.4cqw .45cqw .35cqw #0a080d)}
+.tower-apostle img{height:100%;transform:scaleY(.77) rotate(12deg);transform-origin:50% 100%}
+.tower-apostle.dissolving{opacity:0;filter:blur(.6cqw)}
+.tower-end{position:absolute;top:61%;font-size:3cqw;color:#ebc882}
+.tower-words{pointer-events:none;z-index:8}
+.tower-prayer{position:absolute;translate:-50%;padding:.9cqw 1.9cqw;text-align:center;white-space:nowrap;
+ font:600 2cqw/1.5 'Memory Serif',serif;color:#3c231d;filter:drop-shadow(.3cqw .4cqw .4cqw #110d13)}
+.tower-prayer.parchment,.tower-prayer.book,.tower-prayer.votive{background:url('/assets/dungeon/paper-card.png') center/100% 100%}
+.tower-prayer.parchment{top:50%;rotate:-3deg}
+.tower-prayer.parchment:before{content:'';position:absolute;bottom:95%;left:8%;right:8%;height:8cqw;border-inline:.16cqw solid #9e433c}
+.tower-prayer.banner{top:29%;padding:1.1cqw 2cqw 2.2cqw;color:#ffe5b1;border-inline:.5cqw double #b69256;
+ background:repeating-linear-gradient(97deg,#4a1420,#78363a 25%,#541c28 51%);clip-path:polygon(0 0,100% 0,100% 83%,50% 100%,0 83%)}
+.tower-prayer.book{top:45%;rotate:3deg;border:.4cqw ridge #876236;border-radius:2%;box-shadow:.45cqw .6cqw #221626}
+.tower-prayer.votive{top:26%;rotate:-2deg}
+.tower-prayer button{position:relative;font:inherit;color:inherit;background:none;border:0;padding:0 .13em}
+.tower-prayer button:disabled{opacity:1;color:inherit}
+.tower-prayer button:enabled{pointer-events:auto;color:#fff0c9;background:#3b2834;cursor:pointer;border-radius:.16em}
+.tower-prayer button:enabled:hover,.tower-prayer button:focus-visible{outline:2px solid #eec88a}
+.tower-prayer button[aria-pressed=true]:after{content:'';position:absolute;inset:48% 0 auto;height:.15em;rotate:-6deg;background:#df303b}
+.tower-view.is-gray .tower-prayer{background-color:#6e6974;background-blend-mode:multiply;color:#bdb4b8}
+.tower-view.is-gray .tower-confetti i,.tower-view.is-gray .tower-worshipper *,
+.tower-host.reduced *{animation-play-state:paused;transition:none!important}
+.tower-host.reduced .tower-confetti i{animation:none}
+.tower-monologue{position:absolute;z-index:10;left:57%;bottom:32%;max-width:38%;padding:1.3cqw 2cqw;color:#392520;
+ background:url('/assets/dungeon/paper-card.png') center/100% 100%;font:600 2.2cqw/1.6 'Memory Serif',serif;text-align:center}
+.tower-host .tower-controls{top:86%;z-index:12;pointer-events:auto}
+.tower-controls button{pointer-events:auto}

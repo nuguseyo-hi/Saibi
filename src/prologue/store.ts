@@ -1,3 +1,4 @@
+import {editTower,memoryLength,newTower,validTower,type TowerCue,type TowerSave,type TowerWord} from './bellTower.ts';
 import {firstLesson,validLesson,editLesson,gateFree,type Lesson,type Word} from './vestibule.ts';
 import {nextForest,validForest,type ForestPhase} from './forest.ts';
 import {atLightGate,knowsDenial} from './powers.ts';
@@ -26,7 +27,7 @@ import type { CorridorState, CorridorSlot } from './corridor.ts';
 import { checkpointIndex,firstStop,lastStop } from './backstage.ts';
 export const PROLOGUE_SAVE_KEY='saibi.prologue.v1';
 export interface PrologueState {
- lesson?:Lesson; backstage?:string; forest?:ForestPhase;
+ tower?:TowerSave; lesson?:Lesson; backstage?:string; forest?:ForestPhase;
  phase:'story'|'dungeon'|'core'|'village'|'church';nodeId:string;guard:number;questions:string[];keywords:string[];
  altarStrokes:AltarInk;altar:AltarBossState;altarCue:{id:keyof typeof altarBoss.narration;index:number}|null;chapel:ChapelState;corridor:CorridorState;ink:InkState;environment:EnvironmentState;dungeon:DungeonProgress;events:string[];editResult:EditResult|null;resistance:number;
  name:string;
@@ -76,6 +77,7 @@ export function decodePrologue(raw:string):PrologueState {
  if(s.runId===undefined)s.runId=LEGACY_RUN_ID;
  if(!validRunId(s.runId))throw new Error('잘못된 공연 번호 저장');
  if(Object.hasOwn(s,'lesson')&&(!validLesson(s.lesson)||s.phase!=='dungeon'||!record(s.dungeon)||s.dungeon.roomId!=='chapel'||s.cue))throw new Error('잘못된 예배당 기억');
+ if(Object.hasOwn(s,'tower')&&(!validTower(s.tower)||!record(s.lesson)||s.lesson.stage!=='passed'))throw new Error('잘못된 종탑 저장');
  const decoded=s as unknown as PrologueState;
  if(!['first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))){
   decoded.ink=migrateInk(decoded.environment,decoded.dungeon.roomId);
@@ -130,7 +132,9 @@ export function createPrologueStore(storage?:StorageLike) {
   progress:PrologueState;hasSave:boolean;error:string|null;actionError:string|null;
   start:()=>void;advance:(nodeId:string)=>void;choose:(nodeId:string,choiceId:string)=>void;ask:(id:string)=>void;collect:(id:string)=>void;finishQuestions:()=>void;enter:()=>void;name:(value:string)=>void;
   enterForest:(pos:Point)=>void;
-  learn:(action:Word|'start'|'gate'|'pass'|'finish')=>void;
+  learn:(action:Word|'start'|'gate'|'pass'|'tower'|'finish')=>void;
+  towerEdit:(word:TowerWord,x:number)=>void;
+  towerEvent:(kind:TowerCue|'checkpoint'|'memory'|'hit'|'missed'|'retry',value?:number)=>void;
   forestAct:(slot:number,word:string,pos:Point)=>void;
   acceptInsert:()=>void; finishDemo:()=>void; markLanding:(id:string)=>void; openCurtain:()=>void;
   learnDenial:(position:Point)=>void;
@@ -187,12 +191,34 @@ export function createPrologueStore(storage?:StorageLike) {
     const lesson=p.lesson;
     if(!lesson)return;
     if(action==='finish'){
-     if(lesson.stage==='passed')change({...p,lesson:undefined});
+     if(lesson.stage==='passed'&&p.tower?.memory===memoryLength)change({...p,lesson:undefined,tower:undefined});
+    }else if(action==='tower'){
+     if(lesson.stage==='passed'&&!p.tower)change({...p,tower:newTower()});
     }else if(action==='gate'){
      if(lesson.stage==='sun'&&lesson.erased.includes('sun'))change({...p,lesson:{stage:'gate',erased:[],shortcut:false}});
     }else if(action==='pass'){
      if(lesson.stage==='gate'&&gateFree(lesson))change({...p,lesson:{...lesson,stage:'passed'}});
     }else change({...p,lesson:editLesson(lesson,action)});
+   },
+   towerEdit:(word,x)=>{
+    const p=get().progress;
+    if(!p.tower||p.dungeon.stability===0||!Number.isFinite(x)||p.tower.memory>=0&&p.tower.memory<memoryLength)return;
+    const tower=editTower(p.tower,word,x);
+    if(tower!==p.tower)change({...p,tower});
+   },
+   towerEvent:(kind,value)=>{
+    const p=get().progress,tower=p.tower;
+    if(!tower)return;
+    if(kind==='retry'){
+     if(p.dungeon.stability===0)change({...p,dungeon:{...p.dungeon,stability:3,lastHitAt:Date.now()}});
+    }else if(p.dungeon.stability>0){
+     if(kind==='hit')change({...p,dungeon:{...p.dungeon,stability:p.dungeon.stability-1,lastHitAt:Date.now()}});
+     else if(kind==='missed'){if(tower.avoided)change({...p,tower:{...tower,avoided:false}});}
+     else if(kind==='checkpoint'){
+      if((value===1||value===2)&&value>tower.checkpoint)change({...p,tower:{...tower,checkpoint:value}});
+     }else if(kind==='memory'){if(tower.checkpoint===2&&tower.memory<memoryLength)change({...p,tower:{...tower,memory:tower.memory+1}});}
+     else if(!tower.seen.includes(kind))change({...p,tower:{...tower,seen:[...tower.seen,kind]}});
+    }
    },
    forestAct:(slot,word,pos)=>{
     const p=get().progress;if(!p.forest||p.forest==='done')return;
