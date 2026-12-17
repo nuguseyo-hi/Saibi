@@ -279,8 +279,14 @@
       {
         "id": "curtaincall_4",
         "speaker": "narrator",
-        "text": "그럼 그 발로 걸어가 볼까요? 사제를 기다리는 마을이 하나 있거든요.",
-        "next": "chapter_0"
+        "text": "쉿. 들리십니까? 방금, 당신의 이름에 무대가 대답했습니다.",
+        "next": "prologue_end"
+      },
+      {
+        "id": "prologue_end",
+        "speaker": "narrator",
+        "text": "응답을 기다리던 사도는, 이제 자신의 이름에 응답한다.",
+        "ending": "프롤로그 끝"
       },
       {
         "id": "chapter_0",
@@ -592,6 +598,10 @@
       "mode": "village"
     },
     "return_awake": {
+      "scene": "ruins",
+      "mode": "dialogue"
+    },
+    "prologue_end": {
       "scene": "ruins",
       "mode": "dialogue"
     }

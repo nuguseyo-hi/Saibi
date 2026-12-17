@@ -112,15 +112,31 @@ try{
  await dialogueNext().click();
  await page.locator('#apostle-name').fill('시험의 사도');
  await page.getByRole('button',{name:'이름을 주다'}).click();
- for(let i=0;i<30&&(await state()).phase!=='village';i++)await dialogueNext().click();
- await page.locator('.c1-app').waitFor();
- assert.equal((await state()).phase,'village');
- assert.equal((await state()).name,'시험의 사도');
- assert.equal((await state()).altarRite.phase,'returned');
- await page.getByRole('button',{name:'세루스에 들어서다'}).click();
- await page.waitForFunction(()=>Boolean(localStorage.getItem('saibi.chapter1.v1')));
+ for(let i=0;i<10&&(await state()).nodeId!=='prologue_end';i++)await dialogueNext().click();
+ const ending=page.getByRole('heading',{name:'최초의 사도'});
+ await ending.waitFor();
+ await page.locator('.pro-ending-name').getByText('시험의 사도').waitFor();
+ await page.keyboard.press('Enter');await page.keyboard.press('Space');
+ assert.equal((await state()).nodeId,'prologue_end');
+ assert.equal(await page.locator('.c1-app').count(),0);
+ await page.screenshot({path:'/tmp/saibi-altar-ending.png'});
+ await page.reload();await ending.waitFor();
+ await page.getByRole('button',{name:'타이틀로 돌아가기'}).click();
+ await page.getByRole('button',{name:'이어하기'}).click();
+ await ending.waitFor();
+ const saved=await state();
+ assert.equal(saved.name,'시험의 사도');
+ assert.equal(saved.altarRite.phase,'returned');
+ const resumed=await browser.newPage({viewport:{width:1400,height:910}});
+ await resumed.addInitScript(({key,save})=>{
+  localStorage.setItem(key,JSON.stringify(save));
+  localStorage.setItem('saibi.chapter1.v1','chapter-checkpoint');
+ },{key:PROLOGUE_SAVE_KEY,save:{...legacy,state:{...saved,phase:'village',nodeId:'village'}}});
+ await resumed.goto(process.env.ALTAR_URL??'http://127.0.0.1:5173/');
+ await resumed.getByRole('heading',{name:'최초의 사도'}).waitFor();
+ assert.equal(await resumed.evaluate(()=>localStorage.getItem('saibi.chapter1.v1')),'chapter-checkpoint');
  assert.deepEqual(errors,[]);
- console.log('Chapel entry, reversible denial, frozen attacks, right-first drag and keyboard insertion, reload, canceled and confirmed imprint, vessel handoff, ruins, naming, and Chapter 1 passed.');
+ console.log('Altar handoff, named prologue ending, blocked continuation, reload, title/resume, and retained Chapter 1 storage passed.');
 }finally{
  if(page){await page.screenshot({path:'/tmp/saibi-altar-last.png'}).catch(()=>{});console.log('Actor:',await page.locator('.ar-stage').evaluate(el=>({...el.dataset})).catch(()=>null));console.log('Page errors:',errors);console.log('Last scene:',await page.locator('#root').innerText({timeout:2000}).then(s=>s.slice(0,540)).catch(()=>''));}
  await browser.close();

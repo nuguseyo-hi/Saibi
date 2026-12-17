@@ -1,7 +1,7 @@
-name: Nameless Altar QA
+name: Prologue Ending QA
 on:
   push:
-    branches: [verify-altar-controls]
+    branches: [verify-prologue-ending]
 jobs:
   qa:
     runs-on: ubuntu-latest
@@ -17,20 +17,6 @@ jobs:
       - run: npm test
       - run: npm run build -- --base=/Saibi/
       - run: npm install --prefix /tmp/saibi-browser playwright && /tmp/saibi-browser/node_modules/.bin/playwright install --with-deps chromium
-      - name: Reproduce the seal keyboard bug on the deployed source
-        run: |
-          git fetch origin prologue-nameless-altar
-          mkdir /tmp/altar-patched
-          for src in AltarDungeon.tsx altarRite.ts; do
-            cp "src/prologue/$src" "/tmp/altar-patched/$src"
-            git show b9dd11ffecd65d3806ad290c1b13afb2e2121678:"src/prologue/$src" > "src/prologue/$src"
-          done
-          npm run dev -- --host 127.0.0.1 > /tmp/saibi-altar-before.log 2>&1 &
-          for step in {1..20}; do curl -fs http://127.0.0.1:5173/ >/dev/null && break; sleep 1; done
-          result=0
-          ALTAR_BASELINE=1 node .github/altar-smoke.mjs || result=$?
-          for src in AltarDungeon.tsx altarRite.ts; do cp "/tmp/altar-patched/$src" "src/prologue/$src"; done
-          exit "$result"
       - name: Verify the fixes in Chromium
         run: |
           npm run dev -- --host 127.0.0.1 --port 5174 > /tmp/saibi-altar.log 2>&1 &
