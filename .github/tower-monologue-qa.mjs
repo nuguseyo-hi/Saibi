@@ -28,6 +28,11 @@ try{
     const item=await page.locator(selector).boundingBox();
     assert.ok(text.x+text.width<=item.x||text.x>=item.x+item.width||text.y+text.height<=item.y||text.y>=item.y+item.height,expected+' covered '+selector);
    }
+   if(viewport.width===1172&&expected===towerScript.apostle[0]){
+    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(img=>img.decode().catch(()=>{})));});
+    await next.waitFor();
+    await page.screenshot({path:'/tmp/tower-monologue-layout.png',animations:'disabled'});
+   }
    await next.click();
   };
   for(const line of towerScript.apostle)await verify(line);
