@@ -54,7 +54,12 @@ export class SideScrollScene extends Phaser.Scene {
   this.actor=this.add.rectangle(180,570,config.bodyWidth,config.bodyHeight,0xffffff,0).setDepth(8);this.physics.add.existing(this.actor);
   const body=this.body();body.setCollideWorldBounds(true);body.setGravityY(config.gravity);body.setMaxVelocity(300,700);this.physics.add.collider(this.actor,this.terrain,undefined,(_actor,platform)=>{const r=platform as Phaser.GameObjects.Rectangle;if(r.getData('gate'))return true;const top=(r.body as Phaser.Physics.Arcade.StaticBody).top,b=this.body();return canLandOnSidePlatform(this.roomId,b.prev.y+b.height,b.velocity.y,top);});
   this.puppet=this.add.image(180,570,'side-vessel').setDisplaySize(puppetArt.width,puppetArt.height).setOrigin(.5,puppetArt.footY/puppetArt.sourceHeight).setDepth(9);
-  this.keys=this.input.keyboard!.addKeys('A,D,LEFT,RIGHT,SPACE,E') as Record<string,Phaser.Input.Keyboard.Key>;
+  this.keys=this.input.keyboard!.addKeys('A,D,LEFT,RIGHT,SPACE,E',true) as Record<string,Phaser.Input.Keyboard.Key>;
+  const stage=this.game.canvas.parentElement!;
+  const clearKeys=()=>{Object.values(this.keys).forEach(key=>key.reset());this.jumpQueued=0;};
+  const loseFocus=(event:FocusEvent)=>{if(!(event.relatedTarget instanceof Node)||!stage.contains(event.relatedTarget))clearKeys();};
+  stage.addEventListener('focusout',loseFocus);window.addEventListener('blur',clearKeys);
+  this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{stage.removeEventListener('focusout',loseFocus);window.removeEventListener('blur',clearKeys);});
   this.cameras.main.setBounds(0,0,room.width,720);
   if(room.id==='betrayal'){this.corridorLayer=new CorridorLayer(this,{read:this.bridge.read,position:()=>this.position(),paused:this.bridge.paused,reduced:this.bridge.reduced,insert:this.bridge.corridor});this.subject.setVisible(false);this.subjectShadow.setVisible(false);this.strings.setVisible(false);}
   else this.inkLayer=new StrikeLayer(this,room.id,{read:this.bridge.read,position:()=>this.position(),suspended:this.bridge.paused,commit:s=>this.bridge.edit(s,this.position()),preview:this.bridge.preview});
@@ -64,6 +69,22 @@ export class SideScrollScene extends Phaser.Scene {
  private body(){return this.actor.body as Phaser.Physics.Arcade.Body;}
  private savedKey(){const d=this.bridge.read().dungeon;return `${d.roomId}:${d.position.x}:${d.position.y}`;}
  position():Point{return this.actor?{x:this.actor.x,y:this.actor.y}:this.bridge.read().dungeon.position;}
+ private chapelDoor(realm:Realm):DungeonObject|null {
+  if(this.roomId!=='chapel'||!realm.doorPresent||realm.doorLocked||!realm.bridgeSolid)return null;
+  const gate=sideRoom('chapel').gates[0],x=gate.x+gate.w/2;
+  if(Math.abs(this.actor.x-x)>dungeon.rules.interactionRadius||this.body().bottom<gate.y||this.body().top>gate.y+gate.h)return null;
+  return {id:'chapel_open_door',kind:'inspect',x,y:this.actor.y,title:'열린 문 통과하기',text:'문 건너편으로 이동합니다.'};
+ }
+ passChapelDoor(){
+  if(this.bridge.paused()||this.inkLayer?.editing)return;
+  const {env,realm}=this.view(),door=this.chapelDoor(realm);
+  if(!door)return;
+  const gate=sideRoom('chapel').gates[0],clearance=config.bodyWidth/2+8;
+  const x=this.actor.x<door.x?gate.x+gate.w+clearance:gate.x-clearance;
+  const bridge=sideRoom('chapel').bridge!;
+  const point=safeSidePosition({x,y:bridge.y-config.bodyHeight/2},'chapel',env);
+  this.teleport(point);this.bridge.checkpoint(point);this.positionKey=this.savedKey();
+ }
  private teleport(p:Point){this.body().reset(p.x,p.y);}
  cancelInk(){this.inkLayer?.cancelEdit();}
  dropCorridor(x:number,y:number){return this.corridorLayer?.drop(x,y)??null;}
@@ -156,17 +177,19 @@ export class SideScrollScene extends Phaser.Scene {
   this.physics.world.resume();
   const left=this.keys.A.isDown||this.keys.LEFT.isDown,right=this.keys.D.isDown||this.keys.RIGHT.isDown,axis=Number(right)-Number(left);
   body.setVelocityX(axis*config.speed);if(axis)this.facing=axis;
+  const grounded=body.onFloor()||body.touching.down;
+  if(grounded)this.lastGrounded=time;
   // Paper stairs are a run of shallow one-way steps: walking into one climbs it, like a staircase.
   if(body.blocked.down&&axis){const front=this.actor.x+axis*config.bodyWidth/2,step=surfaces(this.roomId,env).find(r=>body.bottom-r.y>1&&body.bottom-r.y<=STEP_UP&&front>=r.x&&front<=r.x+r.w);if(step){body.reset(this.actor.x+axis*3,step.y-config.bodyHeight/2);body.setVelocityX(axis*config.speed);}}
-  if(body.blocked.down)this.lastGrounded=time;if(Phaser.Input.Keyboard.JustDown(this.keys.SPACE))this.jumpQueued=time;
+  if(Phaser.Input.Keyboard.JustDown(this.keys.SPACE))this.jumpQueued=time;
   if(this.jumpQueued>0&&time-this.jumpQueued<120&&time-this.lastGrounded<100){body.setVelocityY(-config.jumpSpeed);this.jumpQueued=0;this.lastGrounded=-1000;}
   if(this.actor.y>805){this.bridge.fall();const next=this.bridge.read();this.teleport(safeSidePosition(next.dungeon.position,this.roomId,roomEnvironment(this.roomId,next.ink,next.environment,next.corridor,next.chapel)));return;}
   if(this.roomId==='betrayal'&&!p.forest&&body.blocked.down&&this.actor.x>=915&&p.corridor.bridgeWord==='companion'&&!p.corridor.doorWord&&!p.events.includes('corridor_door')){
    this.bridge.enterForest(this.position());return;
   }
-  const nearby=this.objects().filter(o=>Math.hypot(o.x-this.actor.x,o.y-this.actor.y)<=dungeon.rules.interactionRadius).sort((a,b)=>Math.abs(a.x-this.actor.x)-Math.abs(b.x-this.actor.x))[0]??null;
+  const nearby=this.chapelDoor(realm)??this.objects().filter(o=>Math.hypot(o.x-this.actor.x,o.y-this.actor.y)<=dungeon.rules.interactionRadius).sort((a,b)=>Math.abs(a.x-this.actor.x)-Math.abs(b.x-this.actor.x))[0]??null;
   if((nearby?.id??'')!==this.nearId){this.nearId=nearby?.id??'';this.bridge.nearby(nearby);}
-  if(nearby&&Phaser.Input.Keyboard.JustDown(this.keys.E))this.bridge.interact(nearby,this.position());
+  if(Phaser.Input.Keyboard.JustDown(this.keys.E)&&nearby)this.bridge.interact(nearby,this.position());
   if(time-this.lastCheckpoint>2500&&body.blocked.down&&body.velocity.y===0){this.lastCheckpoint=time;this.bridge.checkpoint(this.position());}
  }
 }

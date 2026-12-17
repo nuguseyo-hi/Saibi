@@ -17,6 +17,9 @@ export class AltarScene extends Phaser.Scene {
  private lampShadows:Phaser.GameObjects.Graphics[]=[];
  private gaze!:AngelGaze;
  private rays!:Phaser.GameObjects.Graphics;private attackArt!:AngelAttack;private ink!:Phaser.GameObjects.Graphics;
+ private rift!:Phaser.GameObjects.Container;
+ private riftArt!:Phaser.GameObjects.Graphics;
+ private shownTorn=false;
  private wasInserted?:boolean;private belief!:Phaser.GameObjects.Text;private tokens:Phaser.GameObjects.Text[]=[];private strings!:Phaser.GameObjects.Graphics;
  private keys!:Record<string,Phaser.Input.Keyboard.Key>;private elapsed=0;private circuit='';private stamp='';private positionStamp='';private wasPaused=true;private lastCheckpoint=0;private lastGrounded=-1000;private jumpAt=-1000;private hold=0;private holdStarted:number|null=null;private near:AltarAction|null=null;private lastPrompt='';private lastLife=3;private handed=false;private activeMs=0;
  private drag:{kind:'reason'|'belief';id:AltarAction;start:Point;label?:Phaser.GameObjects.Text;origin?:Point;target?:Point}|null=null;
@@ -45,6 +48,9 @@ export class AltarScene extends Phaser.Scene {
   this.gaze=new AngelGaze(this);
   this.attackArt=new AngelAttack(this);this.ink=this.add.graphics().setDepth(10);
   const sign=data.objects.find(o=>o.id==='belief')!;
+  this.shownTorn=p.altar.torn;
+  this.rift=this.add.container(sign.x,sign.y-18).setDepth(7);
+  this.riftArt=this.add.graphics();this.rift.add(this.riftArt);
   this.belief=this.text(sign.x,sign.y-18,data.belief,19,'#322532').setOrigin(.5).setAlign('center').setWordWrapWidth(220).setBackgroundColor('#e8d8b9').setPadding(12,8).setInteractive({useHandCursor:true});
   this.belief.on('pointerdown',(pointer:Phaser.Input.Pointer)=>{if(this.allowed('belief'))this.drag={kind:'belief',id:this.b.read().altar.torn?'identity':'belief',start:this.world(pointer)};});
   this.text(640,14,data.title,24,'#e8cd8e').setOrigin(.5,0).setStroke('#1d1420',5);
@@ -97,6 +103,28 @@ export class AltarScene extends Phaser.Scene {
  };
  cancelEdit=()=>{if(this.drag?.label&&this.drag.origin)this.drag.label.setPosition(this.drag.origin.x,this.drag.origin.y);this.drag=null;this.inkLayer?.cancel();this.hold=0;this.holdStarted=null;this.belief?.setAngle(0);this.ink?.clear();};
  activate(remove=false){if(this.near&&this.allowed(this.near)){if(this.near==='light1'||this.near==='light2'){if(remove)this.inkLayer?.reset(this.near);else this.inkLayer?.begin(this.near);return;}if(this.near==='belief'&&!remove&&!this.b.read().altar.torn)return;this.b.act(this.near,this.position(),remove);}}
+ private drawCosmicTear(open:boolean){
+  const g=this.riftArt;g.clear();if(!open)return;
+  const edge:Phaser.Geom.Point[]=[];
+  for(let i=0;i<56;i++){const angle=i*Math.PI*2/56,rough=i%2===0?1:.88;edge.push(new Phaser.Geom.Point(Math.cos(angle)*330*rough,Math.sin(angle)*112*rough));}
+  g.fillStyle(0x070816,.99);g.fillPoints(edge,true);
+  g.fillStyle(0x4d286c,.48);g.fillEllipse(-70,12,470,145);
+  g.fillStyle(0x173c6b,.45);g.fillEllipse(90,-18,365,105);
+  g.fillStyle(0x9b477e,.25);g.fillEllipse(8,28,250,58);
+  g.lineStyle(2,0x9483c5,.3);g.lineBetween(-210,37,175,-33);g.lineBetween(-140,-42,210,38);g.lineBetween(-35,-80,40,75);
+  for(let i=0;i<76;i++){
+   const x=((i*97)%560)-280,y=((i*53)%170)-85;if((x*x)/(285*285)+(y*y)/(88*88)>.78)continue;
+   const radius=i%11===0?2.5:i%4===0?1.7:1;g.fillStyle(i%5===0?0xffe7c2:0xc8d5ff,.45+(i%4)*.13);g.fillCircle(x,y,radius);
+  }
+  g.lineStyle(17,0xe8d8bb,.98);g.strokePoints(edge,true);g.lineStyle(3,0x866974,.95);g.strokePoints(edge,true);
+  for(let i=0;i<24;i++){const angle=i*Math.PI*2/24,r=120+(i%2)*8,x=Math.cos(angle)*r,y=Math.sin(angle)*r;g.lineStyle(1,0xf2dfbf,.7);g.lineBetween(x,y,x+Math.cos(angle)*10,y+Math.sin(angle)*8);}
+ }
+ private scatterPaper(){
+  const colors=[0xe8d8bb,0xcdb994,0xf1e3c9];
+  for(let i=0;i<18;i++){const angle=i*Math.PI*2/18,x=this.rift.x+Math.cos(angle)*275,y=this.rift.y+Math.sin(angle)*88;const bit=this.add.triangle(x,y,-12,-7,13,-5,1,12,colors[i%colors.length]).setDepth(9).setRotation(angle);
+   this.tweens.add({targets:bit,x:x+Math.cos(angle)*(55+i%4*12),y:y+Math.sin(angle)*(38+i%3*10),rotation:angle+(i%2?1:-1)*1.4,alpha:0,duration:620+(i%4)*90,delay:i*7,ease:'Cubic.easeOut',onComplete:()=>bit.destroy()});
+  }
+ }
  private refresh(){
   const s=this.b.read().altar;this.stamp=JSON.stringify(s);this.floors.clear(true,true);this.floorArt.removeAll(true);
   const wings=altarReleased(s)?data.wings:[];
@@ -107,7 +135,17 @@ export class AltarScene extends Phaser.Scene {
   }
   this.wasInserted=s.inserted;
   const sign=data.objects.find(o=>o.id==='belief')!;
-  this.subject.setAlpha(s.torn?1:.3).setVisible(!s.possessed);this.belief.setY(s.torn?212:sign.y-18).setText(s.torn?s.inserted?data.identity:'　　　　　　　　　':data.belief).setFontSize(s.inserted?16:19);
+  this.subject.setAlpha(s.torn?1:.3).setVisible(!s.possessed);this.belief.setY(s.torn?212:sign.y-18).setText(s.torn?s.inserted?data.identity:'':data.belief).setFontSize(s.inserted?16:19).setVisible(!s.torn||s.inserted);
+  if(this.shownTorn!==s.torn){
+   this.tweens.killTweensOf(this.rift);this.rift.setAlpha(1).setScale(1);
+   if(s.torn&&!this.b.reduced()){
+    this.rift.setAlpha(0).setScale(.72,.2);
+    this.tweens.add({targets:this.rift,alpha:1,scaleX:1,scaleY:1,duration:650,ease:'Cubic.easeOut'});
+    this.scatterPaper();
+   }
+   this.shownTorn=s.torn;
+  }
+  this.drawCosmicTear(s.torn);this.rift.setVisible(s.torn);
   this.tokens.forEach((token,i)=>token.setText((i<2?s.reason1:s.reason2)?i%2?'빛':'어둠':i%2?'어둠':'빛'));
   this.strings.clear().lineStyle(3,0xc9a856,.8);
   for(const [i,r] of data.reasons.entries())if(!(i?s.reason2:s.reason1))this.strings.lineBetween(r.x+(i?-150:170),r.y+20,sign.x+(i?110:-110),sign.y-40);
