@@ -112,13 +112,20 @@ try{
  await dialogueNext().click();
  await page.locator('#apostle-name').fill('시험의 사도');
  await page.getByRole('button',{name:'이름을 주다'}).click();
- for(let i=0;i<10&&(await state()).nodeId!=='prologue_end';i++)await dialogueNext().click();
+ for(let i=0;i<10;i++){
+  const before=(await state()).nodeId;
+  if(before==='prologue_end')break;
+  await dialogueNext().click();
+  await page.waitForFunction(([key,id])=>JSON.parse(localStorage.getItem(key)).state.nodeId!==id,[PROLOGUE_SAVE_KEY,before]);
+ }
  const ending=page.getByRole('heading',{name:'최초의 사도'});
  await ending.waitFor();
  await page.locator('.pro-ending-name').getByText('시험의 사도').waitFor();
  await page.keyboard.press('Enter');await page.keyboard.press('Space');
  assert.equal((await state()).nodeId,'prologue_end');
  assert.equal(await page.locator('.c1-app').count(),0);
+ await page.locator('.pro-curtain').waitFor({state:'hidden'});
+ await page.locator('.pro-ending-card').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
  await page.screenshot({path:'/tmp/saibi-altar-ending.png'});
  await page.reload();await ending.waitFor();
  await page.getByRole('button',{name:'타이틀로 돌아가기'}).click();
