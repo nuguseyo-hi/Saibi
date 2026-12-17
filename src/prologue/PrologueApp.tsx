@@ -91,7 +91,7 @@ export default function PrologueApp(){
       </nav>}
     </div>
   </section> :
-   p.tower?<BellTower store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>: 
+   p.tower&&!p.tower.completed?<BellTower store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>: 
    (p.lesson||p.cue?.id==='chapel_intro')?<Vestibule store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:
    p.forest&&p.forest!=='done'?<ForestScreen phase={p.forest} store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:
    p.backstage?<Backstage initialStop={p.backstage} store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:
