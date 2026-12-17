@@ -1,0 +1,20 @@
+.pro-ending{position:relative;isolation:isolate;min-height:100dvh;display:grid;place-items:center;overflow:hidden;background:#110b14;color:#f5dfb9;text-align:center;font-family:"Memory Serif",Georgia,serif}
+.pro-ending-stage,.pro-ending-stage:after,.pro-ending-curtain{position:absolute;inset:0;pointer-events:none}
+.pro-ending-stage:after{content:"";background:radial-gradient(ellipse at 50% 42%,#16091559 4%,#140911ad 52%,#110811 91%);z-index:1}
+.pro-ending-ruins{width:100%;height:100%;object-fit:cover;filter:saturate(.63) brightness(.59)}
+.pro-ending-apostle{position:absolute;height:82%;max-width:55%;object-fit:contain;bottom:0;left:50%;translate:-50%;opacity:.63;filter:sepia(.16) brightness(.62);mask-image:linear-gradient(#000 62%,transparent)}
+.pro-ending-curtain{z-index:2;display:flex;justify-content:space-between}
+.pro-ending-curtain i{width:52%;height:100%;background:repeating-linear-gradient(84deg,#260c19 0%,#5c1d30 9%,#380e20 14%,#190914 22%);border-inline-end:2px solid #8c5139;translate:-76% 0;animation:pro-ending-close 1.45s ease both;box-shadow:inset -12px 0 33px #221019}
+.pro-ending-curtain i+i{scale:-1 1;translate:76% 0;animation-name:pro-ending-close-right}
+.pro-ending-card{position:relative;z-index:3;width:min(29rem,83vw);padding:clamp(2rem,5vw,4rem) 1rem;border-block:1px solid #c79c5f70;background:radial-gradient(ellipse,#1b0e1dcc 16%,#1a101acc 47%,transparent 78%);text-shadow:0 2px 8px #0b060e;animation:pro-ending-letter .85s .65s both}
+.pro-ending-caption{color:#d8aa70;letter-spacing:.24em;font-size:.9rem}
+.pro-ending h1{margin:.55rem 0 .2rem;color:#f5dfad;font-size:clamp(2.6rem,7vw,4.8rem);line-height:1.13;outline:none}
+.pro-ending-name{margin:.68rem auto 1.4rem;font-size:1.3rem;overflow-wrap:anywhere}
+.pro-ending-line{font-size:1rem;line-height:1.7;word-break:keep-all}
+.pro-ending button{display:inline-block;margin-top:1.65rem;border:1px solid #a67a56;background:#261421;padding:.62rem 1.6rem;color:#ffe5bb;cursor:pointer}
+.pro-ending button:is(:hover,:focus-visible){outline:1px solid #f3c684;outline-offset:3px;background:#482136}
+.reduced-effects .pro-ending *, .reduced-effects .pro-ending-stage:after{animation:none!important}
+@media(prefers-reduced-motion:reduce){.pro-ending *{animation:none!important}}
+@keyframes pro-ending-close{from{translate:-108% 0}to{translate:-76% 0}}
+@keyframes pro-ending-close-right{from{translate:108% 0}to{translate:76% 0}}
+@keyframes pro-ending-letter{from{opacity:0;translate:0 .9rem}to{opacity:1;translate:0 0}}

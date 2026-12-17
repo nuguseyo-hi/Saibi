@@ -19,7 +19,7 @@ import { StageMenu } from '../components/StageMenu';
 import './ruins.css';
 import { TheatreStage } from './TheatreStage';
 import { GuardMeter } from './GuardMeter';
-import { Chapter1App } from '../chapter1/Chapter1App';
+import { PrologueEnding } from './PrologueEnding';
 import './stage.css';
 import './arrival.css';
 /** Night prayer ruins: delivered background and portraits (scripts/build-night-art.py). */
@@ -31,7 +31,7 @@ export default function PrologueApp(){
  const game=useStore(store),p=game.progress;
  const [menu,setMenu]=useState(!game.hasSave),[legacy,setLegacy]=useState(false),[confirm,setConfirm]=useState(false),[log,setLog]=useState(false),[ledger,setLedger]=useState(false),[name,setName]=useState('');
  const [reduced,setReduced]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches);
- const n=getDialogue(scenario,p.nodeId),m=meta[p.nodeId];
+ const n=getDialogue(scenario,p.nodeId),m=meta[p.nodeId],ending=p.nodeId==='prologue_end';
  const [theatreOpening,setTheatreOpening]=useState(false);
  const [rewriteFinished,setRewriteFinished]=useState(''),[handoffReady,setHandoffReady]=useState(''),[curtain,setCurtain]=useState('');
  const [flight,setFlight]=useState<{text:string;x:number;y:number;dx:number;dy:number}|null>(null);
@@ -49,18 +49,18 @@ export default function PrologueApp(){
   transitionTimers.current.push(setTimeout(()=>{action();setCurtain('opening');transitionTimers.current.push(setTimeout(()=>{setCurtain('');transitionBusy.current=false;},550));},550));
  };
  const next=()=>{
-  if(transitionBusy.current)return;
+  if(transitionBusy.current||ending)return;
   if(!edited){setRewriteFinished(p.nodeId);return;}
   if(m.mode==='transfer'&&!p.altar.possessed&&handoffReady!==p.nodeId){document.querySelector<HTMLElement>('.role-control')?.focus();return;}
   const nextId=n.next;
-  if(nextId&&meta[nextId].scene!==m.scene)transition(()=>game.advance(p.nodeId));else game.advance(p.nodeId);
+  if(nextId&&(nextId==='prologue_end'||meta[nextId].scene!==m.scene))transition(()=>game.advance(p.nodeId));else game.advance(p.nodeId);
  };
  const speaker=(id:string)=>id==='inquisitor'?(p.name||'???'):id==='player'?'당신':'나레이터';
- useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(menu||legacy||log||ledger||p.phase!=='story'||e.repeat||!['Enter',' '].includes(e.key)||(e.target as HTMLElement).closest('button,input,textarea,dialog'))return;e.preventDefault();next();};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler);},[game,p.phase,p.nodeId,menu,legacy,log,ledger,edited,handoffReady]);
- if(legacy||p.phase==='church')return <div className="legacy-integration"><button className="back-village" onClick={()=>{if(p.phase==='church')game.village();else setMenu(true);setLegacy(false);}}> {p.phase==='church'?`${p.name} · 세루스로 돌아가기`:'프롤로그 타이틀로'}</button><LegacyGame playerName={p.completed?p.name:undefined}/></div>;
+ useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(menu||legacy||log||ledger||ending||p.phase!=='story'||e.repeat||!['Enter',' '].includes(e.key)||(e.target as HTMLElement).closest('button,input,textarea,dialog'))return;e.preventDefault();next();};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler);},[game,p.phase,p.nodeId,menu,legacy,log,ledger,edited,handoffReady]);
+ if(legacy)return <div className="legacy-integration"><button className="back-village" onClick={()=>{setMenu(true);setLegacy(false);}}>프롤로그 타이틀로</button><LegacyGame/></div>;
  const start=()=>{game.start();setTheatreOpening(true);setMenu(false);setConfirm(false);setName('');};
  const title=()=>{setMenu(true);setLog(false);setLedger(false);};
- const scene=['dungeon','core'].includes(p.phase)?'dungeon':m.scene;
+ const scene=ending&&!menu?'ending':['dungeon','core'].includes(p.phase)?'dungeon':m.scene;
  const arrival=m.scene==='village';
  const visual=<div className={`pro-stage scene-${m.scene} ${m.mode==='infiltrate'?'await-touch':''} ${m.mode==='transfer'?'transferring':''}`}>
    {m.scene!=='theatre'&&<img className="pro-backdrop" src={arrival?'/assets/prologue/arrival/serus.webp':`${RUINS}background.webp`} alt=""/>}
@@ -68,8 +68,8 @@ export default function PrologueApp(){
    m.scene==='ruins'?<>{p.playableId==='vessel'&&<img className="pro-actor vessel" src={`${RUINS}hooded.webp`} alt="얼굴이 보이지 않는 검은 로브의 인물"/>}{m.mode!=='transfer'&&<button disabled={m.mode!=='infiltrate'} className={`pro-actor inquisitor ${m.mode==='infiltrate'?'can-enter':''}`} onClick={()=>transition(game.enter)} aria-label="금발 인물의 심상세계로 침투"><img src={`${RUINS}knight.webp`} alt="손상된 갑옷을 입은 금발 기사"/>{m.mode==='infiltrate'&&<span>그의 마음에 손을 대기</span>}</button>}{m.mode==='transfer'&&p.altar.possessed&&<img className="pro-actor inquisitor" src={`${RUINS}knight.webp`} alt="최초의 사도"/>}{m.mode==='transfer'&&!p.altar.possessed&&<RoleHandoff name={p.name} src={`${RUINS}knight.webp`} ready={()=>setHandoffReady(p.nodeId)}/>}{m.guardVisible&&<GuardMeter shown={m.event==='guard_zero'&&!edited?100:p.guard} rewriting={m.event==='guard_zero'}/>}</>:
    p.nodeId!=='chapter_0'&&<img className="arrival-priest" src="/assets/prologue/arrival/apostle.webp" alt={`${p.name}, 최초의 사도`}/>}
  </div>;
- return <main className={`prologue-app ${reduced?'reduced-effects':''} phase-${p.phase} scene-${scene} ${p.phase==='story'?'framed-scene':''} ${curtain?'is-transitioning':''}`} >
-  {(menu || (p.phase !== 'village' && scene !== 'dungeon')) && <StageMenu reduced={reduced} toggleEffects={()=>setReduced(v=>!v)} onTitle={menu ? undefined : title}>
+ return <main className={`prologue-app ${reduced?'reduced-effects':''} phase-${p.phase} scene-${scene} ${p.phase==='story'&&!ending?'framed-scene':''} ${curtain?'is-transitioning':''}`} >
+  {(menu || (!ending && scene !== 'dungeon')) && <StageMenu reduced={reduced} toggleEffects={()=>setReduced(v=>!v)} onTitle={menu ? undefined : title}>
     {!menu && p.phase==='story' && <>
       <button onClick={()=>setLedger(true)}>키워드 {p.keywords.length}/5</button>
       <button onClick={()=>setLog(true)}>대화 기록</button>
@@ -82,7 +82,7 @@ export default function PrologueApp(){
       <h1>천 개의 가면</h1>
       <p className="pro-subtitle" lang="en">A THOUSAND MASKS</p>
       {confirm ? <div className="pro-confirm">
-        <p>프롤로그 저장을 교체하고 처음부터 시작할까요?<br/>제1장도 새로 시작합니다.<br/>기존 에밀리아 테스트 저장은 유지됩니다.</p>
+        <p>프롤로그 저장을 교체하고 처음부터 시작할까요?</p>
         <button autoFocus onClick={()=>setConfirm(false)}>취소</button>
         <button onClick={()=>transition(start)}>새로 시작</button>
       </div> : <nav aria-label="시작 메뉴">
@@ -91,14 +91,15 @@ export default function PrologueApp(){
         <button className="pro-legacy-link" onClick={()=>setLegacy(true)}>기존 에밀리아 테스트 이어하기</button>
       </nav>}
     </div>
-  </section> :
+  </section> : ending ?
+   <PrologueEnding name={p.name} line={n.text} caption={n.ending!} onTitle={title}/>: 
    p.tower&&!p.tower.completed?<BellTower store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>: 
    p.lastChapel&&!p.lastChapel.done?<LastChapel store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>: 
    (p.lesson||p.cue?.id==='chapel_intro')?<Vestibule store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:
    p.forest&&p.forest!=='done'?<ForestScreen phase={p.forest} store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:
    p.backstage?<Backstage initialStop={p.backstage} store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:
    (p.phase==='dungeon'||p.phase==='core')?(p.dungeon.roomId==='altar'?<AltarDungeon store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:<PrologueDungeon store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>):
-   p.phase==='village'?<Chapter1App onTitle={title} toggleEffects={()=>setReduced(v=>!v)} name={p.name} runId={p.runId} reduced={reduced}/>:
+
    <section className={`pro-story ${m.scene==='theatre'&&theatreOpening&&p.nodeId==='myth_0'?'theatre-opening':''}`} key={m.scene}>
     {visual}
     {m.mode==='transfer'&&<p className="identity-transfer">이제 당신은, {p.name}입니다.</p>}
