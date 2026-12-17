@@ -189,11 +189,12 @@ export function BellTower({store,reduced,onTitle,toggleEffects}:DungeonSettings&
  const [frame,show]=useState(()=>({...run.current!}));
  const [gray,setGray]=useState(false),[paused,pause]=useState(false),[talk,say]=useState<string[]>([]),[memoryReady,setMemoryReady]=useState(false);
  const remembering=save.memory>=0&&save.memory<memoryLength;
- const stopped=gray||paused||talk.length>0||remembering||progress.dungeon.stability===0;
+ const soundPaused=gray||paused||remembering||progress.dungeon.stability===0;
+ const stopped=soundPaused||talk.length>0;
  const focus=()=>host.current?.focus();
  const paint=()=>show({...run.current!});
  const clearKeys=()=>{held.current.clear();jump.current=false;};
- const unlockSound=()=>{try{audio.current??=new AudioContext();if(!stopped&&audio.current.state==='suspended')void audio.current.resume().catch(()=>{});}catch{/* Playable with sound disabled. */}};
+ const unlockSound=()=>{try{audio.current??=new AudioContext();if(!soundPaused&&audio.current.state==='suspended')void audio.current.resume().catch(()=>{});}catch{/* Playable with sound disabled. */}};
  function speak(id:TowerCue){
   const action=store.getState();
   if(action.progress.tower!.seen.includes(id))return;
@@ -208,9 +209,12 @@ export function BellTower({store,reduced,onTitle,toggleEffects}:DungeonSettings&
   return ()=>{window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',hidden);void audio.current?.close();};
  },[]);
  useEffect(()=>{
-  if(audio.current){if(stopped)void audio.current.suspend().catch(()=>{});else void audio.current.resume().catch(()=>{});}
   if(stopped)clearKeys();
  },[stopped]);
+ useEffect(()=>{
+  // The first strike starts the dialogue, but its chime can finish ringing.
+  if(audio.current){if(soundPaused)void audio.current.suspend().catch(()=>{});else void audio.current.resume().catch(()=>{});}
+ },[soundPaused]);
  useEffect(()=>{
   if(paused||!remembering)return;
   setMemoryReady(false);

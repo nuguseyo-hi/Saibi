@@ -108,6 +108,7 @@ export function stepTower(frame:TowerFrame,save:TowerSave,input:TowerInput,secon
   const period=first?1.15:rules.period;
   if(r.bellTime>=period){
    r.bellTime=0;r.fired++;out.bell=true;r.wake=rules.period===8?2.7:2.35;r.wakeNear=rules.size<1;
+   if(first)cue('intro');
    if(r.x<BELL+850){
     for(const direction of [-1,1])r.waves.push({x:BELL,direction,speed:rules.speed,power:rules.power,first});
    }
@@ -119,8 +120,7 @@ export function stepTower(frame:TowerFrame,save:TowerSave,input:TowerInput,secon
   if(intersects&&r.y>GROUND-39){
    r.push=w.direction*w.power;
    out.missed=true;
-   if(w.first)cue('intro');
-   else hit();
+   if(!w.first)hit();
    return false;
   }
   return w.x>=70&&Math.abs(w.x-BELL)<1000;
