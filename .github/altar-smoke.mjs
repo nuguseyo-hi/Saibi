@@ -19,7 +19,7 @@ try{
  page.setDefaultTimeout(10000);
  page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(({key,save})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(save));},{key:PROLOGUE_SAVE_KEY,save:legacy});
- await page.goto('http://127.0.0.1:5173/');
+ await page.goto(process.env.ALTAR_URL??'http://127.0.0.1:5173/');
  await page.locator('.lc-controls button').filter({hasText:'문 열기'}).click();
  const stage=page.locator('.ar-stage');
  const state=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)).state,PROLOGUE_SAVE_KEY);
@@ -49,7 +49,9 @@ try{
  await press('w');await mode('walk');
  // Reach the right book first. Take the one-line memory when approaching it.
  await stage.focus();await page.keyboard.down('d');await say().waitFor();await page.keyboard.up('d');await drain(1);
- await press('q');await deny('purify');await drain(2);await deny('sunClaim');
+ await press('q');await deny('purify');
+ if(!process.env.ALTAR_BASELINE){await press('w');await mode('insert');await press('q');await mode('deny');}
+ await drain(2);await deny('sunClaim');
  await press('w');await page.locator('[data-rite-insert=companion]').click();await press('e');
  assert.equal((await state()).altarRite.right,'companion');
  await press('r');assert.equal((await state()).altarRite.right,null);
@@ -91,7 +93,14 @@ try{
  await press('Escape');await mode('walk');assert.equal((await state()).editResult,null);
  await press('c');
  await page.screenshot({path:'/tmp/saibi-altar-stamp.png'});
- await page.getByRole('button',{name:'인장 찍기'}).click();
+ const sealButton=page.getByRole('button',{name:'인장 찍기'});
+ await sealButton.focus();await page.keyboard.press('Space');
+ if(process.env.ALTAR_BASELINE==='1'){
+  assert.equal((await state()).altarRite.phase,'mission');
+  await sealButton.waitFor();
+  console.log('Reproduced on the deployed source: Space on the focused seal button is ignored.');
+  await sealButton.click();
+ }
  await phase('stamped');console.log('The stamp confirmed.');assert.equal((await state()).playableId,'vessel');
  await page.reload();await phase('stamped');await page.locator('.ar-canvas canvas').waitFor();await drain(5);
  await press('e');await phase('possessed');await drain(4);
@@ -104,10 +113,12 @@ try{
  await page.locator('#apostle-name').fill('시험의 사도');
  await page.getByRole('button',{name:'이름을 주다'}).click();
  for(let i=0;i<30&&(await state()).phase!=='village';i++)await dialogueNext().click();
- await page.locator('.c1-home, .chapter1-app, [class*="c1-room"]').first().waitFor({timeout:6000}).catch(()=>{});
+ await page.locator('.c1-app').waitFor();
  assert.equal((await state()).phase,'village');
  assert.equal((await state()).name,'시험의 사도');
  assert.equal((await state()).altarRite.phase,'returned');
+ await page.getByRole('button',{name:'세루스에 들어서다'}).click();
+ await page.waitForFunction(()=>Boolean(localStorage.getItem('saibi.chapter1.v1')));
  assert.deepEqual(errors,[]);
  console.log('Chapel entry, reversible denial, frozen attacks, right-first drag and keyboard insertion, reload, canceled and confirmed imprint, vessel handoff, ruins, naming, and Chapter 1 passed.');
 }finally{
