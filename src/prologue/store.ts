@@ -261,7 +261,7 @@ export function createPrologueStore(storage?:StorageLike) {
    lastChapelCue:(id,point)=>{
     const p=get().progress,room=p.lastChapel;
     if(!room||room.done||room.seen.includes(id))return;
-    if(id==='beneath'&&point.y<650||id==='darkness'&&(!room.enteredCrypt||!chapelRealm(room).dark)||
+    if(id==='beneath'&&(point.y<650||!chapelRealm(room).hole)||id==='darkness'&&(!room.enteredCrypt||!chapelRealm(room).dark)||
      id==='hand'&&(!chapelRealm(room).stairs||point.x<DOOR.x-200||point.y>DOOR.y+42))return;
     if(!['arrival','beneath','darkness','hand'].includes(id))return;
     const safe=safeChapelPoint(room,point,paperStairs.length);

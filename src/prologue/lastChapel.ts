@@ -11,6 +11,8 @@ type Segment=readonly [text:string,id?:ChapelWord];
 interface Prayer {id:string;x:number;y:number;level:'gallery'|'crypt'|'both';width:number;lines:readonly (readonly Segment[])[]}
 export const VIEW_W=1280,VIEW_H=720,CHAPEL_WIDTH=4608,UPPER=534,LOWER=920;
 export const SHAFT={left:1320,right:1540},SIDE_SHAFT={left:2130,right:2265};
+const GALLERY_END=3320;
+export const chapelRightEdge=(save:LastChapelSave)=>(save.enteredCrypt?CHAPEL_WIDTH:GALLERY_END);
 export const MEMORY={x:3295,y:LOWER},DOOR={x:4435,y:624};
 export const initialChapelPoint:Point={x:180,y:UPPER};
 export const prayers:readonly Prayer[]=[
@@ -63,7 +65,8 @@ export function chapelRealm(save:LastChapelSave){
  return {light,remaining,dark,mirage:off.has('dark'),sun:!off.has('sun'),prayer:!off.has('prayer'),
   answer:!off.has('answer'),mercy:!off.has('mercy'),blind:off.has('see'),
   revealLost:off.has('guideLight')||off.has('lost'),
-  hole:off.has('lost')||off.has('guidePath')||off.has('exists'),
+  hole:off.has('lost'),
+  gildedPath:!off.has('guidePath')&&!off.has('exists'),
   stairs:save.inspected&&dark&&off.has('not')&&!off.has('path'),
   ghost:save.inspected&&dark&&off.has('not')&&off.has('path'),
   trace:save.inspected&&dark&&!off.has('path')};
@@ -80,7 +83,7 @@ export function advanceChapel(save:LastChapelSave):LastChapelSave{
 }
 export function nearPrayer(prayer:Prayer,p:Point,save:LastChapelSave){
  if(prayer.id==='last'&&!save.inspected||prayer.id==='lost'&&!chapelRealm(save).revealLost)return false;
- if(prayer.level==='gallery'&&p.y>UPPER+55||prayer.level==='crypt'&&p.y<UPPER+175)return false;
+ if(prayer.level==='gallery'&&p.y>UPPER+55||prayer.level==='crypt'&&(!save.enteredCrypt||p.y<UPPER+175))return false;
  const reach=prayer.id==='lost'?295:440;
  return Math.abs(prayer.x-p.x)<=reach&&Math.abs(prayer.y-p.y)<=240;
 }
@@ -109,27 +112,29 @@ const returnStairs:Rect[]=Array.from({length:10},(_,i)=>[
  {x:3040-i*55,y:LOWER-(i+1)*36,w:108,h:18}
 ]).flat();
 const slab=(x:number,end:number,y:number):Rect=>({x,y,w:end-x,h:58});
-const gallery=[slab(40,SHAFT.left,UPPER),slab(SHAFT.right,SIDE_SHAFT.left,UPPER),slab(SIDE_SHAFT.right,3320,UPPER)];
+const gallery=[slab(40,SHAFT.left,UPPER),slab(SHAFT.right,SIDE_SHAFT.left,UPPER),slab(SIDE_SHAFT.right,GALLERY_END,UPPER)];
 export function chapelFloors(save:LastChapelSave,built:number){
  const realm=chapelRealm(save);
  return [...gallery,slab(40,CHAPEL_WIDTH-32,LOWER),...returnStairs,
   ...(!realm.hole?[slab(SHAFT.left,SHAFT.right,UPPER)]:[]),
+  ...(!save.enteredCrypt?[slab(SIDE_SHAFT.left,SIDE_SHAFT.right,UPPER)]:[]),
   ...(realm.stairs?paperStairs.slice(0,built):[]),
   ...(realm.stairs&&built>=paperStairs.length?[slab(DOOR.x-65,DOOR.x+115,DOOR.y)]:[])];
 }
 export function safeChapelPoint(save:LastChapelSave,p:Point,built:number):Point{
- const x=Math.max(48,Math.min(CHAPEL_WIDTH-40,p.x));
- if(!Number.isFinite(x)||!Number.isFinite(p.y))return initialChapelPoint;
- const floors=chapelFloors(save,built).filter(r=>x>=r.x&&x<=r.x+r.w&&r.y>=p.y-5).sort((a,b)=>a.y-b.y);
+ if(!Number.isFinite(p.x)||!Number.isFinite(p.y))return initialChapelPoint;
+ const x=Math.max(48,Math.min(chapelRightEdge(save)-40,p.x));
+ const y=!save.enteredCrypt&&!chapelRealm(save).hole?Math.min(UPPER,p.y):p.y;
+ const floors=chapelFloors(save,built).filter(r=>x>=r.x&&x<=r.x+r.w&&r.y>=y-5).sort((a,b)=>a.y-b.y);
  return {x,y:floors[0]?.y??LOWER};
 }
 export interface ChapelMotion{x:number;y:number;vy:number;face:number;grounded:boolean}
 export const chapelMotion=(p:Point):ChapelMotion=>({...p,vy:0,face:1,grounded:true});
-export function walkChapel(body:ChapelMotion,floors:Rect[],axis:number,jump:boolean,dt:number){
+export function walkChapel(body:ChapelMotion,floors:Rect[],axis:number,jump:boolean,dt:number,rightEdge=CHAPEL_WIDTH){
  const pastY=body.y,pastX=body.x;
  const supported=floors.some(r=>Math.abs(r.y-body.y)<1&&body.x>=r.x&&body.x<=r.x+r.w);
  if(axis)body.face=axis;
- body.x=Math.max(48,Math.min(CHAPEL_WIDTH-40,body.x+axis*physics.speed*dt));
+ body.x=Math.max(48,Math.min(rightEdge-40,body.x+axis*physics.speed*dt));
  const stepped=axis&&supported&&!jump?floors.filter(r=>pastY-r.y>=8&&pastY-r.y<=40&&body.x>=r.x&&body.x<=r.x+r.w&&!(pastX>=r.x&&pastX<=r.x+r.w)).sort((a,b)=>b.y-a.y)[0]:undefined;
  if(stepped){body.y=stepped.y;body.vy=0;body.grounded=true;return;}
  if(jump&&supported)body.vy=-physics.jumpSpeed;

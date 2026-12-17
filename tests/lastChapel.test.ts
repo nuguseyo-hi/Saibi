@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {
- advanceChapel,chapelFloors,chapelMotion,chapelRealm,DOOR,freshLastChapel,LOWER,nearChapelDoor,nearChapelMemory,
- paperStairs,queueChapel,safeChapelPoint,toggleChapel,UPPER,validLastChapel,walkChapel
+ advanceChapel,chapelFloors,chapelMotion,chapelRealm,chapelRightEdge,DOOR,freshLastChapel,LOWER,nearChapelDoor,nearChapelMemory,
+ paperStairs,queueChapel,safeChapelPoint,toggleChapel,SHAFT,SIDE_SHAFT,UPPER,validLastChapel,walkChapel
 } from '../src/prologue/lastChapel.ts';
 import type {ChapelWord,LastChapelSave} from '../src/prologue/lastChapel.ts';
 import {PROLOGUE_SAVE_KEY,createPrologueStore,decodePrologue} from '../src/prologue/store.ts';
@@ -13,7 +13,7 @@ const positions={
 };
 const mute=(s:LastChapelSave,id:keyof typeof positions)=>toggleChapel(s,id,positions[id]);
 const darkChapel=()=>{
- let s=freshLastChapel();
+ let s={...freshLastChapel(),enteredCrypt:true};
  for(const word of ['guideLight','answer','mercyLight'] as const)s=mute(s,word);
  return {...s,dialogue:[],enteredCrypt:true};
 };
@@ -23,7 +23,7 @@ test('세 조명은 어느 순서에서든 별도로 꺼지고 다시 복원된�
   ['mercyLight','answer','guideLight'],['guideLight','mercyLight','answer'],['answer','guideLight','mercyLight']
  ] as const;
  for(const order of orders){
-  let s=freshLastChapel();
+  let s={...freshLastChapel(),enteredCrypt:true};
   order.forEach((id,i)=>{s=mute(s,id);assert.equal(chapelRealm(s).remaining,2-i);});
   assert.equal(chapelRealm(s).dark,true);
   s=mute(s,'answer');
@@ -45,6 +45,36 @@ test('잃었다를 지우기 전에는 조사할 수 없고 지운 뒤 플레이
  const hopper=chapelMotion({x:1090,y:UPPER});
  walkChapel(hopper,chapelFloors(r,0),0,true,.016);
  assert.ok(hopper.y<UPPER);
+});
+
+test('잃었다를 부정하기 전에는 두 틈과 회랑 끝을 걷거나 뛰어도 지하로 내려가지 않는다',()=>{
+ const initial=freshLastChapel();
+ const guidance={x:1110,y:UPPER};
+ const lightOff=mute(initial,'guideLight');
+ const pathOff=toggleChapel(toggleChapel(lightOff,'guidePath',guidance),'exists',guidance);
+ assert.equal(chapelRealm(pathOff).gildedPath,false);
+ for(const save of [initial,lightOff,pathOff]){
+  assert.equal(chapelRealm(save).hole,false);
+  const floors=chapelFloors(save,0),edge=chapelRightEdge(save);
+  for(const x of [SHAFT.left-20,SIDE_SHAFT.left-20,edge-120]){
+   for(const jump of [false,true]){
+    const player=chapelMotion({x,y:UPPER});
+    for(let i=0;i<200;i++){
+     walkChapel(player,floors,1,jump&&i===0,.016,edge);
+     assert.ok(player.y<=UPPER);
+    }
+    assert.equal(player.y,UPPER);
+   }
+  }
+  assert.equal(safeChapelPoint(save,{x:2160,y:LOWER},0).y,UPPER);
+  assert.equal(mute(save,'answer'),save);
+ }
+ const open=mute(pathOff,'lost');
+ const side=chapelMotion({x:2160,y:UPPER});
+ walkChapel(side,chapelFloors(open,0),0,false,.016,chapelRightEdge(open));
+ assert.equal(side.y,UPPER);
+ const openedSave={...open,enteredCrypt:true,x:2160,y:LOWER};
+ assert.equal(safeChapelPoint(openedSave,openedSave,0).y,LOWER);
 });
 
 test('마지막 기도문은 어둠을 복원해도 편집 가능하고 길과 못을 지우면 윤곽만 남는다',()=>{

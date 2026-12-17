@@ -19,7 +19,7 @@ export const ChapelBackdrop=memo(function ChapelBackdrop(){
   <div className="lc-chapel-frieze" style={pin(500,85)}/>
   <div className="lc-chapel-frieze right" style={pin(3010,82)}/>
   <div className="lc-cut-paper-cutoff"/>
-  {candles.map(({x,y})=><img key={x} src={props+'candle.webp'} className="lc-candle" style={pin(x,y)} alt=""/>)}
+  {candles.map(({x,y})=><img key={x} src={props+'candle.webp'} className={y===LOWER?'lc-candle lc-crypt-candle':'lc-candle'} style={pin(x,y)} alt=""/>)}
  </>;
 });
 
@@ -32,7 +32,7 @@ export function ChapelLighting({save,hover}:{save:LastChapelSave;hover:ChapelWor
   </defs>
   {lamps.map(({id,x,y,prayer},i)=>{
    const lit=realm.light[i],bright=lit||realm.mirage,rest=y-70,wordY=prayer.y+10;
-   return <g key={id} className={hover===id?'lc-lamp hover':'lc-lamp'}>
+   return <g key={id} className={['lc-lamp',i===1&&'lc-crypt-lamp',hover===id&&'hover'].filter(Boolean).join(' ')}>
     {bright&&<><ellipse cx={x} cy={y+195} rx="252" ry="201" fill="url(#lc-gold)" opacity={lit?1:.7}/>
      <path d={`M${x-18} ${y+18}L${x-250} ${y+395}H${x+250}L${x+18} ${y+18}Z`} fill="url(#lc-beam)" opacity={.61}/></>}
     <path d={`M${x} ${rest}v65`} stroke="#9c744a" fill="none" strokeWidth="3"/>
@@ -45,10 +45,10 @@ export function ChapelLighting({save,hover}:{save:LastChapelSave;hover:ChapelWor
  </svg>;
 }
 
-export function ChapelRelics({save,sunFall,loss}:{save:LastChapelSave;sunFall:number;loss:number}){
+export function ChapelRelics({save,cryptVisible,sunFall,loss}:{save:LastChapelSave;cryptVisible:boolean;sunFall:number;loss:number}){
  const realm=chapelRealm(save),gone=!realm.sun;
  return <>
-  <div className="lc-sun-statue" style={{...pin(2450,682),opacity:gone?Math.max(0,1-sunFall):1,
+  {cryptVisible&&<><div className="lc-sun-statue" style={{...pin(2450,682),opacity:gone?Math.max(0,1-sunFall):1,
    transform:gone?`translate(-50%, -50%) translateY(${sunFall*220}px) rotate(${sunFall*8}deg)`:undefined}} aria-hidden="true">
    <img src="/assets/prologue/theatre-v2/sun.webp" className="lc-sun-crown" alt=""/>
    <i className="lc-sun-body"/><img className="lc-sun-palm left" src={dungeonArt+'angel-hand.webp'} alt=""/>
@@ -58,7 +58,7 @@ export function ChapelRelics({save,sunFall,loss}:{save:LastChapelSave;sunFall:nu
   <div className="lc-votive-notes" style={{...pin(2460,670),opacity:gone?1:0}}>
    {chapelScript.notes.map((text,i)=><p key={text} style={{'--note':i} as CSSProperties}>{text}</p>)}
   </div>
-  {[1780,1905,2065,2595,2690].map((x,i)=><div key={x} className={'lc-praying-print'+(realm.prayer?'':' bowed')} style={{...pin(x,LOWER-12),'--prayer':i} as CSSProperties}><i/><b/></div>)}
+  {[1780,1905,2065,2595,2690].map((x,i)=><div key={x} className={'lc-praying-print'+(realm.prayer?'':' bowed')} style={{...pin(x,LOWER-12),'--prayer':i} as CSSProperties}><i/><b/></div>)}</>}
   {!save.inspected&&<div className={'lc-mini-apostle'+(realm.mercy?'':' bowed')} style={pin(3000,UPPER-18)} aria-hidden="true">
    {realm.mercy&&<i/>}<img src={dungeonArt+'blond-side.webp'} alt=""/>
   </div>}

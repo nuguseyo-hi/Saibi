@@ -26,12 +26,15 @@
  clip-path:polygon(0 4%,6% 2%,17% 7%,27% 0,32% 12%,42% 8%,48% 4%,58% 9%,67% 2%,75% 8%,100% 0,100% 100%,0 100%);
 }
 .lc-discovered .lc-cut-paper-cutoff{opacity:0}
+.lc-host:not(.lc-discovered) :is(.lc-crypt-painting,.lc-crypt-bottom,.lc-crypt-lamp,.lc-return-step,.lc-crypt-candle){visibility:hidden}
 .lc-crypt-bottom{
  top:127.7778%;height:26%;background:linear-gradient(#162332aa,#111528),url('/assets/prologue/dungeon-v2/vestibule.png') left bottom/180cqw 59cqw;
  border-top:.42cqw solid #756354;box-shadow:0 -.18cqw .6cqw #3e5a72a8
 }
 .lc-gallery-floor{position:absolute;border-top:.45cqw double #e1bc73;background:
  linear-gradient(#932c3163,#271d37aa),url('/assets/prologue/dungeon-v2/vestibule.png') left bottom/180cqw 72cqw}
+.lc-gilded-path{position:absolute;height:.42cqw;background:linear-gradient(90deg,transparent,#e1bc73,#fff0b9,#e1bc73,transparent);
+ box-shadow:0 -.12cqw .45cqw #cc9b575c}
 .lc-dark .lc-gallery-floor{border-color:#67637a;background-color:#22253d}
 .lc-return-step{position:absolute;background:#8e8290;border-top:.18cqw solid #b3a8a7;
  clip-path:polygon(0 0,100% 0,96% 94%,12% 100%,0 58%)}
@@ -39,7 +42,7 @@
  translate:-50% -100%;z-index:2;filter:drop-shadow(0 0 .8cqw #d1a15b99)}
 .lc-dark .lc-candle{filter:brightness(.64) saturate(.76) drop-shadow(0 0 .5cqw #8692aeac);animation:lc-flicker 2.3s steps(4,end) infinite alternate}
 @keyframes lc-flicker{35%{opacity:.68}74%{opacity:1}}
-.lc-dark .lc-gallery-painting,.lc-torn .lc-chapel-frieze{opacity:.36}
+.lc-dark.lc-gallery-painting,.lc-torn .lc-chapel-frieze{opacity:.36}
 .lc-bare .lc-chapel-frieze{opacity:0;transform:translateY(200px) rotate(5deg);transition:transform .65s,opacity .65s}
 .lc-stars{position:absolute;left:0;top:2%;width:360%;height:70%;pointer-events:none;
  background:radial-gradient(ellipse at 50% 47%,#1b344dce,#12192bb8 55%,#0b101b 90%);
