@@ -1,4 +1,5 @@
 import {BellTower} from './BellTower';
+import {LastChapel} from './LastChapel';
 import {Vestibule} from './Vestibule';
 import {ForestScreen} from './ForestScreen';
 import { useEffect, useRef, useState } from 'react';
@@ -92,6 +93,7 @@ export default function PrologueApp(){
     </div>
   </section> :
    p.tower&&!p.tower.completed?<BellTower store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>: 
+   p.lastChapel&&!p.lastChapel.done?<LastChapel store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>: 
    (p.lesson||p.cue?.id==='chapel_intro')?<Vestibule store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:
    p.forest&&p.forest!=='done'?<ForestScreen phase={p.forest} store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:
    p.backstage?<Backstage initialStop={p.backstage} store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:
