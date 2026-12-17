@@ -240,7 +240,11 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
      act({type:'insert',slot:currentSlot,word:null});focus();return;
     }
     if(mode==='insert'&&/^Digit[1-7]$/.test(e.code)){select(tray[Number(e.code.at(-1))-1]?.id??null);return;}
-    if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
+    if(e.code==='Space'){
+     e.preventDefault();
+     if(mode==='walk')scene.current?.queueJump();
+    }
+    if(e.code.startsWith('Arrow'))e.preventDefault();
    }}>
    <div className="ar-canvas" ref={canvas}/>
    <div className="ar-actor" ref={actorSprite} style={{width:puppetArt.width/12.8+'%',height:puppetArt.height/7.2+'%',

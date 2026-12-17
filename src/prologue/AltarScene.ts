@@ -67,7 +67,7 @@ export class AltarScene extends Phaser.Scene {
    const floor=(platform as Phaser.GameObjects.Rectangle).body as Phaser.Physics.Arcade.StaticBody;
    return canLandOnAltarPlatform(this.body.prev.y+this.body.height,this.body.velocity.y,floor.top);
   });
-  this.keys=this.input.keyboard!.addKeys('A,D,LEFT,RIGHT,SPACE') as Record<string,Phaser.Input.Keyboard.Key>;
+  this.keys=this.input.keyboard!.addKeys('A,D,LEFT,RIGHT') as Record<string,Phaser.Input.Keyboard.Key>;
   const start=riteSafe(p.dungeon.position,r);
   this.body.reset(start.x,start.y);
   this.bridge.drawActor(start.x,start.y+44,this.direction);
@@ -77,6 +77,7 @@ export class AltarScene extends Phaser.Scene {
  private get body(){return this.player.body as Phaser.Physics.Arcade.Body;}
  position():Point{return {x:this.player.x,y:this.player.y};}
  clearInput(){if(this.keys)Object.values(this.keys).forEach(key=>key.reset());this.jumpAt=-1000;}
+ queueJump(){this.jumpAt=this.activeMs;}
  private refreshGeometry(broken:boolean){
   const mark=String(broken);
   if(this.geometry===mark)return;
@@ -156,13 +157,12 @@ export class AltarScene extends Phaser.Scene {
   const still=r.phase==='collapse'||r.phase==='award';
   this.body.setVelocityX(still?0:axis*movement.speed);
   if(axis&&!still)this.direction=axis;
-  if(this.body.onFloor())this.groundedAt=this.activeMs;
-  if(!still&&Phaser.Input.Keyboard.JustDown(this.keys.SPACE))this.jumpAt=this.activeMs;
-  if(this.activeMs-this.jumpAt<120&&this.activeMs-this.groundedAt<105){
+  if(this.body.onFloor()||this.body.touching.down)this.groundedAt=this.activeMs;
+  if(!still&&this.activeMs-this.jumpAt<120&&this.activeMs-this.groundedAt<105){
    this.body.setVelocityY(-movement.jumpSpeed);this.jumpAt=-1000;this.groundedAt=-1000;
   }
   if(this.activeMs-this.reportedAt>38){this.reportedAt=this.activeMs;this.bridge.locate(position);}
-  if(this.activeMs-this.checkpointAt>2000&&this.body.onFloor()){
+  if(this.activeMs-this.checkpointAt>2000&&(this.body.onFloor()||this.body.touching.down)){
    this.checkpointAt=this.activeMs;this.bridge.checkpoint(position);
   }
   if(r.phase==='entrance'&&position.x>=377)this.bridge.act({type:'awaken'},position);
