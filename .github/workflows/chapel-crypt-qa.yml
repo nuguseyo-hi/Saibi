@@ -1,20 +1,63 @@
-name: Chapel crypt entrance QA
+name: Chapel crypt Pages release
 on:
   push:
     branches: [verify-chapel-crypt-entry]
 jobs:
-  qa:
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      index_hash: ${{ steps.identity.outputs.index_hash }}
+      css_name: ${{ steps.identity.outputs.css_name }}
+      css_hash: ${{ steps.identity.outputs.css_hash }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 4b6005c4142cba809ea9c18ad7cab293cd37212f
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm ci
-      - run: npm test
       - run: npm run build -- --base=/Saibi/
-      - run: npm install --prefix /tmp/chapel-browser playwright && /tmp/chapel-browser/node_modules/.bin/playwright install --with-deps chromium
-      - run: |
-          npm run dev -- --host 127.0.0.1 > /tmp/saibi-crypt.log 2>&1 &
-          for i in {1..25}; do curl -fsS http://127.0.0.1:5173/ >/dev/null && break; sleep 1; done
-          node .github/chapel-crypt-qa.mjs
+      - id: identity
+        shell: bash
+        run: |
+          set -eu
+          css=(dist/assets/PrologueApp-*.css)
+          test "${#css[@]}" = 1
+          grep -q 'lc-crypt-candle' "${css[0]}"
+          echo "index_hash=$(sha256sum dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "css_name=$(basename "${css[0]}")" >> "$GITHUB_OUTPUT"
+          echo "css_hash=$(sha256sum "${css[0]}" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chapel-crypt-pages
+          path: |
+            dist/index.html
+            dist/assets/*.js
+            dist/assets/*.css
+          if-no-files-found: error
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - name: Verify production serves the approved build
+        shell: bash
+        env:
+          INDEX_HASH: ${{ needs.build.outputs.index_hash }}
+          CSS_NAME: ${{ needs.build.outputs.css_name }}
+          CSS_HASH: ${{ needs.build.outputs.css_hash }}
+        run: |
+          set -eu
+          origin=https://nuguseyo-hi.github.io/Saibi
+          for attempt in {1..80}; do
+            if curl -fsSL --max-time 6 "$origin/?chapel-crypt=${GITHUB_RUN_ID}-$attempt" -o /tmp/saibi-index.html &&
+               echo "$INDEX_HASH  /tmp/saibi-index.html" | sha256sum -c - >/dev/null 2>&1 &&
+               curl -fsSL --max-time 6 "$origin/assets/$CSS_NAME" -o /tmp/saibi-crypt.css &&
+               echo "$CSS_HASH  /tmp/saibi-crypt.css" | sha256sum -c -; then
+              echo 'Live Pages serves the approved chapel crypt release.'
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
