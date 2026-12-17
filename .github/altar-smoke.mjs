@@ -11,7 +11,7 @@ Object.assign(legacy.state,{phase:'dungeon',guard:0,cue:null,keywords:['sun','co
 Object.assign(legacy.state.dungeon,{roomId:'chapel',position:{x:180,y:534}});
 legacy.state.lastChapel={erased:['guideLight','answer','mercyLight','not','lost'],x:DOOR.x,y:DOOR.y,enteredCrypt:true,
  inspected:true,restores:0,seen:['arrival','beneath','darkness','hand'],dialogue:[],ascentSeen:true,done:false};
-const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-webgl']});
 let page;
 const errors=[];
 try{
@@ -37,10 +37,10 @@ try{
  assert.ok((await state()).keywords.includes('merit'));
  assert.ok((await state()).keywords.includes('darkness'));
  await stage.focus();await page.keyboard.down('d');await say().waitFor();await page.keyboard.up('d');
- await drain(8);
+ await drain(8);console.log('Awakening and the left illustration passed.');
  await press('q');await mode('deny');
  const hearts=(await state()).dungeon.stability;
- await page.waitForTimeout(2100);
+ await page.waitForTimeout(3600);
  assert.equal((await state()).dungeon.stability,hearts);
  await deny('hand');await deny('hand');await deny('judge');
  await press('w');await mode('insert');
@@ -55,13 +55,13 @@ try{
  await press('r');assert.equal((await state()).altarRite.right,null);
  await page.locator('[data-rite-insert=darkness]').dragTo(page.locator('[data-rite-slot=right]'));
  await drain(2);
- assert.equal((await state()).altarRite.right,'darkness');
+ assert.equal((await state()).altarRite.right,'darkness');console.log('Right-first drag after optional attack silencing passed.');
  await page.screenshot({path:'/tmp/saibi-altar-right.png'});
  await page.reload();await phase('fight');
  await page.locator('.ar-canvas canvas').waitFor();
  assert.equal(await stage.getAttribute('data-cut-right'),'true');
  // Move left after reloading, then insert 공적 from the keyboard.
- await press('w');await press('w');
+ await mode('walk');
  await walk('a',350,377);
  if((await state()).altarRite.cue)await drain(1);
  await press('q');await deny('betrayalClaim');await press('w');
@@ -70,6 +70,7 @@ try{
  await press(meritKey);await press('e');
  await drain(3);await phase('collapse');
  await drain(5);
+ console.log('Both threads cut and angel fell.');
  await phase('award');
  await drain(5);
  await page.getByRole('button',{name:/Ⅲ. 각인/}).click();
@@ -88,7 +89,7 @@ try{
  await press('c');
  await page.screenshot({path:'/tmp/saibi-altar-stamp.png'});
  await page.getByRole('button',{name:'인장 찍기'}).click();
- await phase('stamped');assert.equal((await state()).playableId,'vessel');
+ await phase('stamped');console.log('The stamp confirmed.');assert.equal((await state()).playableId,'vessel');
  await page.reload();await phase('stamped');await page.locator('.ar-canvas canvas').waitFor();await drain(5);
  await press('e');await phase('possessed');await drain(4);
  assert.equal((await state()).playableId,'inquisitor');
