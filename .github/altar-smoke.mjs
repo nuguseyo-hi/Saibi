@@ -32,7 +32,7 @@ try{
  const press=async key=>{await stage.focus();await page.keyboard.press(key);};
  const deny=id=>page.locator('[data-rite-word="'+id+'"]').click();
  await phase('entrance');
- await page.locator('.ar-canvas canvas').waitFor();
+ await page.locator('.ar-actor img').waitFor();
  await point('x',236,245);
  assert.ok((await state()).keywords.includes('merit'));
  assert.ok((await state()).keywords.includes('darkness'));
@@ -58,7 +58,7 @@ try{
  assert.equal((await state()).altarRite.right,'darkness');console.log('Right-first drag after optional attack silencing passed.');
  await page.screenshot({path:'/tmp/saibi-altar-right.png'});
  await page.reload();await phase('fight');
- await page.locator('.ar-canvas canvas').waitFor();
+ await page.locator('.ar-actor img').waitFor();
  assert.equal(await stage.getAttribute('data-cut-right'),'true');
  // Move left after reloading, then insert 공적 from the keyboard.
  await mode('walk');
@@ -77,10 +77,13 @@ try{
  await phase('approach');
  // Jump onto the first fallen wing, then land on the high paper.
  await walk('d',392,415);
- await stage.focus();await page.keyboard.down('d');await page.keyboard.press('Space');
- await point('x',475,518);await page.keyboard.up('d');await point('y',482,489);
- await stage.focus();await page.keyboard.down('d');await page.keyboard.press('Space');
- await point('x',625,680);await page.keyboard.up('d');await point('y',413,424);
+ const jumpTo=async (min,max,expectedY)=>{
+  await stage.focus();await page.keyboard.down('d');await page.keyboard.press('Space',{delay:72});
+  await point('x',min,max);await page.keyboard.up('d');await point('y',expectedY-3,expectedY+3);
+ };
+ await jumpTo(472,489,484);
+ await jumpTo(549,569,440);
+ await jumpTo(632,660,418);
  await press('e');await drain(6);await phase('mission');
  await press('w');await page.locator('[data-rite-insert=apostle]').click();await press('e');
  await press('r');assert.equal((await state()).altarRite.mission,null);
