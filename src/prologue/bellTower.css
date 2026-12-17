@@ -1,4 +1,4 @@
-.tower-host{background:#10171f;isolation:isolate}
+.tower-host{--tower-player-height:13.3cqw;background:#10171f;isolation:isolate}
 .tower-view,.tower-scenery,.tower-words{position:absolute;inset:0}
 .tower-view{overflow:hidden;background:radial-gradient(ellipse at 50% 26%,#2c4851,#131923 62%,#090c14)}
 .tower-scenery,.tower-words{transform:translateX(var(--camera))}
@@ -19,7 +19,7 @@
  box-shadow:none;opacity:0;mix-blend-mode:screen}
 .tower-bell.warning:after{opacity:1}
 .tower-bell img{display:block;width:100%;height:auto;position:relative}
-.tower-actor{position:absolute;width:7.2cqw;height:13.3cqw;object-fit:contain;translate:-50% -100%;z-index:5;filter:drop-shadow(.3cqw .3cqw .25cqw #0e090b)}
+.tower-actor{position:absolute;width:7.2cqw;height:var(--tower-player-height);object-fit:contain;translate:-50% -100%;z-index:5;filter:drop-shadow(.3cqw .3cqw .25cqw #0e090b)}
 .tower-actor.struck{opacity:.55}
 .tower-worshipper{position:absolute;top:77.5%;width:12cqw;height:14.2cqw;translate:-50% -100%;z-index:2}
 .tower-worshipper.guard{scale:1.48;transform-origin:50% 100%}
@@ -113,7 +113,12 @@
 .tower-view.is-gray .tower-confetti i,.tower-view.is-gray .tower-worshipper *,
 .tower-host.reduced *{animation-play-state:paused;transition:none!important}
 .tower-host.reduced .tower-confetti i{animation:none}
-.tower-monologue{position:absolute;z-index:10;left:57%;bottom:32%;max-width:38%;padding:1.3cqw 2cqw;color:#392520;
- background:url('/assets/dungeon/paper-card.png') center/100% 100%;font:600 2.2cqw/1.6 'Memory Serif',serif;text-align:center}
+.tower-monologue{position:absolute;z-index:10;
+ left:clamp(22%,var(--caption-x),78%);top:calc(var(--caption-y) - var(--tower-player-height) - 1.85cqw);
+ translate:-50% -100%;width:max-content;max-width:40%;margin:0;padding:1.2cqw 2.1cqw;color:#392520;
+ background:url('/assets/dungeon/paper-card.png') center/100% 100%;
+ font:600 clamp(15px,3.15cqw,48px)/1.35 'Memory Serif',serif;
+ text-align:center;word-break:keep-all;overflow-wrap:anywhere;pointer-events:none;
+ filter:drop-shadow(0 .26cqw .45cqw #1008079e)}
 .tower-host .tower-controls{top:86%;z-index:12;pointer-events:auto}
 .tower-controls button{pointer-events:auto}
