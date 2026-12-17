@@ -3,7 +3,7 @@ import {useStore} from 'zustand';
 import {Guide} from './BackstageScreen';
 import {DungeonHud,type DungeonSettings} from './DungeonHud';
 import {
- CHAPEL_WIDTH,DOOR,LOWER,MEMORY,SHAFT,UPPER,VIEW_W,chapelFloors,chapelMotion,chapelRealm,
+ CHAPEL_WIDTH,DOOR,LOWER,MEMORY,SHAFT,UPPER,VIEW_W,chapelFloors,chapelMotion,chapelRealm,chapelRightEdge,
  chapelScript,nearChapelDoor,nearChapelMemory,nearPrayer,paperStairs,prayers,safeChapelPoint,walkChapel
 } from './lastChapel';
 import type {ChapelMotion,ChapelWord,LastChapelSave} from './lastChapel';
@@ -23,7 +23,7 @@ interface Frame {
 function frameFor(save:LastChapelSave):Frame{
  const realm=chapelRealm(save),p=safeChapelPoint(save,save,paperStairs.length);
  return {
-  actor:chapelMotion(p),camX:limit(p.x-452,CHAPEL_WIDTH-VIEW_W),camY:limit(p.y-515,LOWER-515),
+  actor:chapelMotion(p),camX:limit(p.x-452,chapelRightEdge(save)-VIEW_W),camY:limit(p.y-515,LOWER-515),
   intro:save.seen.includes('arrival')?APPEAR_TIME:0,reveal:realm.dark&&save.seen.includes('darkness')?REVEAL_TIME:0,
   construction:realm.stairs?paperStairs.length*STEP_TIME:0,sunFall:realm.sun?0:1,loss:realm.mercy?0:1,
   follower:chapelMotion({x:Math.max(MEMORY.x,p.x-125),y:p.y>UPPER+100?p.y:LOWER}),hand:save.ascentSeen?1:0,exit:0
@@ -90,9 +90,9 @@ export function LastChapel({store,reduced,onTitle,toggleEffects}:DungeonSettings
       const ready=Math.min(paperStairs.length,Math.floor(r.construction/STEP_TIME+1e-5));
       const floors=chapelFloors(room,ready);
       const axis=Number(keys.current.has('KeyD')||keys.current.has('ArrowRight'))-Number(keys.current.has('KeyA')||keys.current.has('ArrowLeft'));
-      walkChapel(r.actor,floors,axis,jump.current,dt);
+      walkChapel(r.actor,floors,axis,jump.current,dt,chapelRightEdge(room));
       jump.current=false;
-      if(r.actor.y>650&&!room.enteredCrypt)game.lastChapelCue('beneath',r.actor);
+      if(realm.hole&&r.actor.y>650&&!room.enteredCrypt)game.lastChapelCue('beneath',r.actor);
       if(room.inspected){
        const seek=Math.max(MEMORY.x,r.actor.x-120);
        const dx=seek-r.follower.x;
@@ -106,7 +106,7 @@ export function LastChapel({store,reduced,onTitle,toggleEffects}:DungeonSettings
       checkpoint+=dt;
       if(checkpoint>=2&&r.actor.grounded){checkpoint=0;game.lastChapelCheckpoint(r.actor);}
      }
-     const aimX=limit(r.actor.x-452,CHAPEL_WIDTH-VIEW_W),aimY=limit(r.actor.y-515,LOWER-515);
+     const aimX=limit(r.actor.x-452,chapelRightEdge(room)-VIEW_W),aimY=limit(r.actor.y-515,LOWER-515);
      r.camX+=(aimX-r.camX)*(flags.reduced?1:Math.min(1,dt*6));
      r.camY+=(aimY-r.camY)*(flags.reduced?1:Math.min(1,dt*5.1));
     }
@@ -153,9 +153,10 @@ export function LastChapel({store,reduced,onTitle,toggleEffects}:DungeonSettings
  const transform={transform:`scale(${introZoom*revealZoom}) translate(${worldX(-f.camX-openingPan)},${worldY(-f.camY)})`};
  const style={'--remaining':scene.mirage?3:scene.remaining,'--shadow':(3-scene.remaining)/3} as CSSProperties;
  const isLeaving=f.exit>0;
+ const cryptVisible=save.enteredCrypt||scene.hole&&f.actor.y>600;
  return <section className="side-dungeon bk-room lc-room">
   <div ref={host} tabIndex={0} role="application" aria-label={chapelScript.title}
-   className={['bk-host','lc-host',gray&&'lc-gray',scene.dark&&'lc-dark',(save.enteredCrypt||f.actor.y>600)&&'lc-discovered',scene.mirage&&'lc-mirage',
+   className={['bk-host','lc-host',gray&&'lc-gray',scene.dark&&'lc-dark',cryptVisible&&'lc-discovered',scene.mirage&&'lc-mirage',
     scene.remaining<=1&&'lc-torn',!scene.mercy&&!scene.sun&&'lc-bare',scene.blind&&'lc-blind',
     paused&&'lc-paused',reduced&&'lc-reduced',isLeaving&&'lc-leaving',f.hand>0&&'lc-last-hand'].filter(Boolean).join(' ')}
    style={style} data-x={Math.round(f.actor.x)} data-y={Math.round(f.actor.y)} data-gray={gray} data-dark={scene.dark} data-lights={scene.remaining}
@@ -177,11 +178,12 @@ export function LastChapel({store,reduced,onTitle,toggleEffects}:DungeonSettings
      <ChapelBackdrop/>
      <div className="lc-stars" aria-hidden="true" style={{opacity:scene.dark?Math.min(.91,gray?.42:f.reveal*.65):scene.remaining<=1&&!scene.mirage?.3:0}}><ChapelStars/></div>
      <ChapelLighting save={save} hover={hover}/>
-     <ChapelRelics save={save} sunFall={gray&&!scene.sun?.86:f.sunFall} loss={f.loss}/>
+     <ChapelRelics save={save} cryptVisible={cryptVisible} sunFall={gray&&!scene.sun?.86:f.sunFall} loss={f.loss}/>
      <div className="lc-crypt-bottom"/>
      {chapelFloors(save,0).filter(r=>r.y<LOWER).map(r=><div key={r.x+':'+r.y} className={r.y===UPPER?'lc-gallery-floor':'lc-return-step'}
       style={{...worldAt(r.x,r.y),width:worldX(r.w),height:worldY(r.h)}} aria-hidden="true"/>)}
-     <ChapelMemory save={save} clock={f.reveal}/>
+     {!scene.hole&&scene.gildedPath&&<div className="lc-gilded-path" style={{...worldAt(SHAFT.left,UPPER),width:worldX(SHAFT.right-SHAFT.left)}} aria-hidden="true"/>}
+     {cryptVisible&&<ChapelMemory save={save} clock={f.reveal}/>}
      <ChapelStairs save={save} built={built} forming={(f.construction%STEP_TIME)/STEP_TIME} gray={gray}/>
      <img src={puppet+'robe-side.webp'} alt="" className="lc-actor" style={{...worldAt(f.actor.x,f.actor.y),scale:f.actor.face+' 1'}}/>
      {save.inspected&&<div className="lc-actor lc-follower" aria-hidden="true" style={{...worldAt(f.follower.x+(isLeaving?f.exit*65:0),f.follower.y),scale:f.follower.face+' 1',opacity:isLeaving?Math.max(0,1-f.exit*2):1}}>
