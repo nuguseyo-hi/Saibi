@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import './theatre.css';
 import { theatreCue } from './theatre';
+import { HouseCurtain, HOUSE_CURTAIN_ART, paintHouseCurtain } from './HouseCurtain';
 import {
   STAGE, FLOOR_Y, SUN_SIZE, channelNames, cueDuration, cueOrder, crossbarMatrix, drawOrder, finalPose, handMatrix, landscapeBox, landscapeLayers,
   partMatrix, partRect, poseAt, puppetJoints, sinkDepth, startPose, strings, sunCentre, tassels,
@@ -9,9 +10,9 @@ import type { Cue, Matrix, Pose } from './theatreMotion';
 
 /** Visual-only staging. Never reads or changes story, input or persistence state. */
 const ASSET = '/assets/prologue/theatre-v2/';
-const preload = ['backcloth', 'proscenium', 'house-curtain', 'sun', 'crossbar', 'hand-l', 'hand-r', 'tassel-l', 'tassel-r',
-  ...landscapeLayers.map(l => l.id), ...drawOrder.map(id => `puppet-${id}`)];
-const CURTAIN_TRAVEL = 760;
+const preload = ['backcloth', 'proscenium', 'sun', 'crossbar', 'hand-l', 'hand-r', 'tassel-l', 'tassel-r',
+  ...landscapeLayers.map(l => l.id), ...drawOrder.map(id => `puppet-${id}`)].map(name => `${ASSET}${name}.webp`);
+preload.push(HOUSE_CURTAIN_ART);
 
 const css = (m: Matrix) => `matrix(${m.map(v => +v.toFixed(4)).join(',')})`;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -59,9 +60,9 @@ export function TheatreStage({ nodeId, opening = false, reduced = false, settle 
 
   useEffect(() => {
     let active = true;
-    void Promise.all(preload.map(name => new Promise<void>(resolve => {
+    void Promise.all(preload.map(src => new Promise<void>(resolve => {
       const image = new Image(); image.onload = () => resolve(); image.onerror = () => resolve();
-      image.src = `${ASSET}${name}.webp`;
+      image.src = src;
     }))).then(() => { if (active) setReady(true); });
     return () => { active = false; };
   }, []);
@@ -117,11 +118,7 @@ export function TheatreStage({ nodeId, opening = false, reduced = false, settle 
         })}
       </div>
       <div ref={ref('floor')} className="theatre-floor" style={{ top: FLOOR_Y }}><i ref={ref('floorWarm')} /><b ref={ref('floorNight')} /></div>
-      <div className="theatre-house">
-        <img ref={ref('curtainL')} className="theatre-house-curtain left" src={`${ASSET}house-curtain.webp`} alt="" />
-        <img ref={ref('curtainR')} className="theatre-house-curtain right" src={`${ASSET}house-curtain.webp`} alt="" />
-        <div ref={ref('footlight')} className="theatre-footlight" />
-      </div>
+      <HouseCurtain layerRef={ref('house')} />
       <img ref={ref('proscenium')} className="theatre-proscenium" src={`${ASSET}proscenium.webp`} alt="" />
       {(['l', 'r'] as const).map(side => {
         const t = tassels[side], [x0, y0, x1, y1] = t.box;
@@ -171,10 +168,7 @@ function setOpacity(node: HTMLElement | SVGElement | null | undefined, value: nu
 
 function render(e: Record<string, HTMLElement | SVGElement | null>, p: Pose) {
   // house curtain
-  const lift = p.curtainLift, open = p.curtain * CURTAIN_TRAVEL;
-  setTransform(e.curtainL, `translate(${-open}px, ${lift}px)`);
-  setTransform(e.curtainR, `translate(${open}px, ${lift}px) scaleX(-1)`);
-  setOpacity(e.footlight, p.footlight);
+  paintHouseCurtain(e.house, p);
   setTransform(e['tassel-l'], `rotate(${p.tasselL}deg)`);
   setTransform(e['tassel-r'], `rotate(${p.tasselR}deg)`);
   // light

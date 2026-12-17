@@ -75,14 +75,21 @@ const SUN_EDGE = { x: 30, y: -206 } as const;
 /** Left fingertip while it holds the crossbar at night (checked against handMatrix in tests). */
 export const NIGHT_GRIP_L = { x: 766, y: 191, rot: 1 } as const; // pinch point on the sun's upper rim, from the centre
 
+export const HOUSE_CURTAIN_OPEN_MS = 3000;
+export const HOUSE_CURTAIN_CLOSE_MS = 840;
+export type HouseCurtainPose = Pick<Pose, 'curtain' | 'curtainLift' | 'footlight'>;
+const houseCurtainTracks = {
+  curtainLift: [[600, null], [1050, -9, 'io'], [1400, 0, 'out']],
+  curtain: [[1050, null], [2650, 1.035, 'io'], [HOUSE_CURTAIN_OPEN_MS, 1, 'out']],
+  footlight: [[1500, null], [HOUSE_CURTAIN_OPEN_MS, 0.35, 'io']],
+} as const satisfies Timeline;
+
 const timelines: Record<Cue, Timeline> = {
   creation: {
     // 0-3s: closed curtain, footlight only, tension, opening with a small rebound.
-    curtainLift: [[600, null], [1050, -9, 'io'], [1400, 0, 'out']],
-    curtain: [[1050, null], [2650, 1.035, 'io'], [3000, 1, 'out']],
+    ...houseCurtainTracks,
     tasselL: [[2550, null], ...settle(2550, 0, [6, -3.5, 1.6], 260)],
     tasselR: [[2650, null], ...settle(2650, 0, [-5.5, 3, -1.2], 260)],
-    footlight: [[1500, null], [3000, 0.35, 'io']],
     backLight: [[2100, null], [3000, 0.24, 'io'], [6300, null], [7300, 1, 'io']],
     // 3-7.7s: the white hand brings the sun from above, aligns, presses, lights it.
     hlX: [[2600, null], [4600, SUN_HOME.x + SUN_EDGE.x + 34, 'io'], [5200, SUN_HOME.x + SUN_EDGE.x, 'io'], [5550, SUN_HOME.x + 6, 'io'], [6150, null], [7050, null], [8000, 140, 'in']],
@@ -215,6 +222,18 @@ function sampleTrack(keys: readonly Key[], start: number, t: number): number {
     prevT = kt; prevV = v;
   }
   return prevV;
+}
+
+export function houseCurtainAt(t: number): HouseCurtainPose {
+  return {
+    curtain: sampleTrack(houseCurtainTracks.curtain, BASE.curtain, t),
+    curtainLift: sampleTrack(houseCurtainTracks.curtainLift, BASE.curtainLift, t),
+    footlight: sampleTrack(houseCurtainTracks.footlight, BASE.footlight, t),
+  };
+}
+
+export function closingHouseCurtainAt(elapsed: number): HouseCurtainPose {
+  return houseCurtainAt(HOUSE_CURTAIN_OPEN_MS * Math.max(0, 1 - elapsed / HOUSE_CURTAIN_CLOSE_MS));
 }
 
 export function cueDuration(cue: Cue): number {

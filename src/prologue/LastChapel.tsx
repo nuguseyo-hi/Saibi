@@ -10,6 +10,8 @@ import type {ChapelMotion,ChapelWord,LastChapelSave} from './lastChapel';
 import {ChapelBackdrop,ChapelLighting,ChapelMemory,ChapelRelics,ChapelStairs,ChapelStars,worldAt,worldX,worldY} from './LastChapelArt';
 import {revealEase} from './stageReveal';
 import {ChapelSound} from './lastChapelSound';
+import {HouseCurtain} from './HouseCurtain';
+import {closingHouseCurtainAt} from './theatreMotion';
 import type {PrologueStore} from './store';
 import './lastChapel.css';
 
@@ -216,7 +218,7 @@ export function LastChapel({store,reduced,onTitle,toggleEffects}:DungeonSettings
     canLeave?<button onClick={act}><kbd>E</kbd> 문 열기</button>:
     canRead?<button onClick={act}><kbd>E</kbd> 기억 조사</button>:'Q 부정'}
    </div>
-   {isLeaving&&<div className="lc-curtain" aria-hidden="true"><span/><span/></div>}
+   {isLeaving&&!reduced&&<HouseCurtain transition pose={closingHouseCurtainAt(f.exit*1000)}/>}
   </div>
   <DungeonHud title={chapelScript.title} life={progress.dungeon.stability} progress={progress} onlyDenial paused={paused}
    pause={()=>{clear();savePosition();setPaused(true);}} resume={()=>{setPaused(false);requestAnimationFrame(focus);}}

@@ -1,6 +1,6 @@
 .ar-room{display:grid;place-items:center;background:#130d16;color:#f7e5bc}
 .ar-stage{position:relative;width:min(100%,177.778dvh);aspect-ratio:16/9;isolation:isolate;container-type:inline-size;overflow:hidden;outline:0}
-.ar-canvas,.ar-papers,.ar-strings,.ar-opening,.ar-curtain{position:absolute;inset:0;width:100%;height:100%}
+.ar-canvas,.ar-papers,.ar-strings{position:absolute;inset:0;width:100%;height:100%}
 .ar-canvas canvas{display:block;width:100%!important;height:100%!important;margin:0!important}
 .ar-papers{pointer-events:none;z-index:2}
 .ar-papers button{pointer-events:auto}
@@ -71,6 +71,7 @@
 .ar-voice{position:absolute;z-index:6;max-width:32%;padding:.48em .78em;background:#e3c697;color:#43262a;border:3px double #876143;left:54%;top:24%;text-align:center;font-size:1.45cqw;transform:translateX(-50%);box-shadow:0 5px 14px #1a0f1b88;word-break:keep-all}
 .ar-voice.apostle{top:64%;left:51%}
 .ar-controls{position:absolute;z-index:10;bottom:6%;left:50%;translate:-50%;white-space:nowrap;text-shadow:0 1px 4px #1b0c15;font-size:1.7cqw;color:#fff4dd}
+.ar-stage .ar-loading{z-index:17}
 .ar-controls button{background:none;border:0;color:inherit;cursor:pointer;font:inherit;text-shadow:inherit}
 .ar-controls kbd{font:inherit;margin-right:.35em}
 .ar-tray{bottom:11%;white-space:nowrap;max-width:83%;z-index:12}
@@ -83,10 +84,6 @@
 .ar-award>i{top:-2.8cqw;left:44%;width:4.8cqw;display:grid;place-items:center;line-height:1}
 .ar-stage .ar-award{background:#674049;outline-color:#d6a957}
 .ar-stage .power-seals span:nth-child(3) svg{background:#781d32}
-.ar-opening,.ar-curtain{display:flex;z-index:16;pointer-events:none}
-.ar-opening i,.ar-curtain i{width:50%;background:repeating-linear-gradient(97deg,#310c1b,#7e2539 13%,#471222 21%);border-right:3px solid #b77a4f;animation:ar-curtain 1.2s .2s both}
-.ar-opening i+i,.ar-curtain i+i{scale:-1 1}
-.ar-curtain i{animation:ar-curtain .8s reverse both}
 .ar-stage.joining .ar-canvas{animation:ar-join .83s both}
 .ar-stage.imprinting .ar-papers{animation:ar-shake .24s both}
 .ar-door{position:absolute;left:87.5%;top:60%;width:8.3%;height:20.8%;border-radius:50% 50% 0 0;border:3px double #be9150;background:radial-gradient(ellipse,#f5c77c59,#72293b85 65%,#110d1a 98%);box-shadow:0 0 2cqw #fbd19985;animation:ar-hand .9s both}
@@ -96,7 +93,6 @@
 .ar-stage .bk-guide .bk-speech{z-index:20}
 .ar-stage[data-paused=true] *, .ar-stage[data-mode=deny] .ar-picture *,.ar-stage[data-mode=insert] .ar-picture *{animation-play-state:paused!important}
 .reduced-effects .ar-stage *{animation-duration:.01ms!important;animation-delay:0ms!important}
-@keyframes ar-curtain{to{translate:-105% 0}}
 @keyframes ar-title{0%,100%{opacity:0}22%,65%{opacity:1}}
 @keyframes ar-tear{from{opacity:0;clip-path:polygon(0 0,9% 4%,7% 100%,0 100%)}}
 @keyframes ar-snap{from{stroke:#ffa16c;stroke-width:5;transform:translateY(-8px)}}

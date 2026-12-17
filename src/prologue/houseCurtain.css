@@ -1,0 +1,14 @@
+.theatre-house{position:absolute;inset:0;overflow:hidden;pointer-events:none;
+ --curtain-travel:calc(760 / 880 * 100%)}
+/* Transitions have no proscenium to mask the fabric at the sides. */
+.theatre-house-transition{z-index:16;--curtain-travel:calc(100% + 28px)}
+.theatre-house-curtain{position:absolute;top:calc(-10 / 941 * 100%);width:calc(880 / 1672 * 100%);height:calc(960 / 941 * 100%);
+ display:block;user-select:none;-webkit-user-drag:none;will-change:transform;filter:drop-shadow(10px 0 12px #000b);
+ --curtain-offset:calc(var(--curtain-open, 0) * var(--curtain-travel))}
+.theatre-house-curtain.left{left:calc(-30 / 1672 * 100%);
+ transform:translate(calc(-1 * var(--curtain-offset)),var(--curtain-lift, 0%))}
+.theatre-house-curtain.right{left:calc(822 / 1672 * 100%);
+ transform:translate(var(--curtain-offset),var(--curtain-lift, 0%)) scaleX(-1)}
+.theatre-footlight{position:absolute;inset:0;opacity:var(--curtain-footlight, 1);
+ background:radial-gradient(ellipse 60% 34% at 50% 104%,#ffcf8a70,#d0893022 55%,transparent 75%);mix-blend-mode:screen}
+

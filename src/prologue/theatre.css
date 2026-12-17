@@ -32,10 +32,6 @@
 .theatre-floor i,.theatre-floor b{position:absolute;inset:0;opacity:0;z-index:1}
 .theatre-floor i{background:radial-gradient(ellipse 50% 70% at 52% 0,#f8cf8a5a,transparent 70%);mix-blend-mode:screen}
 .theatre-floor b{background:radial-gradient(ellipse 45% 70% at 55% 0,#6a85d84a,transparent 70%),#0a10289a}
-.theatre-house{width:1672px;height:941px;overflow:hidden}
-.theatre-house-curtain{position:absolute;top:-10px;width:880px;height:960px;will-change:transform;filter:drop-shadow(10px 0 12px #000b)}
-.theatre-house-curtain.left{left:-30px}.theatre-house-curtain.right{left:822px}
-.theatre-footlight{position:absolute;inset:0;background:radial-gradient(ellipse 60% 34% at 50% 104%,#ffcf8a70,#d0893022 55%,transparent 75%);mix-blend-mode:screen}
 .theatre-proscenium{width:1672px;height:941px;filter:brightness(.8)}
 .theatre-tassel{position:absolute;will-change:transform}
 .theatre-strings{overflow:visible}

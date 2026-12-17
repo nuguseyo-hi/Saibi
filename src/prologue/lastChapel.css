@@ -133,17 +133,10 @@
 .lc-veil{position:absolute;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at var(--sight) 62%,transparent 18%,#12112280 51%,#0b0917 94%)}
 .lc-host .lc-controls{top:86%;z-index:9;pointer-events:auto}
 .lc-controls button{pointer-events:auto}
-.lc-curtain{position:absolute;inset:0;z-index:15;display:flex;pointer-events:none}
-.lc-curtain span{width:50%;height:100%;background:
- repeating-linear-gradient(91deg,#2c0a1b,#6e2735 9%,#481a28 18%,#2c0a1b 27%);
- border-inline:.38cqw double #a56750;animation:lc-curtain .8s ease-out both}
-.lc-curtain span:last-child{animation-name:lc-curtain-right}
-@keyframes lc-curtain{from{translate:-103%}}
-@keyframes lc-curtain-right{from{translate:103%}}
 .lc-leaving .lc-world{animation:lc-split .82s both}
 @keyframes lc-split{to{filter:brightness(.23);clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 0,49% 0,48% 100%,53% 100%,51% 0,49% 0)}}
 .lc-paused *,.lc-reduced *{animation-play-state:paused}
-.lc-reduced .lc-curtain span,.lc-reduced .lc-world{animation:none}
+.lc-reduced .lc-world{animation:none}
 .lc-last-hand .lc-scenery:after{
  content:'';position:absolute;inset:0 auto 0 0;width:360%;height:152.8%;z-index:5;pointer-events:none;
  background:linear-gradient(90deg,transparent 83%,#100c1d92 96%,#100c1d72);

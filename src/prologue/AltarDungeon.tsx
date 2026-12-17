@@ -1,7 +1,8 @@
-import {useEffect,useRef,useState,type CSSProperties,type DragEvent,type ReactNode} from 'react';
+import {useCallback,useEffect,useRef,useState,type CSSProperties,type DragEvent,type ReactNode} from 'react';
 import {useStore} from 'zustand';
 import type Phaser from 'phaser';
 import {PowerAward} from './PowerAward';
+import {HouseCurtainTransition} from './HouseCurtain';
 import {DungeonHud,type DungeonSettings} from './DungeonHud';
 import {Guide} from './BackstageScreen';
 import {ChapelSound} from './lastChapelSound';
@@ -106,17 +107,26 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
  const actorSprite=useRef<HTMLDivElement>(null);
  const [actor,locate]=useState<Point>(altarStart),[mode,edit]=useState<EditMode>('walk');
  const [paused,pause]=useState(false),[ready,loaded]=useState(false),[failed,fail]=useState(false);
+ const [entranceOpened,setEntranceOpened]=useState(false);
  const [selected,select]=useState<InsertWord|null>(null);
  const [transition,setTransition]=useState<{type:'handoff'|'exit';position:Point}|null>(null);
  const [imprint,showImprint]=useState(false);
  const joining=transition?.type==='handoff',leaving=transition?.type==='exit';
- const latest=useRef({paused,mode,reduced,leaving,joining});
- latest.current={paused,mode,reduced,leaving,joining};
+ const opening=(!room||room.phase==='entrance')&&!entranceOpened&&!failed;
+ const entranceBlocked=opening&&!reduced;
+ const finishOpening=useCallback(()=>setEntranceOpened(true),[]);
+ const finishExit=useCallback(()=>{
+  if(transition?.type!=='exit')return;
+  store.getState().riteAct({type:'exit'},transition.position);
+  setTransition(null);
+ },[store,transition]);
+ const latest=useRef({paused,mode,reduced,leaving,joining,entranceBlocked});
+ latest.current={paused,mode,reduced,leaving,joining,entranceBlocked};
  const focus=()=>stage.current?.focus();
  const point=()=>scene.current?.position()??actor;
  const act=(action:RiteAction)=>store.getState().riteAct(action,point());
  const tray=trayWords.filter(w=>p.keywords.includes(w.id));
- const disabled=!ready||!room||paused||leaving||joining||p.dungeon.stability===0;
+ const disabled=!ready||!room||paused||entranceBlocked||leaving||joining||p.dungeon.stability===0;
  const changeMode=(next:EditMode)=>{scene.current?.clearInput();edit(next);focus();};
  const currentSlot=room?(['left','right','mission'] as const).find(id=>riteSlotOpen(room,id)&&riteSlotNear(id,actor)):undefined;
  const setWord=(slot:RiteSlot,word?:InsertWord)=>{
@@ -161,7 +171,7 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
    if(disposed||!store.getState().progress.altarRite)return;
    const instance=new AltarScene({
     read:()=>store.getState().progress,
-    paused:()=>latest.current.paused||latest.current.mode!=='walk'||latest.current.leaving||latest.current.joining||
+     paused:()=>latest.current.paused||latest.current.mode!=='walk'||latest.current.entranceBlocked||latest.current.leaving||latest.current.joining||
       document.hidden||!root.contains(document.activeElement),
     reduced:()=>latest.current.reduced,
     act:(action,position)=>store.getState().riteAct(action,position),
@@ -188,16 +198,16 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
   };
  },[store]);
  useEffect(()=>{
-  if((!leaving&&!joining&&!imprint)||paused)return;
+  if((!joining&&!imprint)||paused)return;
   const timer=setTimeout(()=>{
-   if(transition){
-    store.getState().riteAct({type:transition.type},transition.position);
+   if(transition?.type==='handoff'){
+    store.getState().riteAct({type:'handoff'},transition.position);
     setTransition(null);
    }
    if(imprint)showImprint(false);
-  },reduced?50:leaving?840:joining?850:750);
+   },reduced?50:joining?850:750);
   return ()=>clearTimeout(timer);
- },[transition,leaving,joining,imprint,reduced,paused,store]);
+  },[transition,joining,imprint,reduced,paused,store]);
  function confirm(){
   if(mode!=='stamp'||!stampReady||disabled)return;
   act({type:'stamp'});
@@ -259,18 +269,18 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
     translate:'-50% -'+puppetArt.footY/puppetArt.sourceHeight*100+'%'}} aria-hidden="true">
     {ready&&!joining&&<img src={puppet+(room?.phase==='possessed'?'blond-side.webp':'robe-side.webp')} alt=""/>}
    </div>
-   {!ready&&<p className="ar-controls">{failed?'무대를 불러오지 못했습니다.':'천사의 무대를 펼치는 중…'}</p>}
+   {!ready&&<p className="ar-controls ar-loading">{failed?'무대를 불러오지 못했습니다.':'천사의 무대를 펼치는 중…'}</p>}
+   {opening&&<HouseCurtainTransition direction="open" paused={paused||!ready} reduced={reduced} onFinish={finishOpening}/>}
    {ready&&room&&<>
     <PaperStage room={room} actor={actor} mode={mode} deny={word=>{act({type:'deny',word});focus();}} put={setWord}/>
     <Guide reduced={reduced||paused||mode!=='walk'||!!cue} run={{x:actor.x,y:actor.y,camera:0,line:null,prompt:'',intro:0,exitTime:leaving?160:0}}
      message={spoken?.[0]==='guide'&&!imprint?spoken[1]:undefined}/>
     {spoken&&spoken[0]!=='guide'&&!imprint&&<div className={'ar-voice '+spoken[0]} role="status">{spoken[1]}</div>}
     {cue?.id==='intro'&&cue.index<2&&<div className="ar-name">{altarBoss.title}</div>}
-    {room.phase==='entrance'&&<div className="ar-opening"><i/><i/></div>}
     {joining&&<div className="ar-joining" style={{left:actor.x/12.8+'%',top:actor.y/7.2+'%'}} aria-hidden="true">
      <img src={puppet+'blond-side.webp'} alt=""/><img src={puppet+'robe-side.webp'} alt=""/>
     </div>}
-    {leaving&&<div className="ar-curtain"><i/><i/></div>}
+    {leaving&&<HouseCurtainTransition direction="close" paused={paused} reduced={reduced} onFinish={finishExit}/>}
     {award&&<PowerAward kind="seal" close={()=>{act({type:'award'});focus();}}/>}
     {mode==='insert'&&!cue&&<div className="word-tray ar-tray" aria-label="단어 보관함">
      {tray.map((w,i)=><button key={w.id} type="button" draggable data-rite-insert={w.id} aria-pressed={selected===w.id}
