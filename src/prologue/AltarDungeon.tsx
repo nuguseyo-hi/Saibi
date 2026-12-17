@@ -112,7 +112,12 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
  const changeMode=(next:EditMode)=>{scene.current?.clearInput();edit(next);focus();};
  const currentSlot=room?(['left','right','mission'] as const).find(id=>riteSlotOpen(room,id)&&riteSlotNear(id,actor)):undefined;
  const setWord=(slot:RiteSlot,word?:InsertWord)=>{
-  if(mode==='insert'&&!disabled&&(word??selected))act({type:'insert',slot,word:word??selected!});
+  const value=word??selected;
+  if(mode==='insert'&&!disabled&&value){
+   act({type:'insert',slot,word:value});
+   const updated=store.getState().progress.altarRite;
+   if(updated&&slot!=='mission'&&cutRite(updated)[slot])changeMode('walk');
+  }
   focus();
  };
  useEffect(()=>{
