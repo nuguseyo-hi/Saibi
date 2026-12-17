@@ -76,6 +76,9 @@ export function ForestScreen({phase,store,reduced,onTitle,toggleEffects}:Dungeon
   return ()=>{window.removeEventListener('blur',blur);cancelAnimationFrame(id)};
  },[phase,paused,wrong,waiting,r]);
  const cam=r.camera;
+ // Follow the painted trees' parallax so the cords stay attached as the camera moves.
+ const signAnchor=gate?{x:698,camera:2030}:pair?{x:793,camera:1940}:phase==='attack'?{x:805,camera:210}:{x:780,camera:0};
+ const signX=(signAnchor.x+(signAnchor.camera-cam)*.43)/12.8+'%';
  const {player,scale}=climb?memoryView(r.x,elapsed-delay,reduced):{player:r.x-cam,scale:1};
  const projectY=(y:number)=>560+(y-560)*scale;
  const wordX=player+(memory.x-r.x)*scale;
@@ -136,12 +139,15 @@ export function ForestScreen({phase,store,reduced,onTitle,toggleEffects}:Dungeon
    {f.reveal.map((s,i)=><span key={i} style={{animationDelay:i*.18+'s'}}>{s}</span>)}
    {f.echoes.map((s,i)=><small key={i} style={{animationDelay:1+i*.32+'s'}}>{s}</small>)}
   </div>}
-  {!climb&&<div className="forest-lines">
+  {!climb&&<div className="forest-lines" style={{left:signX}} data-inserting={open}>
+   <span className="forest-sign-ropes" aria-hidden="true"/>
+   <div className="forest-inscription">
    {lines.map(i=><div key={i}>{f.steps[i][0]} <button disabled={!current.includes(i)}
     className={i===index?'aim':''} onClick={()=>{aim(i);if(!open)toggle();else action(i,word)}}
     onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();action(i,e.dataTransfer.getData('text/plain'))}}>
      {current.includes(i)?i===index?words.find(w=>w.id===word)?.label??'···':'···':f.steps[i][1]}
    </button>{f.steps[i][2]}</div>)}
+   </div>
   </div>}
   <Guide reduced={reduced} run={{x:player,y:projectY(r.y),camera:0,prompt:'',line:null,intro:0,exitTime:0}} message={speech}/>
   {!waiting&&<div className={'bk-controls forest-keys'+(collect?' pickup':'')}>
