@@ -113,7 +113,8 @@
 .tower-view.is-gray .tower-confetti i,.tower-view.is-gray .tower-worshipper *,
 .tower-host.reduced *{animation-play-state:paused;transition:none!important}
 .tower-host.reduced .tower-confetti i{animation:none}
-.tower-monologue{position:absolute;z-index:10;left:57%;bottom:32%;max-width:38%;padding:1.3cqw 2cqw;color:#392520;
- background:url('/assets/dungeon/paper-card.png') center/100% 100%;font:600 2.2cqw/1.6 'Memory Serif',serif;text-align:center}
+.tower-monologue{position:absolute;z-index:10;top:14%;right:5%;max-width:39%;margin:0;padding:1.3cqw 2cqw;color:#392520;
+ background:url('/assets/dungeon/paper-card.png') center/100% 100%;font:600 2.2cqw/1.6 'Memory Serif',serif;
+ text-align:center;word-break:keep-all;overflow-wrap:anywhere;pointer-events:none}
 .tower-host .tower-controls{top:86%;z-index:12;pointer-events:auto}
 .tower-controls button{pointer-events:auto}
