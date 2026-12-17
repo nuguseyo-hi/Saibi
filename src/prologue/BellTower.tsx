@@ -30,10 +30,11 @@ function Bell({frame,save,reduced}:{frame:TowerFrame;save:TowerSave;reduced:bool
 }
 
 interface WorshipperProps {
- x:number;pose:number;raised:boolean;looking:number;hostile:boolean;eyes?:boolean;gaze?:number;
+ x:number;pose:number;raised:boolean;looking:number;hostile:boolean;eyes?:boolean;gaze?:number;gazeY?:number;
  confused?:boolean;guard?:boolean;scribe?:boolean;opening?:number;recoil?:number;
 }
-function Worshipper({x,pose,raised,looking,hostile,eyes=false,gaze=0,confused=false,guard=false,scribe=false,opening=0,recoil=0}:WorshipperProps){
+function Worshipper({x,pose,raised,looking,hostile,eyes=false,gaze=0,gazeY=0,confused=false,guard=false,scribe=false,opening=0,recoil=0}:WorshipperProps){
+ const eyeY=8+gazeY*1.7;
  const classes=['tower-worshipper',raised&&'awake',hostile&&'hostile',guard&&'guard',confused&&'confused',opening>0&&'casting',recoil>0&&'releasing'];
  const style={left:px(x),'--face':looking,'--pose':pose,'--opening':opening,'--recoil':recoil} as CSSProperties;
  return <div aria-hidden="true" className={classes.filter(Boolean).join(' ')} style={style}>
@@ -43,9 +44,9 @@ function Worshipper({x,pose,raised,looking,hostile,eyes=false,gaze=0,confused=fa
     <b/>
     <svg className={'tower-mask-eye'+(eyes?' open':'')} viewBox="0 0 28 16">
      {eyes?<><path d="M1 8Q7 0 14 2Q22 2 27 8Q21 15 14 14Q7 14 1 8Z" fill="#211324" stroke="#75433c" strokeWidth=".8"/>
-      <circle cx={14+gaze*6} cy="8" r="3.7" fill={hostile?'#df964f':'#a88257'}/>
-      <circle cx={14+gaze*6} cy="8" r="1.8" fill="#281623"/>
-      <circle cx={15+gaze*6} cy="6.7" r=".9" fill="#f6ddad"/></>
+      <circle cx={14+gaze*6} cy={eyeY} r="3.7" fill={hostile?'#df964f':'#a88257'}/>
+      <circle cx={14+gaze*6} cy={eyeY} r="1.8" fill="#281623"/>
+      <circle cx={15+gaze*6} cy={eyeY-1.3} r=".9" fill="#f6ddad"/></>
       :<path d="M3 6Q14 13 25 6" fill="none" stroke="#4b3132" strokeWidth="1.7" strokeLinecap="round"/>}
     </svg>
    </div>
@@ -137,9 +138,12 @@ function World({frame,save,reduced,gray,locked,onWord}:{frame:TowerFrame;save:To
     const recoil=frame.caster===i&&frame.nextAttack>0&&sinceRelease>=0&&sinceRelease<.32?1-sinceRelease/.32:0;
     const ready=scribe&&(scribeInRange(frame.x,i)||opening>0||recoil>0);
     const confused=ready&&rule.confused;
-    const gaze=confused?Math.sin(frame.time*8):Math.max(-1,Math.min(1,(frame.x-w.x)/84));
+    const dx=frame.x-w.x;
+    const gaze=scribe?(confused?Math.sin(frame.time*8):Math.max(-1,Math.min(1,dx/84))):dx/(110+Math.abs(dx));
+    const gazeY=scribe?0:Math.max(-1,(frame.y-GROUND)/85)/(1+Math.abs(dx)/360);
+    // The bell still determines when the congregation raises its heads and detects outsiders.
     return <Worshipper key={w.x} x={w.x} pose={w.pose} raised={scribe?ready:rule.watch&&awake(frame,i)}
-     looking={frame.x<w.x?-1:1} eyes={scribe?ready:watching} gaze={gaze}
+     looking={dx<0?-1:1} eyes={scribe?ready:rule.watch} gaze={gaze} gazeY={gazeY}
      hostile={scribe?ready&&rule.attack:watching&&close&&rule.hostile}
      confused={confused} scribe={scribe} opening={opening} recoil={recoil}/>;
    })}
