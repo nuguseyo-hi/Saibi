@@ -184,7 +184,10 @@ export function LastChapel({store,reduced,onTitle,toggleEffects}:DungeonSettings
      <ChapelMemory save={save} clock={f.reveal}/>
      <ChapelStairs save={save} built={built} forming={(f.construction%STEP_TIME)/STEP_TIME} gray={gray}/>
      <img src={puppet+'robe-side.webp'} alt="" className="lc-actor" style={{...worldAt(f.actor.x,f.actor.y),scale:f.actor.face+' 1'}}/>
-     {save.inspected&&<img src={puppet+'blond-side.webp'} className="lc-actor lc-follower" alt="" style={{...worldAt(f.follower.x+(isLeaving?f.exit*65:0),f.follower.y),scale:f.follower.face+' 1',opacity:isLeaving?Math.max(0,1-f.exit*2):1}}/>}
+     {save.inspected&&<div className="lc-actor lc-follower" aria-hidden="true" style={{...worldAt(f.follower.x+(isLeaving?f.exit*65:0),f.follower.y),scale:f.follower.face+' 1',opacity:isLeaving?Math.max(0,1-f.exit*2):1}}>
+      <img className="lc-follower-body" src={puppet+'blond-side.webp'} alt=""/>
+      {scene.blind&&<img className="lc-cover-eyes" src="/assets/prologue/theatre-v2/puppet-hand-left.webp" alt=""/>}
+     </div>}
      {stairIndex>=0&&<div className="lc-ascent-thought" style={worldAt(f.actor.x-110,f.actor.y-173)}>{chapelScript.climb[Math.min(3,Math.floor(stairIndex/2))]}</div>}
      {f.hand>0&&!isLeaving&&<div className="lc-hand-memory" style={{...worldAt(DOOR.x-111,DOOR.y-265),opacity:f.hand}}>
       <img src="/assets/prologue/hand.svg" alt=""/><p>{chapelScript.hand}</p></div>}

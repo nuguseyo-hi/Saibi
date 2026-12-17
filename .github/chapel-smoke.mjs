@@ -35,11 +35,11 @@ try {
  await pos(['y',650,920]);await finishTalk(2);await pos(['y',920,920]);
  console.log('Entry, jumping and the lost-memory floor drop passed.');
  await walk('d',2410,2490);
- await gray();await edit('answer');await play();
+ await gray();await edit('answer');await play();console.log('Second lamp off.');
  await walk('d',3160,3190);
  await pos(['y',920,920]);
  await walk('a',2520,2560);
- await pos(['y',550,570]);
+ await pos(['y',550,570]);console.log('Return stairs climbed.');
  await page.keyboard.press('Space');await pos(['y',534,534]);
  await walk('d',2830,2910);
  await gray();await edit('mercyLight');assert.equal(await host.getAttribute('data-lights'),'0');await play();
@@ -50,6 +50,7 @@ try {
  await gray();
  await edit('dark');assert.equal(await host.getAttribute('data-dark'),'false');
  await edit('dark');assert.equal(await host.getAttribute('data-dark'),'true');
+ await edit('see');await page.locator('.lc-cover-eyes').waitFor();await edit('see');
  await edit('path');await edit('not');assert.equal(await page.locator('[data-solid=true]').count(),0);
  await edit('path');assert.equal(await page.locator('[data-solid=true]').count(),0);
  await page.screenshot({path:'/tmp/chapel-ink.png'});
