@@ -1,0 +1,20 @@
+name: First bell dialogue QA
+on:
+  push:
+    branches: [verify-first-bell-dialogue]
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm run build -- --base=/Saibi/
+      - run: npm install --prefix /tmp/bell-browser playwright && /tmp/bell-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: |
+          npm run dev -- --host 127.0.0.1 > /tmp/saibi-bell-cue.log 2>&1 &
+          for i in {1..25}; do curl -fsS http://127.0.0.1:5173/ >/dev/null && break; sleep 1; done
+          node .github/bell-cue-qa.mjs
