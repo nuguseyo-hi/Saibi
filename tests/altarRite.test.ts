@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {emptyAltar} from '../src/prologue/altarBoss.ts';
-import {anchors,cutRite,migrateRite,riteAttacks,riteChange,riteClock,riteDamage,riteFrame,validRite} from '../src/prologue/altarRite.ts';
+import {anchors,cutRite,migrateRite,riteAttacks,riteChange,riteClock,riteDamage,riteFrame,riteInteraction,validRite} from '../src/prologue/altarRite.ts';
 import type {AltarRite,RiteAction} from '../src/prologue/altarRite.ts';
 
 const entrance={x:395,y:528};
@@ -117,4 +117,16 @@ test('saved rite keeps a cut thread through damage, retry, and the stamped-befor
  skip();act({type:'handoff'},anchors.mission);skip();act({type:'exit'},anchors.exit);
  assert.equal(store.getState().progress.nodeId,'return_awake');
  assert.equal(store.getState().progress.events.filter(e=>e==='identity_committed').length,1);
+});
+
+test('exit and handoff prompts use the same distance as the corresponding action',()=>{
+ const r={...migrateRite(emptyAltar()),phase:'possessed' as const,mission:'apostle' as const};
+ const edge={x:anchors.exit.x-107,y:anchors.exit.y};
+ assert.equal(riteInteraction(r,edge),'exit');
+ assert.equal(riteChange(r,{type:'exit'},edge).phase,'returned');
+ assert.equal(riteInteraction(r,{...edge,x:edge.x-1}),null);
+ assert.equal(riteChange(r,{type:'exit'},{...edge,x:edge.x-1}),r);
+ const stamped={...r,phase:'stamped' as const};
+ assert.equal(riteInteraction(stamped,anchors.mission),'handoff');
+ assert.equal(riteChange(stamped,{type:'handoff'},anchors.mission).phase,'possessed');
 });
