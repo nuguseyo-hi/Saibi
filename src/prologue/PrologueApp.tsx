@@ -1,3 +1,4 @@
+import {ForestScreen} from './ForestScreen';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useStore } from 'zustand';
@@ -88,6 +89,7 @@ export default function PrologueApp(){
       </nav>}
     </div>
   </section> :
+   p.forest&&p.forest!=='done'?<ForestScreen phase={p.forest} store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:
    p.backstage?<Backstage initialStop={p.backstage} store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:
    (p.phase==='dungeon'||p.phase==='core')?(p.dungeon.roomId==='altar'?<AltarDungeon store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>:<PrologueDungeon store={store} reduced={reduced} onTitle={title} toggleEffects={()=>setReduced(v=>!v)}/>):
    p.phase==='village'?<Chapter1App onTitle={title} toggleEffects={()=>setReduced(v=>!v)} name={p.name} runId={p.runId} reduced={reduced}/>:

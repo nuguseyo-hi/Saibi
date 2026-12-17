@@ -1,6 +1,6 @@
 import {knowsDenial,nearChapelScript} from './powers';
 import {Guide} from './BackstageScreen';
-import {PowerAward} from './PowerAward';
+import {PowerAward,insertionLines} from './PowerAward';
 import {DungeonHud, type DungeonSettings} from './DungeonHud';
 import {chapel} from './chapel';
 import { useEffect, useRef, useState } from 'react';
@@ -34,7 +34,18 @@ export function PrologueDungeon({store,reduced,onTitle,toggleEffects}:DungeonSet
  };
  const lesson=p.dungeon.roomId==='betrayal'&&!p.corridor.bridgeWord&&!p.cue&&!p.events.includes('insert_award')&&!p.events.includes('corridor_door')?'insert':null;
  const award=lesson;
- const dismiss=()=>{if(award)store.getState().acceptInsert();requestAnimationFrame(focus);};
+ const [beat,setBeat]=useState(0);
+ const [aside,setAside]=useState(false);
+ useEffect(()=>{
+   if(!aside)return;
+   const timer=setTimeout(()=>setAside(false),3900);
+   return ()=>clearTimeout(timer);
+ },[aside]);
+ const dismiss=()=>{
+   if(!award||!loaded)return;
+   if(beat<2){setBeat(beat+1);focus();return}
+   store.getState().acceptInsert();setAside(true);requestAnimationFrame(focus);
+ };
  const latest=useRef({p,award,pause,reduced,performing});latest.current={p,award,pause,reduced,performing};
  const focus=()=>host.current?.focus();
  const checkpoint=()=>{if(scene.current)store.getState().checkpoint(scene.current.position());};
@@ -68,7 +79,7 @@ export function PrologueDungeon({store,reduced,onTitle,toggleEffects}:DungeonSet
   const paused=()=>!!latest.current.award||latest.current.performing||latest.current.pause||!!latest.current.p.cue||latest.current.p.dungeon.stability===0||document.hidden||!element.contains(document.activeElement);
   void Promise.all([import('phaser'),import('./SideScrollScene'),document.fonts.load('400 28px "Memory Serif"').catch(()=>[])]).then(([{default:Phaser},{SideScrollScene}])=>{
    if(disposed)return;
-   const instance=new SideScrollScene({learnDenial:point=>store.getState().learnDenial(point),read:()=>store.getState().progress,paused,reduced:()=>latest.current.reduced,
+   const instance=new SideScrollScene({enterForest:pos=>store.getState().enterForest(pos),learnDenial:point=>store.getState().learnDenial(point),read:()=>store.getState().progress,paused,reduced:()=>latest.current.reduced,
     corridor:(slot,remove,pos)=>insertRef.current(slot,remove,pos),interact:(o,pos)=>interactRef.current(o,pos),nearby:o=>{if(!disposed)setNearby(o);},checkpoint:pos=>store.getState().checkpoint(pos),
     edit:(stroke,point)=>editRef.current(stroke,point),preview:realm=>{if(!disposed)setPreview(realm?{room:store.getState().progress.dungeon.roomId,realm}:null);},
     fall:()=>{store.getState().fall();setNotice(store.getState().progress.cue?'':inkUI.safe);},ready:()=>{if(!disposed){setLoaded(true);element.focus();}}
@@ -97,7 +108,7 @@ export function PrologueDungeon({store,reduced,onTitle,toggleEffects}:DungeonSet
  const disabled=!loaded||!!p.cue||performing||pause||p.dungeon.stability===0;
  const pauseGame=()=>{scene.current?.cancelInk();checkpoint();setPause(true);};
  return <section className={'pro-dungeon side-dungeon strike-dungeon'+(award?' earning':'')} onKeyDown={e=>{
-  if(award&&!pause){if(['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat)dismiss();}return;}
+  if(award&&!pause){if(['KeyW','KeyA','KeyD','KeyE','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();return}if(['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat)dismiss();}return;}
 
   if(performing||pause)return;
   if(p.cue&&e.target===host.current&&['Enter',' '].includes(e.key)&&!e.repeat){e.preventDefault();store.getState().cueNext();return;}
@@ -119,7 +130,7 @@ export function PrologueDungeon({store,reduced,onTitle,toggleEffects}:DungeonSet
   </DungeonHud>
   {isCorridor&&loaded&&!award&&!pause&&p.dungeon.stability>0&&<div className="trust-guide">
     <Guide reduced={reduced} run={{x:actor.x,camera:0,y:Math.min(422,actor.y+35),prompt:'',intro:0,exitTime:0,line:null}}
-      message={p.cue?narration[p.cue.id][p.cue.index]:demo?corridor.ui.teach:undefined}/>
+      message={p.cue?narration[p.cue.id][p.cue.index]:demo?corridor.ui.teach:aside?insertionLines.aside:undefined}/>
     {p.cue?<button className="bk-controls bk-next" onClick={()=>{store.getState().cueNext();focus()}}><kbd>Enter</kbd> 다음</button>:
       <div className="bk-controls trust-keys">
        <button onClick={toggle}><kbd>W</kbd> {open?'닫기':'삽입'}</button>
@@ -128,7 +139,11 @@ export function PrologueDungeon({store,reduced,onTitle,toggleEffects}:DungeonSet
       </div>}
     {demo&&!p.cue&&<div aria-hidden="true" className="trust-demo">{corridor.ui.sample} ↗</div>}
   </div>}
-  {award&&loaded&&!pause&&<PowerAward kind={award} close={dismiss}/>}
+  {award&&loaded&&!pause&&(beat<2?<div className="trust-guide insert-intro">
+    <Guide reduced={reduced} run={{x:actor.x,camera:0,y:actor.y+35,prompt:'',intro:0,exitTime:0,line:null}}
+      message={beat===0?insertionLines.intro:insertionLines.second}/>
+    <button className="bk-controls bk-next" onClick={dismiss}><kbd>Enter</kbd> 다음</button>
+  </div>:<PowerAward kind={award} close={dismiss}/>)}
   <div className="dungeon-frame side-frame">
    <div ref={host} className="phaser-host" tabIndex={0} role="application" aria-label={isCorridor?'배신의 회랑. 단어를 빈칸으로 끌거나 숫자로 선택 후 E 삽입, R 회수. 좌우 이동, Space 점프.':"심상세계. 좌우 이동, Space 점프. Q 유지 후 드래그로 부정. F와 방향키로도 편집. E 조사, R 취소선 복원."} onPointerDownCapture={focus} onDragLeave={()=>scene.current?.dragWord()} onDragOver={e=>{if(!disabled){e.preventDefault();scene.current?.dragWord(e.clientX,e.clientY);}}} onDrop={e=>{e.preventDefault();scene.current?.dragWord();if(disabled)return;if(room.id==='chapel'){focus();if(e.dataTransfer.getData('text/saibi-word')==='darkness'&&scene.current?.dropChapel(e.clientX,e.clientY))setNotice(store.getState().touch('chapel_slot','darkness',false,scene.current.position())??'');return;}if(!isCorridor||!open)return;const word=e.dataTransfer.getData('text/saibi-word');if(!available.some(k=>k.id===word))return;focus();const target=scene.current?.dropCorridor(e.clientX,e.clientY);if(target&&scene.current)insert(target,false,scene.current.position(),word);}}/>
    {!loaded&&<div className="dungeon-loading">{loadError?'무대를 불러오지 못했습니다. 새로고침해 주세요.':'기억의 문장을 펼치는 중…'}</div>}

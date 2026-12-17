@@ -1,3 +1,4 @@
+import {nextForest,validForest,type ForestPhase} from './forest.ts';
 import {atLightGate,knowsDenial} from './powers.ts';
 import {initialAltarInk,validAltarInk,validAltarStroke,altarInkOff,altarInkAcross,altarInkPark} from './altarInk.ts';
 import type {AltarInk,AltarLightId} from './altarInk.ts';
@@ -24,7 +25,7 @@ import type { CorridorState, CorridorSlot } from './corridor.ts';
 import { checkpointIndex,firstStop,lastStop } from './backstage.ts';
 export const PROLOGUE_SAVE_KEY='saibi.prologue.v1';
 export interface PrologueState {
- backstage?:string;
+ backstage?:string; forest?:ForestPhase;
  phase:'story'|'dungeon'|'core'|'village'|'church';nodeId:string;guard:number;questions:string[];keywords:string[];
  altarStrokes:AltarInk;altar:AltarBossState;altarCue:{id:keyof typeof altarBoss.narration;index:number}|null;chapel:ChapelState;corridor:CorridorState;ink:InkState;environment:EnvironmentState;dungeon:DungeonProgress;events:string[];editResult:EditResult|null;resistance:number;
  name:string;
@@ -103,6 +104,8 @@ export function decodePrologue(raw:string):PrologueState {
   decoded.events=[...new Set([...decoded.events,decoded.cue.id])];
   decoded.cue=null;
  }
+ if(Object.hasOwn(s,'forest')&&(!validForest(s.forest)||s.backstage||
+    (s.forest!=='done'&&(decoded.phase!=='dungeon'||decoded.dungeon.roomId!=='betrayal'||decoded.corridor.bridgeWord!=='companion'||decoded.corridor.doorWord||decoded.cue))))throw new Error('잘못된 숲 기억');
  if(Object.hasOwn(s,'backstage')&&(checkpointIndex(s.backstage)<0||decoded.phase!=='dungeon'||
     decoded.nodeId!=='infiltrate'||decoded.dungeon.roomId!=='betrayal'||decoded.cue||
     decoded.events.includes('corridor_intro')||decoded.corridor.bridgeWord||decoded.corridor.doorWord))
@@ -124,6 +127,8 @@ export function createPrologueStore(storage?:StorageLike) {
  return createStore<{
   progress:PrologueState;hasSave:boolean;error:string|null;actionError:string|null;
   start:()=>void;advance:(nodeId:string)=>void;choose:(nodeId:string,choiceId:string)=>void;ask:(id:string)=>void;collect:(id:string)=>void;finishQuestions:()=>void;enter:()=>void;name:(value:string)=>void;
+  enterForest:(pos:Point)=>void;
+  forestAct:(slot:number,word:string,pos:Point)=>void;
   acceptInsert:()=>void; finishDemo:()=>void; markLanding:(id:string)=>void; openCurtain:()=>void;
   learnDenial:(position:Point)=>void;
   altarEditInk:(id:AltarLightId,stroke:InkStroke,position:Point)=>string|null;
@@ -144,7 +149,7 @@ export function createPrologueStore(storage?:StorageLike) {
    if(m.mode==='village')next.phase='village';
    return next;
   };
-  const near=(id:string,point:Point)=>{const p=get().progress,r=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;const source=r.objects.find(o=>o.id===id),o=source?stageObject(source,p.environment):null;return !p.backstage&&['dungeon','core'].includes(p.phase)&&!p.cue&&p.dungeon.stability>0&&validPosition(point,r)&&o&&Math.hypot(point.x-o.x,point.y-o.y)<=dungeon.rules.interactionRadius+8?o:null;};
+  const near=(id:string,point:Point)=>{const p=get().progress,r=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;const source=r.objects.find(o=>o.id===id),o=source?stageObject(source,p.environment):null;return (!p.forest||p.forest==='done')&&!p.backstage&&['dungeon','core'].includes(p.phase)&&!p.cue&&p.dungeon.stability>0&&validPosition(point,r)&&o&&Math.hypot(point.x-o.x,point.y-o.y)<=dungeon.rules.interactionRadius+8?o:null;};
   const event=(events:string[],id:string)=>events.includes(id)?events:[...events,id];
   return {progress:loaded??initial(),hasSave:!!loaded,error,actionError:null,
    start:()=>persist(initial()),
@@ -154,6 +159,18 @@ export function createPrologueStore(storage?:StorageLike) {
    collect:id=>{const p=get().progress;if(p.phase!=='story'||!meta[p.nodeId].segments?.some(s=>s.keywordId===id)||p.keywords.includes(id))return;change({...p,keywords:[...p.keywords,id]});},
    finishQuestions:()=>{const p=get().progress;if(p.phase==='story'&&p.nodeId==='questions'&&questions.every(q=>p.questions.includes(q.id)))change(move(p,'infiltrate'));},
    enter:()=>{const p=get().progress;if(p.phase!=='story'||p.nodeId!=='infiltrate'||p.guard!==0)return;change({...p,phase:'dungeon',backstage:firstStop,cue:null});},
+   enterForest:pos=>{
+    const p=get().progress;
+    if(p.phase==='dungeon'&&!p.backstage&&!p.cue&&!p.forest&&p.dungeon.roomId==='betrayal'&&p.corridor.bridgeWord==='companion'&&!p.corridor.doorWord&&!p.events.includes('corridor_door')&&pos.x>=915&&pos.x<=1218&&Math.abs(pos.y-396)<5)
+      change({...p,forest:'call',dungeon:{...p.dungeon,position:pos}});
+   },
+   forestAct:(slot,word,pos)=>{
+    const p=get().progress;if(!p.forest||p.forest==='done')return;
+    const forest=nextForest(p.forest,slot,word,pos.x,pos.y);
+    if(forest===p.forest)return;
+    change({...p,forest,keywords:forest==='pair'?[...new Set([...p.keywords,'merit'])]:p.keywords,
+      dungeon:forest==='done'?{...p.dungeon,position:{x:1040,y:396}}:p.dungeon});
+   },
    acceptInsert:()=>{const p=get().progress;if(!p.backstage&&p.phase==='dungeon'&&p.dungeon.roomId==='betrayal'&&!p.events.includes('insert_award'))change({...p,events:event(p.events,'insert_award')});},
    finishDemo:()=>{const p=get().progress;if(!p.backstage&&p.phase==='dungeon'&&p.dungeon.roomId==='betrayal'&&!p.events.includes('insert_demo'))change({...p,events:event(p.events,'insert_demo')});},
    markLanding:id=>{
@@ -165,7 +182,7 @@ export function createPrologueStore(storage?:StorageLike) {
     if(backstage===lastStop)change({...p,events:event(p.events,'corridor_intro')});
    },
    name:value=>{const p=get().progress;if(p.phase!=='story'||meta[p.nodeId].mode!=='name')return;if(!validName(value)){set({actionError:'이름은 공백을 제외하고 1~20자로 입력해 주세요.'});return;}change(move({...p,name:value.trim()},getDialogue(scenario,p.nodeId).next!));},
-   fall:()=>{const p=get().progress;if(p.backstage||!['dungeon','core'].includes(p.phase)||p.cue)return;const room=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;const light=p.dungeon.roomId==='betrayal'&&p.corridor.bridgeWord==='sun';
+   fall:()=>{const p=get().progress;if((p.forest&&p.forest!=='done')||p.backstage||!['dungeon','core'].includes(p.phase)||p.cue)return;const room=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;const light=p.dungeon.roomId==='betrayal'&&p.corridor.bridgeWord==='sun';
     change({...p,...(light?{corridor:{...p.corridor,bridgeWord:null},cue:{id:'corridor_sun' as const,index:0}}:{}),dungeon:{...p.dungeon,position:safeRealmPosition(p,room.start,room.id)}});},
    learnDenial:position=>{
     const p=get().progress;
@@ -280,7 +297,7 @@ export function createPrologueStore(storage?:StorageLike) {
     }
     return o.text;
    },
-   checkpoint:position=>{const p=get().progress;if(p.backstage||!['dungeon','core'].includes(p.phase))return;const safe=safeRealmPosition(p,position,p.dungeon.roomId);if(Math.hypot(safe.x-p.dungeon.position.x,safe.y-p.dungeon.position.y)<1)return;change({...p,dungeon:{...p.dungeon,position:safe}});},
+   checkpoint:position=>{const p=get().progress;if((p.forest&&p.forest!=='done')||p.backstage||!['dungeon','core'].includes(p.phase))return;const safe=safeRealmPosition(p,position,p.dungeon.roomId);if(Math.hypot(safe.x-p.dungeon.position.x,safe.y-p.dungeon.position.y)<1)return;change({...p,dungeon:{...p.dungeon,position:safe}});},
    travel:(id,position)=>{const p=get().progress,o=near(id,position);if(!o||o.kind!=='door')return;if(id==='to_chapel'){if(!p.corridor.doorWord){set({actionError:!p.corridor.bridgeWord?corridor.ui.needBridge:corridor.ui.needDoor});return;}change({...p,cue:{id:'corridor_exit',index:0}});return;}if(id==='to_altar'){if(p.environment.chapelPath!=='stairs'){set({actionError:chapel.ui.blocked});return;}change({...p,cue:{id:'chapel_exit',index:0}});return;}if(!exitAvailable(id,p.environment)){set({actionError:id==='to_chapel'?'다리를 펼치고 건너편 인형의 기억을 확인하세요.':'봉인 뒤의 무대를 먼저 펼치세요.'});return;}change({...p,phase:'dungeon',dungeon:{...p.dungeon,roomId:o.targetRoom!,position:safeRealmPosition(p,o.spawn!,o.targetRoom!)}});},
    inspect:(id,position)=>{const p=get().progress,o=near(id,position);if(!o)return false;
     if(id==='altar_seal'&&(p.environment.negation!=='detached'||p.environment.door!=='open')){set({actionError:'빛이 지탱하는 길을 유지하며 문을 통과해 오세요.'});return false;}
@@ -295,7 +312,7 @@ export function createPrologueStore(storage?:StorageLike) {
     }catch(e){set({actionError:e instanceof Error?e.message:'편집 실패'});}
    },
    settle:()=>{const p=get().progress;if(p.environment.door==='waiting'&&p.doorOpensAt!==null&&Date.now()>=p.doorOpensAt)change({...p,environment:{...p.environment,door:'open'},doorOpensAt:null});},
-   hit:(id,position,now)=>{const p=get().progress,r=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;if(p.backstage||p.phase!=='dungeon'||p.cue||p.dungeon.stability===0||!Number.isFinite(now)||now-p.dungeon.lastHitAt<1000||!(r.enemies.some(e=>e.id===id)||id==='resistance_enemy')||(id==='refusal_charger'&&p.environment.punctuation==='question'))return;change({...p,dungeon:{...p.dungeon,position:safePosition(position,r),stability:Math.max(0,p.dungeon.stability-1),lastHitAt:now}});},
+   hit:(id,position,now)=>{const p=get().progress,r=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;if((p.forest&&p.forest!=='done')||p.backstage||p.phase!=='dungeon'||p.cue||p.dungeon.stability===0||!Number.isFinite(now)||now-p.dungeon.lastHitAt<1000||!(r.enemies.some(e=>e.id===id)||id==='resistance_enemy')||(id==='refusal_charger'&&p.environment.punctuation==='question'))return;change({...p,dungeon:{...p.dungeon,position:safePosition(position,r),stability:Math.max(0,p.dungeon.stability-1),lastHitAt:now}});},
    retry:()=>{const p=get().progress;if(p.phase!=='dungeon'||p.dungeon.stability!==0)return;const room=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;change({...p,dungeon:{...p.dungeon,position:safeRealmPosition(p,room.start,room.id),stability:3,lastHitAt:Date.now()}});},
    beginResistance:keyword=>{const p=get().progress;if(p.dungeon.roomId==='altar')return;if(!near('identity_belief',p.dungeon.position)||!p.keywords.includes(keyword)||!['sun','apostle','betrayal'].includes(keyword)||p.environment.identity!=='sealed')return;if(p.environment.order!=='swapped'){set({actionError:inkUI.finalNeed});return;}change({...p,environment:{...p.environment,identity:'resisting'},resistance:1,cue:{id:'resistance',index:0}});},
    beginSeal:()=>{const p=get().progress;if(!near('altar_seal',p.dungeon.position)||p.environment.negation!=='detached'||p.environment.door!=='open')return;change({...p,sealAttempted:true});},

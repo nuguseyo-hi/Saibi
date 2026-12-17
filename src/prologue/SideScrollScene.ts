@@ -12,6 +12,7 @@ import { readRealm, roomEnvironment, strikeRoom } from './strikes';
 import type { InkStroke, InkRoom, Realm } from './strikes';
 import type { PrologueState } from './store';
 export interface SideBridge {
+ enterForest:(pos:Point)=>void;
  learnDenial:(position:Point)=>void;
  read:()=>PrologueState;paused:()=>boolean;reduced:()=>boolean;
  interact:(o:DungeonObject,p:Point)=>void;nearby:(o:DungeonObject|null)=>void;
@@ -160,6 +161,9 @@ export class SideScrollScene extends Phaser.Scene {
   if(body.blocked.down)this.lastGrounded=time;if(Phaser.Input.Keyboard.JustDown(this.keys.SPACE))this.jumpQueued=time;
   if(this.jumpQueued>0&&time-this.jumpQueued<120&&time-this.lastGrounded<100){body.setVelocityY(-config.jumpSpeed);this.jumpQueued=0;this.lastGrounded=-1000;}
   if(this.actor.y>805){this.bridge.fall();const next=this.bridge.read();this.teleport(safeSidePosition(next.dungeon.position,this.roomId,roomEnvironment(this.roomId,next.ink,next.environment,next.corridor,next.chapel)));return;}
+  if(this.roomId==='betrayal'&&!p.forest&&body.blocked.down&&this.actor.x>=915&&p.corridor.bridgeWord==='companion'&&!p.corridor.doorWord&&!p.events.includes('corridor_door')){
+   this.bridge.enterForest(this.position());return;
+  }
   const nearby=this.objects().filter(o=>Math.hypot(o.x-this.actor.x,o.y-this.actor.y)<=dungeon.rules.interactionRadius).sort((a,b)=>Math.abs(a.x-this.actor.x)-Math.abs(b.x-this.actor.x))[0]??null;
   if((nearby?.id??'')!==this.nearId){this.nearId=nearby?.id??'';this.bridge.nearby(nearby);}
   if(nearby&&Phaser.Input.Keyboard.JustDown(this.keys.E))this.bridge.interact(nearby,this.position());

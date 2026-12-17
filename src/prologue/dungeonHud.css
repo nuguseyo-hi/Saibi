@@ -103,3 +103,19 @@
 @keyframes word-cross{0%,30%{transform:none}65%{transform:translate(1.7em,-1em)}}
 @keyframes word-return{0%,30%{transform:none}65%{transform:translate(-1.7em,1em)}}
 @keyframes word-stamp{0%,50%{opacity:0;scale:3}80%{scale:.8}}
+
+.trust-guide.insert-intro{background:radial-gradient(circle at 17% 42%,transparent 6%,#10071090 80%)}
+.scene-dungeon .insert-gift{
+ position:absolute;inset:0;z-index:14;width:100%;height:100%;border:0;padding:0;
+ background:radial-gradient(ellipse at 50% 35%,#1c11135e,#0c060bf0);
+ cursor:pointer;color:#fff0cf;font:500 min(1.9vw,3.4vh)/1.55 'Memory Serif',serif
+}
+.insert-gift .gift-hand{position:absolute;top:0;left:50%;translate:-50% 0;height:47%;filter:drop-shadow(0 .3em .4em #12060499);z-index:1}
+.gift-paper{position:absolute;top:45%;left:50%;translate:-50%;display:grid;gap:.55em;justify-items:center;padding:1.5em 3.2em 1em;
+ background:linear-gradient(90deg,transparent,#190e12f5 12% 88%,transparent);
+ border-image:linear-gradient(90deg,transparent,#dcb678,transparent) 1;border-block:1px solid}
+.gift-paper strong{font-size:2em;font-weight:500;letter-spacing:.14em}
+.gift-paper small,.gift-paper kbd{font:inherit;color:#ddbc83;font-size:.76em;letter-spacing:.18em}
+.prologue-app:not(.reduced-effects) .insert-gift .gift-hand{animation:offer-pen .98s cubic-bezier(.18,.73,.24,1) both}
+.prologue-app:not(.reduced-effects) .gift-paper{animation:showKey .55s .6s both}
+@keyframes offer-pen{from{transform:translateY(-105%) rotate(8deg)}}

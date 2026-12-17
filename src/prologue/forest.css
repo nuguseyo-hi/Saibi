@@ -1,0 +1,40 @@
+.woods{animation:showKey .65s;isolation:isolate}
+.woods .bk-view{background:#101417}
+.woods::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0a070c60,transparent 65%,#09050f99),radial-gradient(ellipse,#08090900 47%,#06030b8c)}
+.woods .forest-keys{top:82%;font-size:1.62cqw;white-space:nowrap}
+.woods .forest-keys button{pointer-events:auto;background:none;border:0;font:inherit;cursor:pointer;color:white;text-shadow:0 2px 5px black}
+.woods .word-tray{bottom:2%}
+.woods .pickup{color:#ffdf86;text-shadow:0 0 12px gold}
+.forest-lines,.revelation{position:absolute;top:16%;left:62%;translate:-50%;font:600 2.1cqw/2 'Memory Serif',serif;color:#fff1ca;white-space:nowrap;text-align:center}
+.forest-lines{background:linear-gradient(90deg,transparent,#151116eb 9% 91%,transparent);padding:.85em 2.3em;border-block:1px solid #cea8689c}
+.forest-lines button{background:#e9d5ae;color:#311d16;font:inherit;line-height:1.45;min-width:5.35em;border:1px solid #583525;cursor:pointer;margin:.18em .25em}
+.forest-lines button.aim{outline:2px solid #ffdb83;outline-offset:2px}
+.forest-lines button:disabled{background:none;border:0;color:#ffe29a}
+.revelation{translate:-50% -50%;font-size:2.35cqw;line-height:1.5;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:21em;animation:memory-glint .85s 1.15s both;background:radial-gradient(ellipse,#1f1815cc,transparent 73%);padding:1em 2em}
+.revelation span,.revelation small{display:inline-block;animation:memory-word .48s both;text-shadow:0 1px 4px #160d04,0 0 .45em #ffd559,0 0 1em #ffbe54}
+@keyframes memory-glint{0%,100%{filter:none}42%{filter:brightness(1.85) drop-shadow(0 0 .32em #ffd573)}}
+.revelation span:first-child{justify-self:end;margin-right:.25em}
+.revelation span:nth-child(2){color:#ffe393;font-size:1.32em;border-bottom:1px solid}
+.revelation span:nth-child(4){grid-row:1;grid-column:3;justify-self:end}
+.revelation span:nth-child(3){justify-self:start;grid-row:1;grid-column:3}
+.revelation small{position:absolute;font-size:.7em;color:#ffd9c1;background:#49171cbd;padding:0 .6em;text-shadow:0 1px 3px #130905;rotate:-8deg}
+.revelation small:nth-child(5){left:6%;top:-6%}
+.revelation small:nth-child(6){right:10%;bottom:-12%;rotate:6deg}
+.revelation small:nth-child(7){left:10%;bottom:-12%}
+.revelation small:nth-child(8){right:1%;top:-14%;rotate:9deg}
+@keyframes memory-word{from{transform:translateY(1em);opacity:0;filter:blur(6px)}70%{filter:brightness(2)}}
+.ally{animation:showKey .5s}
+.battle .ally{animation:rush 1.65s both}
+.battle .a1{animation-delay:.09s}
+.battle .cut{animation:slash .36s .65s both}
+.battle .beast{animation:scatter .8s .82s both}
+.battle .b1{animation-delay:.93s}
+.battle .b2{animation-delay:1s}
+@keyframes rush{0%{transform:translateX(0)}45%,76%{transform:translateX(var(--rush))}100%{transform:translateX(var(--rush));opacity:0}}
+@keyframes slash{from{opacity:0;transform:rotate(-55deg)}50%{opacity:1}to{transform:rotate(40deg);opacity:0}}
+@keyframes scatter{to{transform:translate(260px,-140px) rotate(37deg);opacity:0}}
+.woods.quiet *{animation:none}
+.woods.stopped *{animation-play-state:paused}
+.woods.ascending .bk-guide{left:73%!important;top:55%!important}
+.woods.retry .bk-guide{left:21%!important}
+.woods .forest-lines button:disabled{opacity:1}
