@@ -207,7 +207,7 @@
       {
         "id": "answer_incident",
         "speaker": "inquisitor",
-        "text": "동료에게 배신당했습니다. 누구보다 믿고 의지했던 이가... 마물들을 토벌하고 공적을 독차지하기 위해 저를 찌르고 갔습니다.",
+        "text": "동료에게 배신당했습니다. 누구보다 믿고 의지했던 이가... 마물들의 공격을 막아 내고 마물들을 토벌한 뒤, 공적을 독차지하기 위해 저를 찌르고 갔습니다.",
         "next": "questions"
       },
       {
@@ -510,7 +510,16 @@
         },
         {
           "id": "incident_3",
-          "text": "당했습니다. 누구보다 믿고 의지했던 이가... 마물들을 토벌하고 "
+          "text": "당했습니다. 누구보다 믿고 의지했던 이가... 마물들의 "
+        },
+        {
+          "id": "incident_attack",
+          "text": "공격",
+          "keywordId": "attack"
+        },
+        {
+          "id": "incident_after_attack",
+          "text": "을 막아 내고 마물들을 토벌한 뒤, "
         },
         {
           "id": "incident_4",
@@ -626,6 +635,10 @@
     {
       "id": "darkness",
       "label": "어둠"
+    },
+    {
+      "id": "attack",
+      "label": "공격"
     },
     {
       "id": "merit",

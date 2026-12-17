@@ -23,7 +23,7 @@ const fragments=['33% 19%, 46% 6%, 43% 28%, 38% 38%','46% 6%, 58% 2%, 60% 26%, 4
  '58% 2%, 70% 15%, 65% 38%, 60% 26%','38% 38%, 43% 28%, 49% 32%, 47% 62%',
  '43% 28%, 60% 26%, 57% 50%, 47% 62%','60% 26%, 65% 38%, 68% 47%, 57% 50%',
  '44% 61%, 57% 50%, 63% 68%, 51% 73%'];
-const trayWords=insertWords.map(id=>({id,label:keywords.find(w=>w.id===id)?.label??'공격'}));
+const trayWords=insertWords.map(id=>({id,label:keywords.find(w=>w.id===id)!.label}));
 const label=(word:InsertWord)=>trayWords.find(w=>w.id===word)!.label;
 const lines=(parts:string[][],breakAt:number,render:(part:string[],index:number)=>ReactNode)=>
  [parts.slice(0,breakAt),parts.slice(breakAt)].map((row,i)=><div key={i}>{row.map((part,j)=>render(part,i*breakAt+j))}</div>);
@@ -115,7 +115,7 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
  const focus=()=>stage.current?.focus();
  const point=()=>scene.current?.position()??actor;
  const act=(action:RiteAction)=>store.getState().riteAct(action,point());
- const tray=trayWords.filter(w=>w.id==='attack'||p.keywords.includes(w.id));
+ const tray=trayWords.filter(w=>p.keywords.includes(w.id));
  const disabled=!ready||!room||paused||leaving||joining||p.dungeon.stability===0;
  const changeMode=(next:EditMode)=>{scene.current?.clearInput();edit(next);focus();};
  const currentSlot=room?(['left','right','mission'] as const).find(id=>riteSlotOpen(room,id)&&riteSlotNear(id,actor)):undefined;

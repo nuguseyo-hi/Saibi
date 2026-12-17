@@ -71,7 +71,7 @@ export default function PrologueApp(){
  return <main className={`prologue-app ${reduced?'reduced-effects':''} phase-${p.phase} scene-${scene} ${p.phase==='story'&&!ending?'framed-scene':''} ${curtain?'is-transitioning':''}`} >
   {(menu || (!ending && scene !== 'dungeon')) && <StageMenu reduced={reduced} toggleEffects={()=>setReduced(v=>!v)} onTitle={menu ? undefined : title}>
     {!menu && p.phase==='story' && <>
-      <button onClick={()=>setLedger(true)}>키워드 {p.keywords.length}/5</button>
+      <button onClick={()=>setLedger(true)}>키워드 {p.keywords.length}/{keywords.length}</button>
       <button onClick={()=>setLog(true)}>대화 기록</button>
     </>}
   </StageMenu>}
