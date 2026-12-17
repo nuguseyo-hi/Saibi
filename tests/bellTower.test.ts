@@ -16,13 +16,29 @@ test('종 부정은 독립적으로 남고 종을 되돌리면 작은 크기와 
  assert.equal(validTower({...slow,erased:['often','often']}),false);
 });
 
+test('니알라토텝의 첫 대사는 음파가 멀리 있는 첫 타종 프레임에 나온다',()=>{
+ const save=newTower(),frame=towerFrame(save),input={direction:0,jump:false};
+ frame.x=510;frame.bellTime=1.12;
+ const event=stepTower(frame,save,input,.04);
+ assert.equal(event.bell,true);
+ assert.equal(event.cue,'intro');
+ assert.equal(event.hit,false);
+ assert.equal(frame.waves.length,2);
+ assert.ok(frame.waves.every(w=>w.first&&Math.abs(w.x-frame.x)>700));
+ const after={...save,seen:['intro' as const]};
+ frame.bellTime=2.99;
+ const next=stepTower(frame,after,input,.04);
+ assert.equal(next.bell,true);
+ assert.equal(next.cue,undefined);
+});
+
 test('첫 음파는 밀기만 하고 점프한 플레이어는 일반 음파를 통과한다',()=>{
  const save=newTower(),frame=towerFrame(save);
  frame.x=BELL-10;
  const wave={x:BELL,direction:-1,speed:320,power:220,first:true};
  frame.waves=[{...wave}];
  const first=stepTower(frame,save,{direction:0,jump:false},.016);
- assert.equal(first.cue,'intro');
+ assert.equal(first.cue,undefined);
  assert.equal(first.hit,false);
  assert.equal(frame.push,-220);
  frame.push=0;frame.y=GROUND-55;
