@@ -13,13 +13,12 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build -- --base=/Saibi/
-      - run: npm install --prefix /tmp/saibi-browser playwright && /tmp/saibi-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/prepare-pages.mjs /Saibi/ dist
       - run: |
-          npm run dev -- --host 127.0.0.1 > /tmp/saibi-vite.log 2>&1 &
-          for i in {1..30}; do curl -fsS http://127.0.0.1:5173/ > /dev/null && break; sleep 1; done
-          node .github/tower-smoke.mjs
+          mkdir -p pages/assets
+          cp dist/index.html pages/
+          find dist/assets -maxdepth 1 -type f \( -name '*.js' -o -name '*.css' \) -exec cp {} pages/assets/ \;
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: tower-screens
-          path: /tmp/tower-*.png
+          name: tower-pages
+          path: pages/
