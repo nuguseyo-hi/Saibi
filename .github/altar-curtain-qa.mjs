@@ -180,7 +180,12 @@ try{
  await dialogueNext().click();
  await page.locator('#apostle-name').fill('시험의 사도');
  await page.getByRole('button',{name:'이름을 주다'}).click();
- for(let i=0;i<10&&(await state()).nodeId!=='prologue_end';i++)await dialogueNext().click();
+ for(let i=0;i<10&&(await state()).nodeId!=='prologue_end';i++){
+  const from=(await state()).nodeId;
+  await dialogueNext().click();
+  await page.waitForFunction(({key,from})=>JSON.parse(localStorage.getItem(key)).state.nodeId!==from,{key:PROLOGUE_SAVE_KEY,from});
+  await page.locator('.pro-curtain').waitFor({state:'detached'});
+ }
  const ending=page.getByRole('heading',{name:'최초의 사도'});
  await ending.waitFor();
  await page.locator('.pro-ending-name').getByText('시험의 사도').waitFor();
