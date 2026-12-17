@@ -1,3 +1,4 @@
+import {firstLesson,validLesson,editLesson,gateFree,type Lesson,type Word} from './vestibule.ts';
 import {nextForest,validForest,type ForestPhase} from './forest.ts';
 import {atLightGate,knowsDenial} from './powers.ts';
 import {initialAltarInk,validAltarInk,validAltarStroke,altarInkOff,altarInkAcross,altarInkPark} from './altarInk.ts';
@@ -25,7 +26,7 @@ import type { CorridorState, CorridorSlot } from './corridor.ts';
 import { checkpointIndex,firstStop,lastStop } from './backstage.ts';
 export const PROLOGUE_SAVE_KEY='saibi.prologue.v1';
 export interface PrologueState {
- backstage?:string; forest?:ForestPhase;
+ lesson?:Lesson; backstage?:string; forest?:ForestPhase;
  phase:'story'|'dungeon'|'core'|'village'|'church';nodeId:string;guard:number;questions:string[];keywords:string[];
  altarStrokes:AltarInk;altar:AltarBossState;altarCue:{id:keyof typeof altarBoss.narration;index:number}|null;chapel:ChapelState;corridor:CorridorState;ink:InkState;environment:EnvironmentState;dungeon:DungeonProgress;events:string[];editResult:EditResult|null;resistance:number;
  name:string;
@@ -74,6 +75,7 @@ export function decodePrologue(raw:string):PrologueState {
  if(['first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))&&(!validCorridor(s.corridor)||(s.ink as InkState).betrayal!==null))throw new Error('잘못된 회랑 저장');
  if(s.runId===undefined)s.runId=LEGACY_RUN_ID;
  if(!validRunId(s.runId))throw new Error('잘못된 공연 번호 저장');
+ if(Object.hasOwn(s,'lesson')&&(!validLesson(s.lesson)||s.phase!=='dungeon'||!record(s.dungeon)||s.dungeon.roomId!=='chapel'||s.cue))throw new Error('잘못된 예배당 기억');
  const decoded=s as unknown as PrologueState;
  if(!['first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))){
   decoded.ink=migrateInk(decoded.environment,decoded.dungeon.roomId);
@@ -128,6 +130,7 @@ export function createPrologueStore(storage?:StorageLike) {
   progress:PrologueState;hasSave:boolean;error:string|null;actionError:string|null;
   start:()=>void;advance:(nodeId:string)=>void;choose:(nodeId:string,choiceId:string)=>void;ask:(id:string)=>void;collect:(id:string)=>void;finishQuestions:()=>void;enter:()=>void;name:(value:string)=>void;
   enterForest:(pos:Point)=>void;
+  learn:(action:Word|'start'|'gate'|'pass'|'finish')=>void;
   forestAct:(slot:number,word:string,pos:Point)=>void;
   acceptInsert:()=>void; finishDemo:()=>void; markLanding:(id:string)=>void; openCurtain:()=>void;
   learnDenial:(position:Point)=>void;
@@ -172,6 +175,24 @@ export function createPrologueStore(storage?:StorageLike) {
     const p=get().progress;
     if(p.phase==='dungeon'&&!p.backstage&&!p.cue&&!p.forest&&p.dungeon.roomId==='betrayal'&&p.corridor.bridgeWord==='companion'&&!p.corridor.doorWord&&!p.events.includes('corridor_door')&&pos.x>=915&&pos.x<=1218&&Math.abs(pos.y-396)<5)
       change({...p,forest:'call',dungeon:{...p.dungeon,position:pos}});
+   },
+   learn:action=>{
+    const p=get().progress;
+    if(p.phase!=='dungeon'||p.dungeon.roomId!=='chapel')return;
+    if(action==='start'){
+     if(p.cue?.id!=='chapel_intro')return;
+     change({...p,cue:null,lesson:firstLesson,events:event(event(p.events,'chapel_intro'),'chapel_denial')});
+     return;
+    }
+    const lesson=p.lesson;
+    if(!lesson)return;
+    if(action==='finish'){
+     if(lesson.stage==='passed')change({...p,lesson:undefined});
+    }else if(action==='gate'){
+     if(lesson.stage==='sun'&&lesson.erased.includes('sun'))change({...p,lesson:{stage:'gate',erased:[],shortcut:false}});
+    }else if(action==='pass'){
+     if(lesson.stage==='gate'&&gateFree(lesson))change({...p,lesson:{...lesson,stage:'passed'}});
+    }else change({...p,lesson:editLesson(lesson,action)});
    },
    forestAct:(slot,word,pos)=>{
     const p=get().progress;if(!p.forest||p.forest==='done')return;

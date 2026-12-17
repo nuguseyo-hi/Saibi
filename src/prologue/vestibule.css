@@ -1,0 +1,112 @@
+.nave{background:#0b0b12}
+.nave-world,.nave-wall,.sun-wash,.moon-road{position:absolute;inset:0}
+.nave-wall{
+ width:191.40625%;height:104%;
+ background:url('/assets/prologue/dungeon-v2/vestibule.png') center/100% 100%;
+}
+.nave-world:after{
+ content:"";position:absolute;inset:0;
+ background:linear-gradient(transparent 72%,#090611aa),radial-gradient(ellipse,transparent 51%,#10071279);
+}
+.nave-wall:before{
+ content:"";position:absolute;inset:0;background:inherit;
+ filter:brightness(.73) saturate(.72);
+ opacity:0;transition:opacity .65s;
+}
+.night .nave-wall:before{opacity:1}
+.sun-wash{
+ background:radial-gradient(ellipse 11% 36% at 30.5% 26%,#fffbd29c,transparent),
+ radial-gradient(ellipse 21% 46% at 39% 64%,#ffdd8bad,transparent);
+ mix-blend-mode:screen;transition:opacity .65s;
+}
+.sun-wash:after{
+ content:"";position:absolute;inset:0;
+ clip-path:polygon(26% 26%,34% 26%,54% 74%,31% 74%);
+ background:linear-gradient(110deg,#ffebaf91,#ffcb5900 60%);
+}
+.night .sun-wash{opacity:0}
+.moon-road{
+ background:linear-gradient(90deg,#1222418a,transparent 78%);
+ mix-blend-mode:multiply;opacity:0;transition:opacity .65s;
+}
+.night .moon-road{opacity:1}
+.iron-door{
+ position:absolute;left:76%;width:12%;bottom:25%;height:57%;
+ filter:drop-shadow(0 .6cqw .6cqw #100908);
+}
+.iron-door:after{
+ content:"";position:absolute;inset:0;
+ background:url('/assets/dungeon/door-collage.png') center/100% 100%;
+}
+.iron-door div{
+ position:absolute;inset:20% 20% 0;overflow:hidden;
+ border-radius:50% 50% 0 0/29% 29% 0 0;
+ background:radial-gradient(ellipse at bottom,#ffe7a6,#372222 90%);
+}
+.iron-door i{
+ display:grid;place-items:center;height:100%;color:#e3bc78;
+ font:normal 5cqw serif;text-shadow:0 0 .25em #c87b33;
+ background:repeating-linear-gradient(0deg,transparent 0 21%,#211615 21% 23%,#936c43 23% 24%),
+ repeating-linear-gradient(90deg,#17151a,#463834 9%,#161215 10%);
+ transform-origin:left;transition:transform .75s;
+}
+.iron-door.ajar i{transform:perspective(50cqw) rotateY(85deg)}
+.vestibule .dungeon-heading-ink{text-shadow:0 2px 4px black,0 0 .45em black}
+.nave:has(.faith-script div:first-child button:first-child[aria-pressed=true]) .iron-door{animation:faith-shake .48s}
+@keyframes faith-shake{20%,60%{translate:-.7cqw}40%,80%{translate:.7cqw}}
+.pilgrim{position:absolute;bottom:22%;height:20%;translate:-50%;filter:drop-shadow(0 .5cqw .35cqw #130b0c)}
+.nave.gray .nave-world{filter:grayscale(1) brightness(.72)}
+.nave-script{position:absolute;inset:0 auto 0 0;width:191.40625%;pointer-events:none}
+.nave .prayer{
+ position:absolute;translate:-50% 0;text-align:center;white-space:nowrap;
+ font:600 2cqw/1.65 'Memory Serif',serif;
+ filter:drop-shadow(.2cqw .4cqw .35cqw #100807aa);
+}
+.sun-script{
+ left:33%;top:43%;padding:1.2cqw 3cqw;
+ color:#421d12;background:url('/assets/dungeon/paper-card.png') center/100% 100%;
+ rotate:-2deg;
+}
+.faith-script{
+ left:67.5%;top:21%;width:22cqw;padding:3.2cqw 0 4.5cqw;
+ color:#fae6ba;text-shadow:0 2px 2px #150607;
+}
+.faith-script:before{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(90deg,#360e19,#863c33 24%,#4c1522 65%,#793627 90%,#340811),url('/assets/dungeon/paper-card.png') center/cover;
+ background-blend-mode:multiply;
+ clip-path:polygon(0 0,100% 0,100% 86%,50% 100%,0 86%);
+ border-inline:.45cqw double #c6a05d;
+}
+.faith-script:after{
+ content:"✦";position:absolute;inset:0 -1cqw auto;
+ color:#e8bf70;border-top:.55cqw ridge #cca164;font-size:1.5cqw;
+
+}
+.prayer:before,.prayer:after{pointer-events:none}
+.nave-script .prayer button:enabled{pointer-events:auto}
+.nave-script .prayer button:disabled{color:inherit;filter:none;opacity:1}
+.gray .sun-script{background-color:#322932;background-blend-mode:multiply;border-radius:45%;color:#bfbab0}
+.nave .sun-script button[aria-pressed=true]:disabled{color:#633726}
+.prayer button,.nave .bk-controls button{font:inherit;color:inherit;border:0;background:none;position:relative;padding:0 .12em;opacity:1}
+.gray .prayer{color:#98959a}
+.gray .prayer button:enabled{color:white;cursor:url('/assets/prologue/quill.svg') 1 22,pointer}
+.gray .prayer button:enabled:hover{color:#ffada1;text-shadow:0 0 1em red}
+.prayer button[aria-pressed=true]:after{content:'';position:absolute;left:0;right:0;top:50%;height:.16em;background:#d1272a;rotate:-6deg;transform-origin:left;animation:deny-word .23s both}
+@keyframes deny-word{from{scale:0 1}}
+.nave .bk-controls{top:86%;pointer-events:auto}
+.nave .bk-controls button{cursor:pointer}
+.nave .bk-guide{top:62%!important}
+.vestibule .power-seals span:first-child{opacity:.35}
+.reduced-effects .nave *{animation:none!important;transition:none!important}
+.nave.gray .bk-guide svg{animation-play-state:paused}
+.nave .bk-guide:has(.bk-speech){left:18.5%!important;top:68%!important}
+.faith-script .cord{
+ position:absolute;bottom:100%;height:13cqw;width:.22cqw;
+ background:linear-gradient(90deg,#301517,#c19b59,#4d2919);
+ box-shadow:1px 0 2px #110905;
+}
+.cord.left{left:6%}
+.cord.right{right:6%}
+
+.nave .prayer button[aria-pressed=true]{color:#d4bfb0}

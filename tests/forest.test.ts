@@ -69,3 +69,22 @@ test('memory stays over the last book throughout the camera pullback and approac
  assert.equal(memoryView(845,0,false).scale,1);
  assert.equal(memoryView(1870,1000,false).scale,1);
 });
+
+import {editLesson,gateFree,validLesson,type Lesson} from '../src/prologue/vestibule.ts';
+
+test('믿음의 문은 단어별로 열리고 부정 해제 시 다시 닫힌다',()=>{
+ const start:Lesson={stage:'gate',erased:[],shortcut:false};
+ const shaken=editLesson(start,'firm');
+ assert.equal(gateFree(shaken),false);
+ const opened=editLesson(shaken,'forbid');
+ assert.equal(gateFree(opened),true);
+ assert.equal(opened.shortcut,false);
+ assert.deepEqual(editLesson(opened,'forbid'),shaken);
+ for(const word of ['faith','forbid'] as const){
+  const direct=editLesson(start,word);
+  assert.ok(gateFree(direct)&&direct.shortcut);
+  assert.deepEqual(editLesson(direct,word),start);
+ }
+ assert.equal(validLesson({...start,stage:'passed'}),false);
+ assert.equal(validLesson({...start,erased:['sun']}),false);
+});

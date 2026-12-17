@@ -2,7 +2,7 @@ import lessons from '../content/powerLessons.json';
 import { fields } from '../domain/validation';
 import { powers } from './DungeonHud';
 
-const order = {insert:0, swap:2, seal:3};
+const order = {insert:0, denial:1, swap:2, seal:3};
 for (const key of Object.keys(order) as (keyof typeof order)[])
   fields(lessons[key], ['line','keys','left','word','right'], key);
 
@@ -11,7 +11,7 @@ fields(insertionLines,['intro','second','aside'],'insert');
 
 export function PowerAward({kind, close}: {kind:keyof typeof order; close:()=>void}) {
   const lesson = lessons[kind], i = order[kind];
-  if(kind==='insert')return <button className="insert-gift" onClick={close}>
+  if(kind==='insert'||kind==='denial')return <button className="insert-gift" onClick={close}>
     <svg className="gift-hand" viewBox="0 0 1000 600" aria-hidden="true">
       <g transform="translate(500 585) rotate(-30)">
         <path fill="#902635" stroke="#421925" strokeWidth="4" d="M0-150Q-60-210-63-283L-36-266-65-301Q-77-404-24-479L-21-431-12-496Q7-534 0-561Q73-498 72-383L47-360 72-368Q66-329 48-298L21-274 46-282Q41-212 0-150Z"/>
@@ -26,7 +26,7 @@ export function PowerAward({kind, close}: {kind:keyof typeof order; close:()=>vo
         style={{filter:'grayscale(1) brightness(1.11)'}}/>
     </svg>
     <span className="gift-paper">
-      <small>권능 습득</small><strong>Ⅰ. 삽입</strong>
+      <small>권능 습득</small><strong>{kind==='insert'?'Ⅰ. 삽입':'Ⅱ. 부정'}</strong>
       <span>{lesson.line}</span><kbd>{lesson.keys}　◇</kbd>
     </span>
   </button>;
