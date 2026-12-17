@@ -211,7 +211,7 @@ export function BellTower({store,reduced,onTitle,toggleEffects}:DungeonSettings&
    <div className="bk-controls tower-controls">
     {progress.dungeon.stability===0?<button onClick={retry}>이 구간에서 다시 시작</button>:
      talk.length||remembering?<button disabled={!talk.length&&!memoryReady} onClick={advance}>Enter　다음 ◇</button>:
-     gray?'클릭　부정 · 해제　　Q　돌아가기':'A · D　이동　　Space　점프　　Q　회색세계'}
+     gray?'클릭　부정 · 해제　　Q　돌아가기':'Q 부정'}
    </div>
   </div>
   <DungeonHud title={towerScript.title} life={progress.dungeon.stability} progress={progress} paused={paused} pause={()=>{clearKeys();pause(true);}}
