@@ -21,8 +21,7 @@ export function knowsDenial(p: PrologueState){
 
 export function powerCount(p:PrologueState){
  if(p.backstage)return 0;
- if(p.altar.torn||p.events.includes('engraving'))return 4;
- if(p.dungeon.roomId==='altar'||p.events.includes('chapel_exit'))return 3;
+ if(p.altarRite?['award','approach','mission','stamped','possessed','returned'].includes(p.altarRite.phase):p.altar.possessed||p.events.includes('engraving'))return 3;
  return knowsDenial(p)?2:1;
 }
 

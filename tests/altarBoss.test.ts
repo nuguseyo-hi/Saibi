@@ -97,10 +97,10 @@ test('exit requires possession and completed narration; successful exit cannot c
 
 test('engraving survives restoring the original belief without committing identity',()=>{
  const {s,storage}=setup();
- assert.equal(powerCount(s.getState().progress),3);
+ assert.equal(powerCount(s.getState().progress),2);
  solveBoss(s);bossAct(s,'identity',true);bossAct(s,'belief',true);
  const p=createPrologueStore(storage).getState().progress;
  assert.equal(p.altar.torn,false);
- assert.equal(powerCount(p),4);
+ assert.equal(powerCount(p),3);
  assert.equal(p.editResult,null);
 });

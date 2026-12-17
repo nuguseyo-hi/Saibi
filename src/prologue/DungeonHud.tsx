@@ -10,10 +10,9 @@ export interface DungeonSettings {
 }
 
 export const powers=[
- ['삽입','M6 4H20V10M6 4V20H13M11 12H23M17 7L23 12L17 17'],
- ['부정','M3 22L17 7M7 16Q8 4 22 3Q21 16 9 17M12 21H22'],
- ['치환','M4 8H20L15 3M20 16H4L9 21'],
- ['각인','M2 12Q12 -1 22 12Q12 25 2 12ZM9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12M12 1V4M12 20V23']
+ ['삽입','M3 21L17 7M7 17Q6 6 22 2Q22 16 10 17M13 11L17 11M9 15L10 11'],
+ ['부정','M3 16Q12 9 21 8M4 19L20 6'],
+ ['각인','M12 2L17 4L21 7L22 12L20 17L17 21L12 22L7 20L3 17L2 12L4 7L7 4ZM12 6L14 10L18 12L14 14L12 18L10 14L6 12L10 10Z']
 ];
 export function DungeonHud({progress,title, life, rehearsal, onlyDenial, pause, resume, paused, onTitle, reduced, toggleEffects, children}: DungeonSettings & {
   rehearsal?:boolean; onlyDenial?:boolean; progress: PrologueState; title: string; life: number; pause: () => void; resume: () => void;

@@ -1,0 +1,133 @@
+.ar-room{display:grid;place-items:center;background:#130d16;color:#f7e5bc}
+.ar-stage{position:relative;width:min(100%,177.778dvh);aspect-ratio:16/9;isolation:isolate;container-type:inline-size;overflow:hidden;outline:0}
+.ar-canvas,.ar-papers,.ar-strings,.ar-opening,.ar-curtain{position:absolute;inset:0;width:100%;height:100%}
+.ar-canvas canvas{display:block;width:100%!important;height:100%!important;margin:0!important}
+.ar-papers{pointer-events:none;z-index:2}
+.ar-papers button{pointer-events:auto}
+.ar-stage[data-mode=deny] .ar-canvas{filter:grayscale(1) brightness(.67)}
+.ar-stage[data-mode=deny] .ar-picture,.ar-stage[data-mode=deny] .ar-faint-wings{filter:grayscale(1)}
+.ar-stage[data-mode=deny] .ar-banner,.ar-stage[data-mode=deny] .ar-book{filter:saturate(.55)}
+.ar-stage button:focus-visible{outline:2px solid #e8ad6b;outline-offset:2px}
+.ar-banner,.ar-book,.ar-mission{position:absolute;text-align:center;font-size:1.59cqw;line-height:1.46;word-break:keep-all}
+.ar-banner{top:18%;width:20%;padding:2.1% .4% 3.2%;color:#f7df9e;background:linear-gradient(102deg,#3c1520,#782837 47%,#431821);text-shadow:0 1px 3px #280b11;box-shadow:inset 0 0 0 3px #a1764c;clip-path:polygon(0 0,100% 0,99% 94%,92% 88%,82% 100%,70% 93%,57% 97%,41% 90%,23% 99%,11% 92%,0 96%)}
+.ar-banner:before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,#e7b76b16 0 1px,transparent 2px 6px)}
+.ar-banner.left{left:12%;rotate:-2deg}.ar-banner.right{right:10%;rotate:2deg}
+.ar-banner button,.ar-book button,.ar-mission button{isolation:isolate;position:relative;border:0;padding:0 .12em;background:none;color:inherit;font:inherit;text-shadow:inherit;opacity:1}
+.ar-banner button:enabled,.ar-book button:enabled,.ar-mission button:enabled{cursor:pointer;box-shadow:inset 0 -2px #efb76a}
+.ar-stage[data-mode=deny] button[data-rite-word]:enabled{color:#ffe2a0;text-shadow:0 0 .65em #ff983b,0 1px 2px #47211c}
+.ar-stage[data-mode=deny] .ar-book button[data-rite-word]:enabled{color:#781a30;text-shadow:0 0 .5em #efb65f}
+.ar-papers button[aria-pressed=true]:after{content:'';position:absolute;top:50%;left:-.08em;right:-.14em;height:.15em;background:#f4424d;transform:rotate(-5deg);box-shadow:0 0 .17em #701725;clip-path:polygon(0 25%,94% 5%,100% 54%,99% 96%,2% 88%)}
+.ar-book{top:40.5%;width:26%;color:#392423;background:#e7ca96 url('/assets/prologue/bell-tower/book.webp') center/100% 100%;padding:1% 1.7% 1.4%;box-shadow:0 7px 22px #150e18aa,inset 0 0 17px #664121;border:3px double #b38a5c;border-radius:5% 7% 5% 8%;filter:drop-shadow(0 0 .2cqw #160e19)}
+.ar-book:before{content:'';position:absolute;top:4%;bottom:4%;left:50%;width:.25cqw;background:linear-gradient(90deg,#53412a48,#ffdc9b80);pointer-events:none}
+.ar-book.left{left:12.7%;rotate:-1.1deg}.ar-book.right{right:11.8%;rotate:1.05deg}
+.ar-book.cut{box-shadow:0 11px 25px #110915cc,inset 0 0 19px #703c36}
+.ar-book .ar-claim{position:relative;font-size:1.45cqw}.ar-book.torn .ar-claim{opacity:.72}
+.ar-page-tear{position:relative;margin:.3em -.15em 0;padding:.14em .3em .35em;background:#e1c492;color:#361f22;clip-path:polygon(0 8%,11% 4%,23% 10%,35% 3%,49% 7%,60% 1%,76% 8%,100% 0,99% 96%,87% 91%,74% 100%,61% 94%,48% 99%,35% 92%,21% 98%,7% 93%,0 100%);animation:ar-tear .42s both}
+.ar-page-tear>span{display:block}
+.ar-papers .ar-blank{min-width:3.9em;color:#812537;border-bottom:1px solid #8a5a47;border-radius:0}
+.ar-papers .ar-blank:enabled{background:#fbdea6;box-shadow:0 0 .5em #e4ae74}
+.ar-picture{position:relative;height:7.8cqw;margin:.2em auto .28em;overflow:hidden;max-width:85%;background:linear-gradient(0deg,#4d3444,#998566);mask-image:radial-gradient(ellipse,#000 53%,#000c 68%,transparent 79%);box-shadow:inset 0 -.1cqw 1cqw #27182f}
+.ar-picture.right{background:radial-gradient(ellipse at 53% 30%,#dcc289,#765a58 62%,#382b48)}
+.ar-picture.right.torn{background:radial-gradient(ellipse at 57% 26%,#655877,#262d49 58%,#171626)}
+.ar-picture img{position:absolute;object-fit:contain;height:92%;bottom:0;filter:sepia(.24) brightness(.85)}
+.ar-memory-apostle{left:49%;max-width:30%;transform:scale(.73,.66) rotate(12deg);transform-origin:50% 100%}
+.ar-picture.left .ar-memory-apostle{left:30%;transform:scale(.8)}
+.ar-companion.one{left:41%}.ar-companion.two{left:54%;scale:-1 1}
+.ar-picture.left.seen .ar-companion{animation:ar-companions 3.5s ease-in-out both}
+.ar-picture.left.solved .ar-companion{animation:ar-depart 1.8s both}
+.ar-memory-beast{position:absolute;bottom:9%;left:67%;width:21%;height:50%;background:#2c1929;clip-path:polygon(0 100%,10% 33%,31% 46%,32% 1%,63% 24%,95% 6%,83% 46%,100% 72%,83% 100%)}
+.ar-picture.left.seen .ar-memory-beast{animation:ar-defeat 2s .55s both}
+.ar-medal{position:absolute;left:54%;bottom:29%;opacity:0;color:#f9d27c;text-shadow:0 0 .8em #f8ad4b}
+.ar-picture.left.solved .ar-medal{animation:ar-depart 1.8s both;opacity:1}
+.ar-picture .ar-book-sun{height:57%;left:43%;bottom:37%;filter:drop-shadow(0 0 8px #fbd18d)}
+.ar-picture.torn .ar-book-sun{visibility:hidden}
+.ar-picture .ar-book-hand{height:62%;left:13%;bottom:22%;opacity:0;rotate:12deg}
+.ar-picture.solved .ar-book-hand{animation:ar-hand .9s both;opacity:1}
+.ar-echo{position:absolute;left:54%;top:28%;color:#e9c072;font-size:3cqw;animation:ar-echo 1.2s both}
+.ar-picture[data-inserted=betrayal] .ar-echo{clip-path:polygon(0 0,100% 10%,88% 46%,96% 70%,45% 100%,6% 87%);background:#c5a780;color:#6b3c55}
+.ar-picture[data-inserted=companion] .ar-companion{animation:ar-echo 1.3s both}
+.ar-picture[data-inserted=attack] .ar-memory-beast{animation:ar-echo 1.2s both}
+.ar-picture[data-inserted=apostle] .ar-memory-apostle{transform:scale(.72,.55) rotate(23deg)}
+.ar-picture[data-inserted=sun] .ar-book-sun,.ar-picture[data-inserted=merit] .ar-medal{visibility:visible;animation:ar-echo 1.2s both}
+.ar-strings path{fill:none;stroke:#a62f43;stroke-width:3;filter:drop-shadow(0 1px 1px #260f17)}
+.ar-strings path.cut{stroke-dasharray:82 19;animation:ar-snap .75s both}
+.ar-faint-wings i{position:absolute;top:17%;left:20%;width:26%;height:49%;opacity:0;background:linear-gradient(93deg,#180f20,#332338);clip-path:polygon(0 9%,37% 24%,70% 50%,100% 75%,94% 97%,62% 98%,28% 71%,8% 58%)}
+.ar-faint-wings i+i{left:61%;width:25%;scale:-1 1}
+.ar-stage[data-cut-left=true] .ar-faint-wings i:first-child,.ar-stage[data-cut-right=true] .ar-faint-wings i+i{animation:ar-wing .8s both}
+.ar-stage:is([data-phase=collapse],[data-phase=award],[data-phase=approach],[data-phase=mission],[data-phase=stamped],[data-phase=possessed]) .ar-papers:before{
+ content:'';position:absolute;left:33%;top:1%;width:37%;height:69%;background:radial-gradient(ellipse at 48% 50%,#140e1ced 30%,#211526dc 60%,transparent 77%);animation:ar-collapse 1.45s both
+}
+.ar-stage[data-phase=collapse] .ar-papers:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 5%,#e8cd8e70 5.4%,transparent 5.8% 9%);mask-image:radial-gradient(ellipse at 54% 39%,#000 8%,transparent 43%);animation:ar-splinters 1.55s both}
+.ar-subject{position:absolute;top:49%;height:15%;left:53%;filter:drop-shadow(0 0 12px #ecbc7880);transform-origin:center bottom;transform:scaleY(.8) rotate(8deg)}
+.ar-stage[data-phase=stamped] .ar-subject{transform:none;transition:transform .6s}
+.ar-offered{position:absolute;left:55.5%;top:53%;width:5.5%;opacity:.88;rotate:-15deg;animation:ar-hand .7s both}
+.ar-mission{z-index:3;top:23%;left:34%;width:34%;padding:2.1% 1.8% 3%;color:#47262b;background:#ebcf9a url('/assets/dungeon/paper-card.png') center/cover;box-shadow:0 0 4cqw #160d18,0 0 0 100vmax #11091458;clip-path:polygon(1% 4%,10% 1%,24% 4%,38% 1%,48% 3%,74% 0,82% 4%,99% 1%,100% 97%,91% 95%,75% 100%,59% 96%,37% 100%,24% 96%,12% 99%,1% 95%);animation:ar-hand .46s both}
+.ar-mission p{margin:.16em 0}
+.ar-old-oath{position:absolute;inset:11% 2%;background:#e0c28f;color:#714336;animation:ar-old 2.3s both;pointer-events:none}
+.ar-impression{position:absolute;bottom:3%;left:48%;color:#9c6248;border:1px dashed currentColor;border-radius:50%;width:1.4em;height:1.4em}
+.ar-mission.stamped{animation:ar-final 1.9s both}
+.ar-mission.stamped .ar-impression{background:#992439;color:#f0d18b;border:3px double #d9a35b}
+.ar-name{position:absolute;z-index:6;top:9%;left:50%;translate:-50%;font-size:3.1cqw;color:#ffe4a1;text-shadow:0 2px 7px #311822,0 0 1em #a46b36;animation:ar-title 2.6s both;pointer-events:none}
+.ar-voice{position:absolute;z-index:6;max-width:32%;padding:.48em .78em;background:#e3c697;color:#43262a;border:3px double #876143;left:54%;top:24%;text-align:center;font-size:1.45cqw;transform:translateX(-50%);box-shadow:0 5px 14px #1a0f1b88;word-break:keep-all}
+.ar-voice.apostle{top:64%;left:51%}
+.ar-controls{position:absolute;z-index:10;bottom:6%;left:50%;translate:-50%;white-space:nowrap;text-shadow:0 1px 4px #1b0c15;font-size:1.7cqw;color:#fff4dd}
+.ar-controls button{background:none;border:0;color:inherit;cursor:pointer;font:inherit;text-shadow:inherit}
+.ar-controls kbd{font:inherit;margin-right:.35em}
+.ar-tray{bottom:11%;white-space:nowrap;max-width:83%;z-index:12}
+.ar-tray button{font-size:1.54cqw}
+.ar-stamp,.ar-retry{position:absolute;inset:0;z-index:17;display:grid;place-items:center;background:#140c1690}
+.ar-stamp img{position:absolute;width:40%;top:8%;left:26%;rotate:-22deg;filter:grayscale(1) brightness(1.3);animation:ar-hand .55s both;pointer-events:none}
+.ar-stamp button,.ar-award>i{position:absolute;top:47%;left:47%;border-radius:50%;width:6.5cqw;aspect-ratio:1;background:radial-gradient(#8e253c,#461124);border:.48cqw double #b98c4f;color:#ffe1a2;font:3cqw Georgia;box-shadow:0 .4cqw #63341f,0 .8cqw 1.2cqw #240a17;cursor:pointer}
+.ar-stamp button:active{translate:0 .4cqw;box-shadow:none}
+.ar-stamp small{position:absolute;top:63%;color:#fae3ba;font-size:1.2cqw}
+.ar-award>i{top:-2.8cqw;left:44%;width:4.8cqw;display:grid;place-items:center;line-height:1}
+.ar-stage .ar-award{background:#674049;outline-color:#d6a957}
+.ar-stage .power-seals span:nth-child(3) svg{background:#781d32}
+.ar-opening,.ar-curtain{display:flex;z-index:16;pointer-events:none}
+.ar-opening i,.ar-curtain i{width:50%;background:repeating-linear-gradient(97deg,#310c1b,#7e2539 13%,#471222 21%);border-right:3px solid #b77a4f;animation:ar-curtain 1.2s .2s both}
+.ar-opening i+i,.ar-curtain i+i{scale:-1 1}
+.ar-curtain i{animation:ar-curtain .8s reverse both}
+.ar-stage.joining .ar-canvas{animation:ar-join .83s both}
+.ar-stage.imprinting .ar-papers{animation:ar-shake .24s both}
+.ar-door{position:absolute;left:87.5%;top:60%;width:8.3%;height:20.8%;border-radius:50% 50% 0 0;border:3px double #be9150;background:radial-gradient(ellipse,#f5c77c59,#72293b85 65%,#110d1a 98%);box-shadow:0 0 2cqw #fbd19985;animation:ar-hand .9s both}
+.ar-retry button,.ar-error{color:#fff0c8;background:#562531;border:1px solid #bd9562;padding:.55em 1em;cursor:pointer}
+.ar-error{position:absolute;z-index:19;bottom:3%;right:2%;font-size:1.05cqw}
+.ar-stage .bk-guide{z-index:7;pointer-events:none}
+.ar-stage .bk-guide .bk-speech{z-index:20}
+.ar-stage[data-paused=true] *, .ar-stage[data-mode=deny] .ar-picture *,.ar-stage[data-mode=insert] .ar-picture *{animation-play-state:paused!important}
+.reduced-effects .ar-stage *{animation-duration:.01ms!important;animation-delay:0ms!important}
+@keyframes ar-curtain{to{translate:-105% 0}}
+@keyframes ar-title{0%,100%{opacity:0}22%,65%{opacity:1}}
+@keyframes ar-tear{from{opacity:0;clip-path:polygon(0 0,9% 4%,7% 100%,0 100%)}}
+@keyframes ar-snap{from{stroke:#ffa16c;stroke-width:5;transform:translateY(-8px)}}
+@keyframes ar-wing{0%{opacity:0}30%{opacity:.55}100%{opacity:.8;transform:translateY(1.5cqw) rotate(8deg)}}
+@keyframes ar-collapse{0%{opacity:0;scale:1 .12}100%{opacity:1;scale:1 1}}
+@keyframes ar-splinters{from{opacity:.65}to{opacity:0;translate:0 26%}}
+@keyframes ar-hand{from{opacity:0;translate:0 -1.2cqw}}
+@keyframes ar-companions{0%{translate:-3cqw 0}45%{translate:.7cqw 0}78%{translate:1.6cqw 0}100%{translate:2.4cqw 0;opacity:.6}}
+@keyframes ar-depart{to{translate:6.8cqw 0;opacity:0}}
+@keyframes ar-defeat{to{scale:1 .1;opacity:0}}
+@keyframes ar-echo{0%,100%{opacity:0;translate:0 1cqw}35%,60%{opacity:1;translate:0 0}}
+@keyframes ar-old{0%,24%{opacity:1}78%,100%{opacity:0;filter:blur(6px)}}
+@keyframes ar-final{to{opacity:0;scale:.22;translate:2cqw 7cqw}}
+@keyframes ar-shake{25%{translate:-.45cqw 0}75%{translate:.4cqw 0}}
+@keyframes ar-join{45%{filter:contrast(1.23) brightness(.4)}}
+.ar-still-hand{position:absolute;left:34%;width:11%;height:27%;object-fit:contain;top:14%;opacity:.78;transform:rotate(11deg)}
+.ar-stage[data-phase=entrance] .ar-canvas{animation:ar-lights 1.5s both}
+@keyframes ar-lights{0%{filter:brightness(.26)}52%{filter:brightness(.73)}100%{filter:brightness(1)}}
+.ar-fragments{position:absolute;inset:0;z-index:1;pointer-events:none}
+.ar-fragments i{position:absolute;inset:0;background:url('/assets/prologue/dungeon-v2/altar.webp') center/100% 100%;transform-origin:53% 58%;animation:ar-falling-paper 1.18s calc(var(--piece) * .036s) ease-in both}
+.ar-joining{position:absolute;z-index:6;width:9%;height:21%;translate:-50% -70%;pointer-events:none;isolation:isolate}
+.ar-joining img{position:absolute;width:52%;height:100%;bottom:0;object-fit:contain}
+.ar-joining img:first-child{right:18%;animation:ar-receive .85s both}
+.ar-joining img+i,.ar-joining img+img{left:0;filter:brightness(.2) contrast(1.6);animation:ar-ink-join .84s both}
+@keyframes ar-falling-paper{0%,15%{opacity:1}72%{opacity:.86}100%{opacity:0;translate:var(--sway) 28%;scale:1 .22;rotate:5deg}}
+@keyframes ar-ink-join{8%{opacity:.96}68%{opacity:.72;filter:brightness(.06) blur(1px)}100%{translate:70% 18%;scale:.4 .8;opacity:0;filter:blur(6px)}}
+@keyframes ar-receive{0%,20%{filter:brightness(.65)}90%{filter:brightness(1.3)}}
+.ar-actor{position:absolute;z-index:5;left:18.75%;top:79.45%;pointer-events:none;filter:drop-shadow(0 1px 2px #1a1526)}
+.ar-actor img{display:block;width:100%;height:100%;object-fit:fill}
+.ar-stage[data-mode=deny] .ar-actor{filter:grayscale(1) brightness(.85) drop-shadow(0 1px 2px #1a1526)}
+.ar-lids{position:absolute;inset:0;width:100%;height:100%;fill:#a98d68;stroke:#57412e;stroke-width:1.15}
+.ar-bound-oath{position:absolute;left:43.1%;top:47.5%;width:20%;color:#674534;text-align:center;font-size:1cqw;rotate:1deg;line-height:1.31}
+.ar-bound-oath p{margin:.07em}
+.ar-stage .ar-award img:first-child{filter:grayscale(.88) brightness(1.34) drop-shadow(0 3px 4px #100805)}

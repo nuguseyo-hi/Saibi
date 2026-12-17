@@ -217,6 +217,12 @@
         "ending": "장면"
       },
       {
+        "id": "return_awake",
+        "speaker": "player",
+        "text": "차가운 폐허에서 눈을 떴다. 금빛 머리칼이 뺨에 닿았다. 손을 펴자, 사도의 손이 내 뜻대로 움직였다.",
+        "next": "name"
+      },
+      {
         "id": "return_0",
         "speaker": "inquisitor",
         "text": "……이제야 알겠습니다.",
@@ -584,6 +590,10 @@
     "village": {
       "scene": "village",
       "mode": "village"
+    },
+    "return_awake": {
+      "scene": "ruins",
+      "mode": "dialogue"
     }
   },
   "keywords": [
@@ -602,6 +612,10 @@
     {
       "id": "betrayal",
       "label": "배신"
+    },
+    {
+      "id": "darkness",
+      "label": "어둠"
     },
     {
       "id": "merit",
