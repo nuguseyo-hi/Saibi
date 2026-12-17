@@ -1,25 +1,25 @@
-name: Tower memory caption layout QA
+name: Verify live tower caption
 on:
   push:
     branches: [verify-overhead-tower-caption]
 jobs:
-  qa:
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 9e6304bc60b17ff444fcc222c90d34c3287eecdc
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm ci
-      - run: npm test
-      - run: npm run build -- --base=/Saibi/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tower-caption-pages
-          path: |
-            dist/index.html
-            dist/assets/*.js
-            dist/assets/*.css
-          if-no-files-found: error
+      - name: Verify live Pages HTML and caption stylesheet
+        shell: bash
+        run: |
+          set -eu
+          origin=https://nuguseyo-hi.github.io/Saibi
+          for attempt in {1..30}; do
+            if curl -fsSL --max-time 5 "$origin/?release=26ad73c-attempt-$attempt" -o /tmp/saibi-index.html &&
+               grep -q 'index-DBoFQ-3n.js' /tmp/saibi-index.html &&
+               curl -fsSL --max-time 5 "$origin/assets/PrologueApp-BUKuH36U.css" -o /tmp/saibi-caption.css &&
+               echo '3e883b8a83e71da51221ee9823820abb22df9be8dfa1021209420891066f4706  /tmp/saibi-caption.css' | sha256sum -c -; then
+              echo 'Live Pages serves the approved tower memory caption release.'
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
