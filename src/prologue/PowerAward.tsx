@@ -2,7 +2,7 @@ import lessons from '../content/powerLessons.json';
 import { fields } from '../domain/validation';
 import { powers } from './DungeonHud';
 
-const order = {insert:0, denial:1, swap:2, seal:3};
+const order = {insert:0, denial:1, seal:2};
 for (const key of Object.keys(order) as (keyof typeof order)[])
   fields(lessons[key], ['line','keys','left','word','right'], key);
 
@@ -30,12 +30,10 @@ export function PowerAward({kind, close}: {kind:keyof typeof order; close:()=>vo
       <span>{lesson.line}</span><kbd>{lesson.keys}　◇</kbd>
     </span>
   </button>;
-  return <button className="power-award lesson" data-kind={kind} onClick={close}>
-    <img alt="" src={import.meta.env.BASE_URL+'assets/prologue/hand.svg'}/>
-    <small>권능 습득</small><strong>{['Ⅰ','Ⅱ','Ⅲ','Ⅳ'][i]}. {powers[i][0]}</strong>
-    <div className="power-sample">{kind==='swap'?<div>{lesson.left}</div>:lesson.left} <b>{lesson.word}</b> {kind==='swap'?<b>{lesson.right}</b>:lesson.right}
-      {kind==='seal' && <svg viewBox="0 0 24 24"><path d={powers[i][1]}/></svg>}
-    </div>
-    <div>{lesson.line}</div><kbd>{lesson.keys}　◇</kbd>
+  return <button className="power-award lesson ar-award" data-kind={kind} onClick={close}>
+    <img alt="" src={import.meta.env.BASE_URL+'assets/prologue/theatre-v2/hand-r.webp'}/>
+    <i aria-hidden="true">✥</i>
+    <small>권능 습득</small><strong>Ⅲ. {powers[i][0]}</strong>
+    <div>{lesson.line}</div><kbd>{lesson.keys}</kbd>
   </button>;
 }

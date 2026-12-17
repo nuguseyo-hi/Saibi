@@ -1,3 +1,4 @@
+import {engravedRite,migrateRite,riteChange,riteDamage,riteSafe,validRite,type AltarRite,type RiteAction,type RiteFrame} from './altarRite.ts';
 import {advanceChapel,chapelRealm,DOOR,freshLastChapel,nearChapelDoor,nearChapelMemory,paperStairs,queueChapel,safeChapelPoint,toggleChapel,validLastChapel,type ChapelCue,type ChapelWord,type LastChapelSave} from './lastChapel.ts';
 import {editTower,memoryLength,newTower,validTower,type TowerCue,type TowerSave,type TowerWord} from './bellTower.ts';
 import {firstLesson,validLesson,editLesson,gateFree,type Lesson,type Word} from './vestibule.ts';
@@ -28,7 +29,7 @@ import type { CorridorState, CorridorSlot } from './corridor.ts';
 import { checkpointIndex,firstStop,lastStop } from './backstage.ts';
 export const PROLOGUE_SAVE_KEY='saibi.prologue.v1';
 export interface PrologueState {
- lastChapel?:LastChapelSave; tower?:TowerSave; lesson?:Lesson; backstage?:string; forest?:ForestPhase;
+ altarRite?:AltarRite; lastChapel?:LastChapelSave; tower?:TowerSave; lesson?:Lesson; backstage?:string; forest?:ForestPhase;
  phase:'story'|'dungeon'|'core'|'village'|'church';nodeId:string;guard:number;questions:string[];keywords:string[];
  altarStrokes:AltarInk;altar:AltarBossState;altarCue:{id:keyof typeof altarBoss.narration;index:number}|null;chapel:ChapelState;corridor:CorridorState;ink:InkState;environment:EnvironmentState;dungeon:DungeonProgress;events:string[];editResult:EditResult|null;resistance:number;
  name:string;
@@ -80,6 +81,9 @@ export function decodePrologue(raw:string):PrologueState {
  if(Object.hasOwn(s,'lesson')&&(!validLesson(s.lesson)||s.phase!=='dungeon'||!record(s.dungeon)||s.dungeon.roomId!=='chapel'||s.cue))throw new Error('잘못된 예배당 기억');
  if(Object.hasOwn(s,'tower')&&(!validTower(s.tower)||(s.tower.completed?!!s.lesson:!record(s.lesson)||s.lesson.stage!=='passed')))throw new Error('잘못된 종탑 저장');
  if(s.lastChapel!==undefined&&(!validLastChapel(s.lastChapel)||!s.lastChapel.done&&(s.phase!=='dungeon'||d.roomId!=='chapel'||s.lesson||s.cue)))throw new Error('잘못된 예배당 심층 저장');
+ if(s.altarRite!==undefined&&(!validRite(s.altarRite)||d.roomId!=='altar'||
+  (s.altarRite.phase!=='returned'&&s.phase!=='dungeon')||
+  engravedRite(s.altarRite)!==(s.editResult!==null)))throw new Error('잘못된 제단 각인 저장');
  const decoded=s as unknown as PrologueState;
  if(!decoded.lastChapel&&decoded.tower?.completed&&decoded.phase==='dungeon'&&decoded.dungeon.roomId==='chapel'&&!decoded.cue)decoded.lastChapel=freshLastChapel();
  if(!['first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))){
@@ -101,7 +105,7 @@ export function decodePrologue(raw:string):PrologueState {
  }
  if(!current){const past=decoded.dungeon.roomId==='altar'||decoded.completed;decoded.chapel={collected:past,inserted:past};decoded.ink.chapel=null;decoded.environment=projectInk(decoded.ink,decoded.environment,decoded.corridor,decoded.chapel);if(decoded.dungeon.roomId==='chapel')decoded.dungeon.position={...dungeon.rooms.find(r=>r.id===decoded.dungeon.roomId)!.start};if(decoded.cue?.id==='seal')decoded.cue={id:'chapel_intro',index:0};}
  if(!bossCurrent){const done=!!decoded.editResult;decoded.altar=done?{light1Off:true,light2Off:true,reason1:true,reason2:true,torn:true,inserted:true,possessed:true}:emptyAltar();decoded.altarCue=done?null:{id:'intro',index:0};if(done)decoded.playableId='inquisitor';if(!done&&decoded.dungeon.roomId==='altar'){decoded.phase='dungeon';decoded.cue=null;decoded.environment.identity='sealed';decoded.resistance=0;decoded.ink.altar=null;decoded.dungeon.position={...dungeon.rooms.find(r=>r.id===decoded.dungeon.roomId)!.start};}}
- if(bossCurrent&&(decoded.altar.possessed!==(decoded.editResult!==null)||decoded.environment.identity!==(decoded.altar.possessed?'rewritten':decoded.altar.inserted?'placed':decoded.altar.torn?'unsealed':'sealed')))throw new Error('제단 정체성 불일치');
+ if(bossCurrent&&!decoded.altarRite&&(decoded.altar.possessed!==(decoded.editResult!==null)||decoded.environment.identity!==(decoded.altar.possessed?'rewritten':decoded.altar.inserted?'placed':decoded.altar.torn?'unsealed':'sealed')))throw new Error('제단 정체성 불일치');
  if(!inkCurrent||legacyGeometry)decoded.altarStrokes={light1:decoded.altar.light1Off?altarInkAcross('light1'):altarInkPark('light1'),light2:decoded.altar.light2Off?altarInkAcross('light2'):altarInkPark('light2')};
  if(decoded.altar.light1Off!==altarInkOff('light1',decoded.altarStrokes.light1)||decoded.altar.light2Off!==altarInkOff('light2',decoded.altarStrokes.light2))throw new Error('제단 취소선과 조명 불일치');
  if(legacyGeometry)decoded.dungeon.position={...dungeon.rooms.find(r=>r.id===decoded.dungeon.roomId)!.start};
@@ -120,8 +124,8 @@ export function decodePrologue(raw:string):PrologueState {
  return decoded;
 }
 /** Removing a floor returns the observer to the nearest surviving edge, not a distant spawn. */
-export function safeRealmPosition(p:Pick<PrologueState,'ink'|'environment'|'corridor'|'chapel'|'altar'>,point:Point,roomId:string):Point {
- if(roomId==='altar')return altarSafe(point,p.altar);
+export function safeRealmPosition(p:Pick<PrologueState,'ink'|'environment'|'corridor'|'chapel'|'altar'|'altarRite'>,point:Point,roomId:string):Point {
+ if(roomId==='altar')return p.altarRite?riteSafe(point,p.altarRite):altarSafe(point,p.altar);
  const env=roomEnvironment(roomId,p.ink,p.environment,p.corridor,p.chapel),safe=safeSidePosition(point,roomId,env);
  if(Math.abs(safe.x-point.x)<1)return safe;
  const choices=surfaces(roomId,env).map(r=>({x:Math.max(r.x+physics.bodyWidth/2+4,Math.min(r.x+r.w-physics.bodyWidth/2-4,point.x)),y:r.y-physics.bodyHeight/2})).sort((a,b)=>Math.hypot(a.x-point.x,a.y-point.y)-Math.hypot(b.x-point.x,b.y-point.y));
@@ -147,6 +151,7 @@ export function createPrologueStore(storage?:StorageLike) {
   forestAct:(slot:number,word:string,pos:Point)=>void;
   acceptInsert:()=>void; finishDemo:()=>void; markLanding:(id:string)=>void; openCurtain:()=>void;
   learnDenial:(position:Point)=>void;
+  enterRite:()=>void; riteAct:(action:RiteAction,position:Point)=>void; riteHit:(position:Point,frame:RiteFrame,now:number)=>void;
   altarEditInk:(id:AltarLightId,stroke:InkStroke,position:Point)=>string|null;
   altarAct:(id:AltarAction,position:Point,remove?:boolean)=>string|null;altarNext:()=>void;altarHit:(position:Point,elapsed:number,now:number)=>void;
   editCorridor:(slot:CorridorSlot,word:string|null,position:Point)=>string|null;
@@ -260,7 +265,7 @@ export function createPrologueStore(storage?:StorageLike) {
    lastChapelInspect:point=>{
     const p=get().progress,room=p.lastChapel;
     if(!room||room.done||room.inspected||room.dialogue.length||!nearChapelMemory(room,point))return;
-    change({...p,lastChapel:{...room,...safeChapelPoint(room,point,paperStairs.length),inspected:true}});
+    change({...p,keywords:event(p.keywords,'darkness'),lastChapel:{...room,...safeChapelPoint(room,point,paperStairs.length),inspected:true}});
    },
    lastChapelExit:point=>{
     const p=get().progress,room=p.lastChapel;
@@ -303,8 +308,43 @@ export function createPrologueStore(storage?:StorageLike) {
     if(p.phase!=='dungeon'||p.dungeon.roomId!=='chapel'||p.cue||!p.dungeon.stability||knowsDenial(p)||!atLightGate(position))return;
     change({...p,cue:{id:'chapel_denial',index:0},dungeon:{...p.dungeon,position:safeRealmPosition(p,position,'chapel')}});
    },
+   enterRite:()=>{
+    const p=get().progress;
+    if(p.altarRite||p.dungeon.roomId!=='altar'||p.phase!=='dungeon'||p.cue)return;
+    const altarRite=migrateRite(p.altar);
+    const position=p.altar.reason1||p.altar.possessed?riteSafe(p.dungeon.position,altarRite):riteSafe({x:240,y:528},altarRite);
+    // These are recollections the observer has already crossed. Ready them for older saves as well.
+    const held=['merit','darkness','apostle'].reduce(event,p.keywords);
+    change({...p,keywords:held,altarCue:null,altarRite,dungeon:{...p.dungeon,position}});
+   },
+   riteAct:(action,position)=>{
+    const p=get().progress,r=p.altarRite;
+    if(!r||p.phase!=='dungeon'||p.dungeon.roomId!=='altar'||p.cue||p.dungeon.stability===0)return;
+    if(action.type==='insert'&&action.word!==null&&action.word!=='attack'&&!p.keywords.includes(action.word))return;
+    const altarRite=riteChange(r,action,position);
+    if(altarRite===r)return;
+    const next={...p,altarRite};
+    if(action.type==='collapse')next.events=event(p.events,'engraving');
+    if(action.type==='stamp'){
+     next.editResult=commitDraft(altarIdentityEvent,{identity:'apostle'},'first-identity').result;
+     next.environment={...p.environment,identity:'rewritten'};
+     next.events=event(p.events,'identity_committed');
+    }
+    if(action.type==='handoff'){
+     next.altar={...p.altar,reason1:true,reason2:true,torn:true,inserted:true,possessed:true};
+     next.playableId='inquisitor';
+    }
+    if(action.type==='exit'){change(move(next,'return_awake'));return;}
+    change(next);
+   },
+   riteHit:(position,frame,now)=>{
+    const p=get().progress,r=p.altarRite;
+    if(!r||p.phase!=='dungeon'||p.dungeon.roomId!=='altar'||p.cue||r.phase!=='fight'||r.cue||
+     p.dungeon.stability===0||!Number.isFinite(now)||now-p.dungeon.lastHitAt<1000||!riteDamage(frame,position))return;
+    change({...p,dungeon:{...p.dungeon,stability:p.dungeon.stability-1,lastHitAt:now}});
+   },
    altarEditInk:(id,stroke,position)=>{
-    const p=get().progress;if(p.phase!=='dungeon'||p.dungeon.roomId!=='altar'||p.cue||p.altarCue||p.dungeon.stability===0)return null;
+    const p=get().progress;if(p.phase!=='dungeon'||p.dungeon.roomId!=='altar'||p.altarRite||p.cue||p.altarCue||p.dungeon.stability===0)return null;
     if(!['light1','light2'].includes(id)||!altarNear(id,position,p.altar))return altarBoss.ui.tooFar;
     if(p.altar.possessed)return altarBoss.ui.locked;if(p.altar.torn)return altarBoss.ui.restoreBelief;if(id==='light2'&&!p.altar.reason1)return altarBoss.ui.firstReason;
     if(!validAltarStroke(stroke,id))return altarBoss.ui.inkInvalid;
@@ -313,7 +353,7 @@ export function createPrologueStore(storage?:StorageLike) {
     change({...p,altar,altarStrokes:{...p.altarStrokes,[id]:structuredClone(stroke)},dungeon:{...p.dungeon,position:altarSafe(position,altar)}});return null;
    },
    altarAct:(id,position,remove=false)=>{
-    const p=get().progress;if(p.phase!=='dungeon'||p.dungeon.roomId!=='altar'||p.cue||p.altarCue||p.dungeon.stability===0)return null;
+    const p=get().progress;if(p.phase!=='dungeon'||p.dungeon.roomId!=='altar'||p.altarRite||p.cue||p.altarCue||p.dungeon.stability===0)return null;
     if(!altarNear(id,position,p.altar))return altarBoss.ui.tooFar;
     if(id==='light1'||id==='light2')return altarBoss.ui.inkHint;
     if(id==='exit'){if(!p.altar.possessed)return p.altar.inserted?altarBoss.ui.takeHand:altarBoss.ui.needIdentity;change(move(p,'return_0'));return null;}
@@ -325,7 +365,7 @@ export function createPrologueStore(storage?:StorageLike) {
     change(next);return null;
    },
    altarNext:()=>{const p=get().progress,c=p.altarCue;if(p.phase!=='dungeon'||p.dungeon.roomId!=='altar'||!c)return;change({...p,altarCue:c.index+1<altarBoss.narration[c.id].length?{...c,index:c.index+1}:null});},
-   altarHit:(position,elapsed,now)=>{const p=get().progress;if(p.phase!=='dungeon'||p.dungeon.roomId!=='altar'||p.cue||p.altarCue||p.dungeon.stability===0||!Number.isFinite(now)||!Number.isFinite(elapsed)||elapsed<0||now-p.dungeon.lastHitAt<1000||!altarDamage(p.altar,position,elapsed))return;change({...p,dungeon:{...p.dungeon,stability:Math.max(0,p.dungeon.stability-1),lastHitAt:now}});},
+   altarHit:(position,elapsed,now)=>{const p=get().progress;if(p.phase!=='dungeon'||p.dungeon.roomId!=='altar'||p.altarRite||p.cue||p.altarCue||p.dungeon.stability===0||!Number.isFinite(now)||!Number.isFinite(elapsed)||elapsed<0||now-p.dungeon.lastHitAt<1000||!altarDamage(p.altar,position,elapsed))return;change({...p,dungeon:{...p.dungeon,stability:Math.max(0,p.dungeon.stability-1),lastHitAt:now}});},
    editCorridor:(slot,word,position)=>{
     const p=get().progress,id=slot==='bridge'?'trust_bridge':'betrayal_door';
     const reachBack=word===null&&slot==='bridge'&&(!!near('betrayal_memory',position)||!!near('betrayal_door',position));

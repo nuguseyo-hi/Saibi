@@ -70,21 +70,22 @@ export class AngelAttack {
   this.dust=scene.add.graphics().setDepth(9);
   this.threads=scene.add.graphics().setDepth(6);
  }
- draw(frame:AttackFrame,elapsed:number,column:boolean,reduced:boolean){
+ draw(frame:AttackFrame,elapsed:number,column:boolean,reduced:boolean,timing?:{age:number;active:number;harmless:boolean}){
   const {rect:r,phase}=frame;
   this.dust.clear();this.threads.clear();
-  const t=(elapsed-warmupMs)%(warningMs+activeMs+restMs)-warningMs;
+  const t=timing?.age??(elapsed-warmupMs)%(warningMs+activeMs+restMs)-warningMs;
+  const active=timing?.active??activeMs;
   const rest=phase==='rest',hit=phase==='strike';
-  const release=clamp((t-activeMs)/420);
+  const release=clamp((t-active)/420);
   const visible=!!r&&(!rest||(!reduced&&release<1));
   this.hand.setVisible(visible&&!column);this.shadow.setVisible(visible&&!column);
   this.dial.setVisible(visible);this.flare.setVisible(visible);this.beam.setVisible(visible);
   if(!visible||!r)return;
   const x=r.x+r.w/2,y=FLOOR_Y,p=frame.progress;
-  const fade=1-release,burst=hit&&!reduced?1-t/activeMs:0;
-  const glow=hit?1:rest?fade*.45:.26+.55*p;
+  const fade=1-release,burst=hit&&!reduced?1-t/active:0;
+  const glow=timing?.harmless?.37:hit?1:rest?fade*.45:.26+.55*p;
   this.dial.setPosition(x,y-3).setDisplaySize(r.w,40+glow*12).setAlpha(fade);
-  this.beam.setDepth(column?7.6:6).setPosition(x,y).setDisplaySize(r.w,r.h).setAlpha(hit?(reduced ? .40 : (column ? .54 : .76)+burst*.22):glow*.36);
+  this.beam.setTint(timing?.harmless?0xd4c0ae:0xffffff).setDepth(column?7.6:6).setPosition(x,y).setDisplaySize(r.w,r.h).setAlpha(hit?(reduced ? .40 : (column ? .54 : .76)+burst*.22):glow*.36);
   this.flare.setPosition(x,y-4).setDisplaySize(r.w*(1.15+burst),52+burst*130).setAlpha(glow);
   if(!column){
    // The wrist hangs from two threads, lifts in anticipation, then lands on the first active frame.
