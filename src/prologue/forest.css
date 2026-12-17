@@ -74,3 +74,18 @@
 .unlocked .arch-seal{transform-origin:94px 161px;opacity:0;animation:gate-release .55s ease-in both}
 @keyframes gate-light{from{opacity:0}65%{opacity:1;filter:blur(32px) brightness(1.6)}}
 @keyframes gate-release{from{opacity:1}to{opacity:0;transform:scale(1.55,.12)}}
+
+/* The memory uses the same paper figures, with the acting tied to the written facts. */
+.forest-remembrance .memory-figure{
+ transform-box:fill-box;transform-origin:50% 100%;
+ filter:sepia(.7) brightness(.75) drop-shadow(0 2px 2px #171218b0);
+ transition:transform .58s ease,opacity .58s ease
+}
+.forest-remembrance .memory-cord{opacity:.5;transition:opacity .48s}
+.forest-remembrance.confidant[data-trusted=true] .memory-figure{transform:translateX(27px) rotate(11deg);filter:sepia(.62) brightness(.94) drop-shadow(0 2px 2px #171218b0)}
+.forest-remembrance.witness[data-claimed=true] .memory-figure{transform:translateX(86px) rotate(-6deg);opacity:.67}
+.forest-remembrance.witness[data-claimed=true] .memory-cord{opacity:.19}
+.forest-remembrance .memory-merit{animation:forest-merit-light .72s both;filter:drop-shadow(0 0 4px #d4b16e)}
+.woods.quiet .forest-remembrance *{transition:none;animation:none}
+.woods.stopped .forest-remembrance *{transition:none}
+@keyframes forest-merit-light{from{opacity:.08}45%{opacity:1;filter:drop-shadow(0 0 9px #efd49d)}}

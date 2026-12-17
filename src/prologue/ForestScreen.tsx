@@ -33,8 +33,11 @@ export function ForestScreen({phase,store,reduced,onTitle,toggleEffects}:Dungeon
  const gate=phase==='gate'||opened;
  const title=f.titles[gate?3:pair?2:climb?1:0];
  const lines=gate?[4]:pair?[2,3]:[phase==='call'?0:1];
- const delay=battle?(reduced?300:1750):0;
- const waiting=elapsed<delay;
+ const delay=climb&&battle?(reduced?300:1750):0;
+ const waiting=climb&&elapsed<delay;
+ const memoryActors=pair&&!gate;
+ const trusted=phase==='trust'||phase==='exit';
+ const claimed=phase==='desire'||phase==='exit';
  const current=slots(phase);
  const index=current.includes(target)?target:current[0];
  const close=inRange(index,r.x,r.y);
@@ -54,7 +57,7 @@ export function ForestScreen({phase,store,reduced,onTitle,toggleEffects}:Dungeon
     select('');return;
    }
   }else if(!collect&&!leave)return;
-  r.keys.clear();if(phase==='attack')setBattle(true)
+  r.keys.clear();setBattle(phase==='attack');
   time(0);show(false);select('');
   const command=opened?'enter':collect?'collect':leave?'leave':value;
   store.getState().forestAct(i,command,{x:r.x,y:r.y});
@@ -85,7 +88,7 @@ export function ForestScreen({phase,store,reduced,onTitle,toggleEffects}:Dungeon
  const speech=opened&&leave?corridor.exit[0]:wrong===3?f.refused:wrong?f.wrong[wrong-1]:climb&&elapsed>delay+1500?elapsed<delay+4100?f.guidance[0]:elapsed<delay+7800?f.guidance[1]:undefined:undefined;
  function next(){warn(wrong===1?2:0);focus()}
  return <section className="side-dungeon bk-room">
- <div className={'bk-host woods '+(climb&&wordX<750?'ascending ':'')+(gate?'forest-gate ':'')+(wrong?'retry ':'')+(reduced?'quiet ':'')+(battle&&climb?'battle ':'')+(paused?'stopped':'')} ref={host} tabIndex={0} role="application" aria-label={title}
+ <div className={'bk-host woods '+(climb&&wordX<750?'ascending ':'')+(gate?'forest-gate ':'')+(wrong?'retry ':'')+(reduced?'quiet ':'')+(waiting?'battle ':'')+(paused?'stopped':'')} ref={host} tabIndex={0} role="application" aria-label={title}
   data-x={Math.round(r.x)} data-y={Math.round(r.y)} data-phase={phase}
   onKeyDown={e=>{
    if(e.altKey||e.metaKey||e.ctrlKey||paused)return;
@@ -127,7 +130,20 @@ export function ForestScreen({phase,store,reduced,onTitle,toggleEffects}:Dungeon
      <g className={'ally a'+i} style={{'--rush':(1050+i*125-r.x+85+i*70)+'px'} as React.CSSProperties}>
       <path d="M0 -620V-120" stroke="#8a2930" strokeWidth="2"/>
       <image href={'/assets/chapter1/standing/'+name+'.webp'} x="-44" y="-130" width="88" height="130" preserveAspectRatio="xMidYMax meet" style={{filter:'sepia(.9) brightness(.62)'}}/>
-      {waiting&&<path className="cut" d="M-45 -157Q110 -128 105 -8Q88 -100 -45 -157" fill="#ffefb7"/>}
+      {waiting&&!reduced&&<path className="cut" d="M-45 -157Q110 -128 105 -8Q88 -100 -45 -157" fill="#ffefb7"/>}
+     </g>
+    </g>)}
+    {memoryActors&&companions.map((name,i)=><g key={name} transform={`translate(${2480+i*104} 560)`}>
+     <g className={'forest-remembrance '+(i?'witness':'confidant')} data-trusted={trusted} data-claimed={claimed}>
+      <path className="memory-cord" d="M0 -560V-122" stroke="#79363c" strokeWidth="1.6" fill="none"/>
+      <g className="memory-figure">
+       <image href={'/assets/chapter1/standing/'+name+'.webp'} x="-44" y="-130" width="88" height="130" preserveAspectRatio="xMidYMax meet"/>
+       {i===1&&claimed&&<g className="memory-merit" transform="translate(23 -62)">
+        <path fill="#7b3637" d="M-7 3L-11 15 0 10 9 15 6 3Z"/>
+        <circle r="8" fill="#785038" stroke="#d1aa6d" strokeWidth="1.4"/>
+        <path fill="#edc788" d="M0 -5L1 -1 5 0 1 1 0 5 -1 1 -5 0 -1 -1Z"/>
+       </g>}
+      </g>
      </g>
     </g>)}
     <g transform={`translate(${r.x} ${r.y}) scale(${r.face} 1) rotate(${!reduced&&r.walking?3*Math.sin(elapsed/65):0})`}>
