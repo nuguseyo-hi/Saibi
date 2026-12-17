@@ -8,7 +8,7 @@ import {ChapelSound} from './lastChapelSound';
 import {stageInput} from './stageInput';
 import {puppetArt} from './sideScroll';
 import {altarBoss,altarStart} from './altarBoss';
-import {anchors,awardedRite,brokenRite,cutRite,insertWords,riteSlotNear,riteSlotOpen,riteText,riteWordNear} from './altarRite';
+import {awardedRite,brokenRite,cutRite,insertWords,riteInteraction,riteSlotNear,riteSlotOpen,riteText,riteWordNear} from './altarRite';
 import type {AltarRite,InsertWord,RiteAction,RiteSlot,RiteWord} from './altarRite';
 import type {AltarScene} from './AltarScene';
 import type {PrologueStore} from './store';
@@ -106,8 +106,10 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
  const actorSprite=useRef<HTMLDivElement>(null);
  const [actor,locate]=useState<Point>(altarStart),[mode,edit]=useState<EditMode>('walk');
  const [paused,pause]=useState(false),[ready,loaded]=useState(false),[failed,fail]=useState(false);
- const [selected,select]=useState<InsertWord|null>(null),[leaving,leave]=useState(false);
- const [imprint,showImprint]=useState(false),[joining,join]=useState(false);
+ const [selected,select]=useState<InsertWord|null>(null);
+ const [transition,setTransition]=useState<{type:'handoff'|'exit';position:Point}|null>(null);
+ const [imprint,showImprint]=useState(false);
+ const joining=transition?.type==='handoff',leaving=transition?.type==='exit';
  const latest=useRef({paused,mode,reduced,leaving,joining});
  latest.current={paused,mode,reduced,leaving,joining};
  const focus=()=>stage.current?.focus();
@@ -150,10 +152,7 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
  };
  const award=room?.phase==='award'&&!room.cue;
  const stampReady=room?.phase==='mission'&&room.mission==='apostle'&&!room.cue&&riteSlotNear('mission',actor);
- const context=room&&!room.cue&&mode==='walk'&&!disabled&&(
-  room.phase==='approach'&&riteSlotNear('mission',actor)?'approach':
-  room.phase==='stamped'&&riteSlotNear('mission',actor)?'hand':
-  room.phase==='possessed'&&Math.abs(actor.x-anchors.exit.x)<=105&&Math.abs(actor.y-anchors.exit.y)<=100?'exit':null);
+ const context=room&&mode==='walk'&&!disabled?riteInteraction(room,actor):null;
  useEffect(()=>{
   const element=canvas.current!,root=stage.current!;
   let disposed=false,game:Phaser.Game|undefined;
@@ -191,15 +190,19 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
  useEffect(()=>{
   if((!leaving&&!joining&&!imprint)||paused)return;
   const timer=setTimeout(()=>{
-   if(leaving){store.getState().riteAct({type:'exit'},scene.current?.position()??altarStart);return;}
-   if(joining){store.getState().riteAct({type:'handoff'},scene.current?.position()??altarStart);join(false);}
+   if(transition){
+    store.getState().riteAct({type:transition.type},transition.position);
+    setTransition(null);
+   }
    if(imprint)showImprint(false);
   },reduced?50:leaving?840:joining?850:750);
   return ()=>clearTimeout(timer);
- },[leaving,joining,imprint,reduced,paused,store]);
+ },[transition,leaving,joining,imprint,reduced,paused,store]);
  function confirm(){
   if(mode!=='stamp'||!stampReady||disabled)return;
-  act({type:'stamp'});changeMode('walk');showImprint(true);
+  act({type:'stamp'});
+  if(store.getState().progress.altarRite?.phase!=='stamped')return;
+  changeMode('walk');showImprint(true);
   try{
    const context=new AudioContext(),osc=context.createOscillator(),amp=context.createGain(),now=context.currentTime;
    osc.type='triangle';osc.frequency.setValueAtTime(93,now);osc.frequency.exponentialRampToValueAtTime(33,now+.16);
@@ -208,9 +211,14 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
   }catch{/* The visual seal also plays without sound. */}
  }
  function interact(){
-  if(context==='approach')act({type:'mission'});
-  if(context==='hand')join(true);
-  if(context==='exit')leave(true);
+  if(disabled||mode!=='walk')return;
+  const live=store.getState().progress.altarRite,position=point();
+  const action=live?riteInteraction(live,position):null;
+  if(action==='mission')store.getState().riteAct({type:action},position);
+  else if(action){
+   scene.current?.clearInput();
+   setTransition({type:action,position});
+  }
   focus();
  }
  const cue=room?.cue,spoken=cue?riteText.dialogue[cue.id][cue.index]:null;
@@ -230,17 +238,17 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
     }
     if(disabled||!room||imprint)return;
     if(award){if(e.code==='Enter'||e.code==='Space'){e.preventDefault();act({type:'award'});focus();}return;}
+    if(e.code==='KeyQ'&&(mode==='deny'||room.phase==='fight'&&(!cue||mode==='insert'))){changeMode(mode==='deny'?'walk':'deny');return;}
+    if(e.code==='KeyW'&&(mode==='insert'||['fight','mission'].includes(room.phase)&&(!cue||mode==='deny'))){changeMode(mode==='insert'?'walk':'insert');return;}
     if(cue){if(['Enter','Space','KeyE'].includes(e.code)){e.preventDefault();act({type:'next'});focus();}return;}
-    if(e.code==='KeyQ'&&(room.phase==='fight'||mode==='deny')){changeMode(mode==='deny'?'walk':'deny');return;}
-    if(e.code==='KeyW'&&['fight','mission'].includes(room.phase)){changeMode(mode==='insert'?'walk':'insert');return;}
     if(e.code==='KeyC'&&stampReady){changeMode('stamp');return;}
     if(e.code==='KeyE'&&mode==='insert'&&currentSlot){setWord(currentSlot);return;}
-    if(e.code==='KeyE'&&context){interact();return;}
+    if(e.code==='KeyE'&&mode==='walk'){interact();return;}
     if(e.code==='KeyR'&&currentSlot&&(mode==='insert'||mode==='walk')){
      act({type:'insert',slot:currentSlot,word:null});focus();return;
     }
-    if(mode==='insert'&&/^Digit[1-7]$/.test(e.code)){select(tray[Number(e.code.at(-1))-1]?.id??null);return;}
-    if(e.code==='Space'){
+    if(mode==='insert'&&/^[1-7]$/.test(e.key)){select(tray[Number(e.key)-1]?.id??null);return;}
+    if(e.code==='Space'&&!(e.target instanceof Element&&e.target.closest('button'))){
      e.preventDefault();
      if(mode==='walk')scene.current?.queueJump();
     }
@@ -277,7 +285,7 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
      {cue?<button onClick={()=>{act({type:'next'});focus();}}><kbd>Enter</kbd> 다음 ◇</button>:
       mode==='deny'?'클릭 부정 · 해제　 Q 돌아가기':
       mode==='insert'?'숫자 선택　 E 삽입　 R 회수　 W 닫기':
-      context?<button onClick={interact}><kbd>E</kbd> {context==='exit'?'문 열기':context==='hand'?'손을 잡는다':'사도에게 다가가기'}</button>:
+      context?<button onClick={interact}><kbd>E</kbd> {context==='exit'?'문 열기':context==='handoff'?'손을 잡는다':'사도에게 다가가기'}</button>:
       stampReady?<button onClick={()=>changeMode('stamp')}><kbd>C</kbd> 사명 각인</button>:
       room.phase==='fight'?'Q 부정　 W 삽입':room.phase==='mission'?'W 삽입':null}
     </div>}

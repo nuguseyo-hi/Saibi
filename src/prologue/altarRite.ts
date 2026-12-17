@@ -70,6 +70,14 @@ export function riteAttacks(r:AltarRite){
   tracksHand:!words.includes('lies'),tracksLight:!words.includes('shadow'),narrow:words.includes('radiant')};
 }
 export const riteSlotNear=(slot:RiteSlot,p:Point)=>near(p,anchors[slot].x,anchors[slot].y,slot==='mission'?137:202,slot==='mission'?55:140);
+export function riteInteraction(r:AltarRite,p:Point):'mission'|'handoff'|'exit'|null{
+ if(r.cue)return null;
+ if(r.phase==='possessed'&&near(p,anchors.exit.x,anchors.exit.y,107,100))return 'exit';
+ if(!riteSlotNear('mission',p))return null;
+ if(r.phase==='approach')return 'mission';
+ if(r.phase==='stamped')return 'handoff';
+ return null;
+}
 export function riteWordNear(word:RiteWord,p:Point){
  if(word==='never'||word==='betrayalClaim')return riteSlotNear('left',p);
  if(word==='sunClaim')return riteSlotNear('right',p);
@@ -99,10 +107,10 @@ export function riteChange(r:AltarRite,action:RiteAction,p:Point):AltarRite{
  case 'inspect':return r.phase==='fight'&&riteSlotNear(action.side,p)?narrate(r,action.side==='left'?'leftVisit':'rightVisit'):r;
  case 'collapse':return r.phase==='collapse'?narrate({...r,phase:'award'},'gift'):r;
  case 'award':return r.phase==='award'?{...r,phase:'approach'}:r;
- case 'mission':return r.phase==='approach'&&riteSlotNear('mission',p)?narrate({...r,phase:'mission'},'mission'):r;
+ case 'mission':return riteInteraction(r,p)==='mission'?narrate({...r,phase:'mission'},'mission'):r;
  case 'stamp':return r.phase==='mission'&&r.mission==='apostle'&&riteSlotNear('mission',p)?narrate({...r,phase:'stamped'},'stamp'):r;
- case 'handoff':return r.phase==='stamped'&&riteSlotNear('mission',p)?narrate({...r,phase:'possessed'},'handoff'):r;
- case 'exit':return r.phase==='possessed'&&near(p,anchors.exit.x,anchors.exit.y,107,100)?{...r,phase:'returned'}:r;
+ case 'handoff':return riteInteraction(r,p)==='handoff'?narrate({...r,phase:'possessed'},'handoff'):r;
+ case 'exit':return riteInteraction(r,p)==='exit'?{...r,phase:'returned'}:r;
  case 'deny':{
   const {word}=action,cuts=cutRite(r);
   if(r.phase!=='fight'||!member(riteWords,word)||!riteWordNear(word,p)||
