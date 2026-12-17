@@ -11,12 +11,13 @@ Object.assign(legacy.state.dungeon,{roomId:'chapel',position:{x:180,y:570}});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 try{
  const page=await browser.newPage({viewport:{width:1400,height:910}});
+ page.setDefaultTimeout(20000);
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.addInitScript(({key,json})=>{if(!localStorage.getItem(key))localStorage.setItem(key,json);},{key:PROLOGUE_SAVE_KEY,json:JSON.stringify(legacy)});
  await page.goto('http://127.0.0.1:5173/');
- const resume=()=>page.getByRole('button',{name:/이어서|이어하기|계속하기/}).first().click();
- await resume();
+ if(await page.getByRole('button',{name:'이어하기',exact:true}).count())await page.getByRole('button',{name:'이어하기',exact:true}).click();
+ console.log('Loaded legacy save at',page.url());
  const vestibule=page.locator('.nave');
  await vestibule.waitFor();
  if(await page.getByRole('button',{name:/Enter.*다음/}).count())await page.keyboard.press('Enter');
@@ -41,6 +42,9 @@ try{
  await walk(1050,1210);
  await page.keyboard.press('q');
  await page.locator('.tower-host[data-gray=true]').waitFor();
+ const grayX=await host.getAttribute('data-x');
+ await page.keyboard.down('d');await page.waitForTimeout(250);await page.keyboard.up('d');
+ assert.equal(await host.getAttribute('data-x'),grayX);
  await page.screenshot({path:'/tmp/tower-bell.png'});
  const large=page.getByRole('button',{name:'거대한',exact:true});
  await large.click();
@@ -53,6 +57,7 @@ try{
  await walk(3030,3190);
  assert.equal(await page.locator('.tower-worshipper.awake:not(.guard)').count(),0);
  await page.screenshot({path:'/tmp/tower-prayer.png'});
+ await page.keyboard.down('a');await untilX(2840,2940);await page.keyboard.up('a');
  await walk(4740,4890);
  await page.keyboard.press('q');
  await page.getByRole('button',{name:'신도들',exact:true}).click();
@@ -67,6 +72,7 @@ try{
  for(let i=0;i<11;i++)await talk().click();
  await host.focus();await page.keyboard.down('d');
  await page.locator('.phaser-host').waitFor();
+ assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).state.tower.completed,PROLOGUE_SAVE_KEY),true);
  await page.keyboard.up('d');
  assert.deepEqual(errors,[]);
  console.log('Legacy gate entry, Space, first ring, gray edits, silent worshippers, exit restoration, memory and chapel handoff passed.');
