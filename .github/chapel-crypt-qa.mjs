@@ -6,7 +6,7 @@ import {freshLastChapel,UPPER} from '../src/prologue/lastChapel.ts';
 const data=new Map();
 createPrologueStore({getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}).getState().start();
 const save=JSON.parse(data.get(PROLOGUE_SAVE_KEY));
-Object.assign(save.state,{phase:'dungeon',guard:0,cue:null,lesson:{stage:'passed',erased:['faith'],shortcut:true},
+Object.assign(save.state,{phase:'dungeon',guard:0,cue:null,
  lastChapel:{...freshLastChapel(),x:1350,y:UPPER,seen:['arrival']}});
 Object.assign(save.state.dungeon,{roomId:'chapel',position:{x:180,y:570}});
 const browser=await chromium.launch({headless:true,args:['--disable-webgl']});
