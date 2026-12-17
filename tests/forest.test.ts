@@ -30,7 +30,15 @@ test('forest gates combat and collection, preserves each solved sentence on relo
  act(3,'merit',2570,560,'desire');
  act(2,'sun',2570,560,'desire');
  act(2,'companion',2570,560,'exit');
- act(-1,'leave',3000,560,'done');
+ act(-1,'leave',3000,560,'gate');
+ act(4,'merit',3000,560,'gate');
+ act(4,'betrayal',2600,560,'gate');
+ act(4,'betrayal',3000,560,'opened');
+ act(-1,'enter',3000,560,'done');
+ const restored=createPrologueStore(storage).getState().progress;
+ assert.equal(restored.dungeon.roomId,'chapel');
+ assert.equal(restored.corridor.doorWord,'betrayal');
+ assert.equal(restored.cue?.id,'chapel_intro');
  const save=JSON.parse(values.get(PROLOGUE_SAVE_KEY)!);
  save.state.forest='invalid';
  assert.throws(()=>decodePrologue(JSON.stringify(save)));

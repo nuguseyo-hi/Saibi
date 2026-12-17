@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {forest as f,ForestWalk,memory,memoryView,atMemory,platforms,slots,inRange,answers,type ForestPhase} from './forest';
+import {forest as f,ForestWalk,memory,memoryView,atGate,atMemory,platforms,slots,inRange,answers,type ForestPhase} from './forest';
 import {Guide} from './BackstageScreen';
 import {DungeonHud,type DungeonSettings} from './DungeonHud';
 import {keywords} from './content';
@@ -29,14 +29,17 @@ export function ForestScreen({phase,store,reduced,onTitle,toggleEffects}:Dungeon
  const [elapsed,time]=useState(0);
  const [battle,setBattle]=useState(false);
  const climb=phase==='climb',pair=!['call','attack','climb'].includes(phase);
- const title=f.titles[pair?2:climb?1:0];
+ const opened=phase==='opened';
+ const gate=phase==='gate'||opened;
+ const title=f.titles[gate?3:pair?2:climb?1:0];
+ const lines=gate?[4]:pair?[2,3]:[phase==='call'?0:1];
  const delay=battle?(reduced?300:1750):0;
  const waiting=elapsed<delay;
  const current=slots(phase);
  const index=current.includes(target)?target:current[0];
  const close=inRange(index,r.x,r.y);
  const collect=climb&&atMemory(r.x,r.y);
- const leave=phase==='exit'&&r.x>=2960;
+ const leave=(phase==='exit'||opened)&&atGate(r.x,r.y);
  const words=[...keywords.filter(k=>k.id!=='merit'&&store.getState().progress.keywords.includes(k.id)),{id:'attack',label:corridor.ui.attack},...(pair?[{id:'merit',label:f.collected}]:[])];
  const focus=()=>host.current?.focus();
  function toggle(){show(!open);select('');focus()}
@@ -47,13 +50,14 @@ export function ForestScreen({phase,store,reduced,onTitle,toggleEffects}:Dungeon
   if(current.length){
    if(!open||!current.includes(i)||!inRange(i,r.x,r.y)||!value)return;
    if(answers[i]!==value){
-    if(pair){warn(value==='sun'?1:2);r.keys.clear();show(false)}
+    if(pair){warn(gate?3:value==='sun'?1:2);r.keys.clear();show(false)}
     select('');return;
    }
   }else if(!collect&&!leave)return;
   r.keys.clear();if(phase==='attack')setBattle(true)
   time(0);show(false);select('');
-  store.getState().forestAct(i,collect?'collect':leave?'leave':value,{x:r.x,y:r.y});
+  const command=opened?'enter':collect?'collect':leave?'leave':value;
+  store.getState().forestAct(i,command,{x:r.x,y:r.y});
  }
  useEffect(()=>{
   if(paused){r.keys.clear();return}
@@ -75,16 +79,17 @@ export function ForestScreen({phase,store,reduced,onTitle,toggleEffects}:Dungeon
  const {player,scale}=climb?memoryView(r.x,elapsed-delay,reduced):{player:r.x-cam,scale:1};
  const projectY=(y:number)=>560+(y-560)*scale;
  const wordX=player+(memory.x-r.x)*scale;
- const speech=wrong?f.wrong[wrong-1]:climb&&elapsed>delay+1500?elapsed<delay+4100?f.guidance[0]:elapsed<delay+7800?f.guidance[1]:undefined:undefined;
+ const speech=opened&&leave?corridor.exit[0]:wrong===3?f.refused:wrong?f.wrong[wrong-1]:climb&&elapsed>delay+1500?elapsed<delay+4100?f.guidance[0]:elapsed<delay+7800?f.guidance[1]:undefined:undefined;
  function next(){warn(wrong===1?2:0);focus()}
  return <section className="side-dungeon bk-room">
- <div className={'bk-host woods '+(climb&&wordX<750?'ascending ':'')+(wrong?'retry ':'')+(reduced?'quiet ':'')+(battle&&climb?'battle ':'')+(paused?'stopped':'')} ref={host} tabIndex={0} role="application" aria-label={title}
+ <div className={'bk-host woods '+(climb&&wordX<750?'ascending ':'')+(gate?'forest-gate ':'')+(wrong?'retry ':'')+(reduced?'quiet ':'')+(battle&&climb?'battle ':'')+(paused?'stopped':'')} ref={host} tabIndex={0} role="application" aria-label={title}
   data-x={Math.round(r.x)} data-y={Math.round(r.y)} data-phase={phase}
   onKeyDown={e=>{
    if(e.altKey||e.metaKey||e.ctrlKey||paused)return;
    if(e.code==='Escape'){pause(true);return}
    if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
    if(e.repeat)return;
+   if(opened&&e.code==='Enter'){e.preventDefault();action(-1,'');return}
    if(waiting){r.keys.add(e.code);return}
    if(wrong){if(['Enter','KeyE','Space'].includes(e.code)){e.preventDefault();next()}return}
    r.keys.add(e.code);
@@ -100,6 +105,15 @@ export function ForestScreen({phase,store,reduced,onTitle,toggleEffects}:Dungeon
    <g transform={`translate(${player} 560) scale(${scale}) translate(${-r.x} -560)`}>
     <rect y="560" width="3310" height="480" fill="#101417"/>
     <path stroke="#c9a166" strokeWidth="3" d="M0 560H3310"/>
+    {pair&&<g transform="translate(2990 280)" className={opened?'arch unlocked':'arch'}>
+      <ellipse className="arch-light" cx="94" cy="176" rx="79" ry="104" fill="#ffdf94"/>
+      <image href="/assets/dungeon/door-collage.png" width="188" height="280"/>
+      <g className="arch-seal">
+       <path d="M42 125L149 205M147 115L39 209M42 157L149 163" stroke="#7c1e29" strokeWidth="6"/>
+       <path d="M94 135L116 161L94 187L72 161Z" fill="#5a1524" stroke="#edd191" strokeWidth="2"/>
+       <path d="M94 146L97 158L108 161L97 164L94 176L91 164L80 161L91 158Z" fill="#ffe6ad"/>
+      </g>
+    </g>}
     {platforms.map(p=><g key={p.x} transform={`translate(${p.x} ${p.y})`}>
      <rect width="180" height="24" rx="5" fill="#431e26" stroke="#efce8b" strokeWidth="3"/>
      <path stroke="#e5c989" strokeWidth="4" d="M16 2v20m8-20v20m132-20v20m8-20v20M70 12h40"/>
@@ -123,7 +137,7 @@ export function ForestScreen({phase,store,reduced,onTitle,toggleEffects}:Dungeon
    {f.echoes.map((s,i)=><small key={i} style={{animationDelay:1+i*.32+'s'}}>{s}</small>)}
   </div>}
   {!climb&&<div className="forest-lines">
-   {(pair?[2,3]:[phase==='call'?0:1]).map(i=><div key={i}>{f.steps[i][0]} <button disabled={!current.includes(i)}
+   {lines.map(i=><div key={i}>{f.steps[i][0]} <button disabled={!current.includes(i)}
     className={i===index?'aim':''} onClick={()=>{aim(i);if(!open)toggle();else action(i,word)}}
     onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();action(i,e.dataTransfer.getData('text/plain'))}}>
      {current.includes(i)?i===index?words.find(w=>w.id===word)?.label??'···':'···':f.steps[i][1]}
@@ -131,7 +145,7 @@ export function ForestScreen({phase,store,reduced,onTitle,toggleEffects}:Dungeon
   </div>}
   <Guide reduced={reduced} run={{x:player,y:projectY(r.y),camera:0,prompt:'',line:null,intro:0,exitTime:0}} message={speech}/>
   {!waiting&&<div className={'bk-controls forest-keys'+(collect?' pickup':'')}>
-   {wrong?<button onClick={next}>Enter　다음</button>:climb?<><kbd>Space</kbd> 점프　<kbd>E</kbd> 공적 수집</>:phase==='exit'?leave?<button onClick={()=>action(-1,'')}>E　{f.return}</button>:'D　→':!close?'A · D　문장 가까이 이동':<>
+   {wrong?<button onClick={next}>Enter　다음</button>:climb?<><kbd>Space</kbd> 점프　<kbd>E</kbd> 공적 수집</>:(phase==='exit'||opened)?leave?<button onClick={()=>action(-1,'')}>E　{opened?f.enter:f.return}</button>:'D　→':!close?'A · D　문장 가까이 이동':<>
     <button onClick={toggle}>W　{open?'닫기':'삽입'}</button>{open&&<>　1–{words.length} 선택　{current.length===2?'↑↓ 빈칸　':''}E 삽입</>}
    </>}
   </div>}

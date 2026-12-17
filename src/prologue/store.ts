@@ -149,6 +149,15 @@ export function createPrologueStore(storage?:StorageLike) {
    if(m.mode==='village')next.phase='village';
    return next;
   };
+  function enterChapel(p:PrologueState):PrologueState{
+   const chapelRoom=dungeon.rooms.find(room=>room.id==='chapel')!;
+   return {
+    ...p,
+    dungeon:{...p.dungeon,roomId:'chapel',position:{...chapelRoom.start}},
+    environment:{...p.environment,memory:'seen'},
+    cue:p.events.includes('chapel_intro')?null:{id:'chapel_intro',index:0}
+   };
+  }
   const near=(id:string,point:Point)=>{const p=get().progress,r=dungeon.rooms.find(r=>r.id===p.dungeon.roomId)!;const source=r.objects.find(o=>o.id===id),o=source?stageObject(source,p.environment):null;return (!p.forest||p.forest==='done')&&!p.backstage&&['dungeon','core'].includes(p.phase)&&!p.cue&&p.dungeon.stability>0&&validPosition(point,r)&&o&&Math.hypot(point.x-o.x,point.y-o.y)<=dungeon.rules.interactionRadius+8?o:null;};
   const event=(events:string[],id:string)=>events.includes(id)?events:[...events,id];
   return {progress:loaded??initial(),hasSave:!!loaded,error,actionError:null,
@@ -168,8 +177,16 @@ export function createPrologueStore(storage?:StorageLike) {
     const p=get().progress;if(!p.forest||p.forest==='done')return;
     const forest=nextForest(p.forest,slot,word,pos.x,pos.y);
     if(forest===p.forest)return;
-    change({...p,forest,keywords:forest==='pair'?[...new Set([...p.keywords,'merit'])]:p.keywords,
-      dungeon:forest==='done'?{...p.dungeon,position:{x:1040,y:396}}:p.dungeon});
+    if(forest==='done'){
+     const corridor:CorridorState={...p.corridor,doorWord:'betrayal'};
+     change(enterChapel({
+      ...p,forest,corridor,
+      environment:projectInk(p.ink,p.environment,corridor,p.chapel),
+      events:event(event(p.events,'corridor_door'),'corridor_exit')
+     }));
+     return;
+    }
+    change({...p,forest,keywords:forest==='pair'?[...new Set([...p.keywords,'merit'])]:p.keywords});
    },
    acceptInsert:()=>{const p=get().progress;if(!p.backstage&&p.phase==='dungeon'&&p.dungeon.roomId==='betrayal'&&!p.events.includes('insert_award'))change({...p,events:event(p.events,'insert_award')});},
    finishDemo:()=>{const p=get().progress;if(!p.backstage&&p.phase==='dungeon'&&p.dungeon.roomId==='betrayal'&&!p.events.includes('insert_demo'))change({...p,events:event(p.events,'insert_demo')});},
@@ -327,8 +344,8 @@ export function createPrologueStore(storage?:StorageLike) {
     }
     if(c.id.startsWith('corridor_')){
      const next:PrologueState={...p,cue:null,events:event(p.events,c.id)};
-     if(c.id==='corridor_exit'){next.dungeon={...p.dungeon,roomId:'chapel',position:{...dungeon.rooms.find(r=>r.id==='chapel')!.start}};next.environment={...p.environment,memory:'seen'};if(!p.events.includes('chapel_intro'))next.cue={id:'chapel_intro',index:0};}
-     change(next);return;
+     change(c.id==='corridor_exit'?enterChapel(next):next);
+     return;
     }
     if(c.id==='memory')change({...p,cue:null,environment:{...p.environment,memory:'seen'},events:event(p.events,'memory_seen')});
     if(c.id==='seal')change({...p,cue:null,environment:{...p.environment,seal:'broken'},sealFlipped:false,events:event(p.events,'seal_broken')});

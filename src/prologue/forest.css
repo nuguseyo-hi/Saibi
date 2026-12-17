@@ -38,3 +38,12 @@
 .woods.ascending .bk-guide{left:73%!important;top:55%!important}
 .woods.retry .bk-guide{left:21%!important}
 .woods .forest-lines button:disabled{opacity:1}
+
+.woods.forest-gate .forest-lines{top:10%;left:55%;animation:showKey .5s}
+.woods.forest-gate .bk-guide{top:56%!important}
+.woods.forest-gate .bk-guide:has(.bk-speech){left:55%!important}
+.arch-light{opacity:0}
+.unlocked .arch-light{opacity:.9;filter:blur(14px);animation:gate-light .85s ease-out}
+.unlocked .arch-seal{transform-origin:94px 161px;opacity:0;animation:gate-release .55s ease-in both}
+@keyframes gate-light{from{opacity:0}65%{opacity:1;filter:blur(32px) brightness(1.6)}}
+@keyframes gate-release{from{opacity:1}to{opacity:0;transform:scale(1.55,.12)}}
