@@ -37,7 +37,7 @@ try{
  assert.ok((await state()).keywords.includes('merit'));
  assert.ok((await state()).keywords.includes('darkness'));
  await walk('d',390,440);
- await drain(7);
+ await drain(8);
  await press('q');await mode('deny');
  const hearts=(await state()).dungeon.stability;
  await page.waitForTimeout(2100);
@@ -48,7 +48,7 @@ try{
  assert.equal((await state()).dungeon.stability,hearts);
  await press('w');await mode('walk');
  // Reach the right book first. Take the one-line memory when approaching it.
- await walk('d',894,932);await drain(1);
+ await stage.focus();await page.keyboard.down('d');await say().waitFor();await page.keyboard.up('d');await drain(1);
  await press('q');await deny('purify');await drain(2);await deny('sunClaim');
  await press('w');await page.locator('[data-rite-insert=companion]').click();await press('e');
  assert.equal((await state()).altarRite.right,'companion');
@@ -95,7 +95,7 @@ try{
  await walk('d',1090,1140);await press('e');
  await page.locator('.pro-dialogue').getByText(/차가운 폐허에서 눈을 떴다/).waitFor();
  await page.screenshot({path:'/tmp/saibi-altar-return.png'});
- const dialogueNext=()=>page.locator('.pro-dialogue button').filter({hasText:'다음'}).last();
+ const dialogueNext=()=>page.getByRole('button',{name:'다음 대사',exact:true});
  await dialogueNext().click();
  await page.locator('#apostle-name').fill('시험의 사도');
  await page.getByRole('button',{name:'이름을 주다'}).click();
