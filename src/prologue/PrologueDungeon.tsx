@@ -26,6 +26,7 @@ export function PrologueDungeon({store,reduced,onTitle}:{store:PrologueStore;red
  const checkpoint=()=>{if(scene.current)store.getState().checkpoint(scene.current.position());};
  const interact=(o:DungeonObject,point:Point)=>{
   if(busy.current)return;
+  if(o.id==='chapel_open_door'){scene.current?.passChapelDoor();return;}
   const before=store.getState().progress;
   if(o.id==='final_threshold'&&before.environment.identity==='placed'&&scene.current){
    const instance=scene.current;busy.current=true;setPerforming(true);

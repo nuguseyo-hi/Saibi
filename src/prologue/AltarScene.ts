@@ -13,14 +13,14 @@ export class AltarScene extends Phaser.Scene {
  private b:AltarBridge;private inkLayer?:AltarInkLayer;private exitGate!:Phaser.GameObjects.Rectangle;private exitLabel!:Phaser.GameObjects.Text;private actor!:Phaser.GameObjects.Rectangle;private puppet!:Phaser.GameObjects.Image;private subject!:Phaser.GameObjects.Image;
  private floors!:Phaser.Physics.Arcade.StaticGroup;private floorArt!:Phaser.GameObjects.Container;private angel!:Phaser.GameObjects.Container;
  private arms:Phaser.GameObjects.Container[]=[];private wings:Phaser.GameObjects.Container[]=[];private rays!:Phaser.GameObjects.Graphics;private attackArt!:Phaser.GameObjects.Graphics;private ink!:Phaser.GameObjects.Graphics;
- private belief!:Phaser.GameObjects.Text;private tokens:Phaser.GameObjects.Text[]=[];private strings!:Phaser.GameObjects.Graphics;
+ private belief!:Phaser.GameObjects.Text;private tokens:Phaser.GameObjects.Text[]=[];private strings!:Phaser.GameObjects.Graphics;private rift!:Phaser.GameObjects.Container;private riftArt!:Phaser.GameObjects.Graphics;private shownTorn=false;
  private keys!:Record<string,Phaser.Input.Keyboard.Key>;private elapsed=0;private circuit='';private stamp='';private positionStamp='';private wasPaused=true;private lastCheckpoint=0;private lastGrounded=-1000;private jumpAt=-1000;private hold=0;private holdStarted:number|null=null;private near:AltarAction|null=null;private lastPrompt='';private lastLife=3;private handed=false;private activeMs=0;
  private drag:{kind:'reason'|'belief';id:AltarAction;start:Point;label?:Phaser.GameObjects.Text;origin?:Point;target?:Point}|null=null;
  constructor(bridge:AltarBridge){super('AltarBoss');this.b=bridge;}
  preload(){this.load.image('altar-bg','/assets/prologue/altar.svg');this.load.image('altar-paper','/assets/dungeon/paper.svg');this.load.image('altar-vessel','/assets/prologue/vessel.svg');this.load.image('altar-person','/assets/prologue/inquisitor.svg');}
  private text(x:number,y:number,text:string,size=24,color='#eadbb7'){return this.add.text(x,y,text,{fontFamily:'Memory Serif, Georgia, serif',fontSize:`${size}px`,color,lineSpacing:10}).setDepth(8);}
  create(){
-  const p=this.b.read();this.lastLife=p.dungeon.stability;this.handed=p.altar.possessed;
+  const p=this.b.read();this.lastLife=p.dungeon.stability;this.handed=p.altar.possessed;this.shownTorn=p.altar.torn;
   this.add.image(640,360,'altar-bg').setDisplaySize(1280,720).setScrollFactor(0).setAlpha(.48);
   this.add.rectangle(640,360,1280,720,0x120d19,.62).setScrollFactor(0);
   // Engraved paper arch: intentionally layered materials, crisp edges and hatch marks.
@@ -29,7 +29,7 @@ export class AltarScene extends Phaser.Scene {
   this.rays=this.add.graphics().setDepth(2);this.angel=this.add.container(1450,270).setDepth(3);this.makeAngel();this.strings=this.add.graphics().setDepth(4);
   this.subject=this.add.image(1660,620,'altar-person').setOrigin(.5,1).setDisplaySize(98,168).setDepth(5).setAlpha(.3);
   this.floorArt=this.add.container(0,0).setDepth(5);this.floors=this.physics.add.staticGroup();
-  this.attackArt=this.add.graphics().setDepth(6);this.ink=this.add.graphics().setDepth(10);
+  this.attackArt=this.add.graphics().setDepth(6);this.rift=this.add.container(1530,260).setDepth(7).setVisible(false);this.riftArt=this.add.graphics();this.rift.add(this.riftArt);this.ink=this.add.graphics().setDepth(10);
   this.belief=this.text(1530,260,data.belief,23,'#322532').setOrigin(.5).setBackgroundColor('#e8d8b9').setPadding(18,12).setInteractive({useHandCursor:true});
   this.belief.on('pointerdown',(pointer:Phaser.Input.Pointer)=>{if(this.allowed('belief'))this.drag={kind:'belief',id:this.b.read().altar.torn?'identity':'belief',start:this.world(pointer)};});
   this.text(1450,45,data.title,29,'#c8ab71').setOrigin(.5);
@@ -55,7 +55,7 @@ export class AltarScene extends Phaser.Scene {
   this.actor=this.add.rectangle(180,576,34,88,0xffffff,0).setDepth(12);this.physics.add.existing(this.actor);this.body().setGravityY(movement.gravity).setMaxVelocity(300,700).setCollideWorldBounds(true);
   this.physics.world.setBounds(62,40,2676,850);this.physics.add.collider(this.actor,this.floors,undefined,(_actor,platform)=>{const floor=(platform as Phaser.GameObjects.Rectangle).body as Phaser.Physics.Arcade.StaticBody,body=this.body();return canLandOnAltarPlatform(body.prev.y+body.height,body.velocity.y,floor.top);});
   this.puppet=this.add.image(180,620,p.altar.possessed?'altar-person':'altar-vessel').setOrigin(.5,puppetArt.footY/puppetArt.sourceHeight).setDisplaySize(puppetArt.width,puppetArt.height).setDepth(13);
-  this.keys=this.input.keyboard!.addKeys('A,D,LEFT,RIGHT,SPACE,E,R') as Record<string,Phaser.Input.Keyboard.Key>;
+  this.keys=this.input.keyboard!.addKeys('A,D,LEFT,RIGHT,SPACE,E,R',true) as Record<string,Phaser.Input.Keyboard.Key>;
   this.cameras.main.setBounds(0,0,2800,720).startFollow(this.actor,true,.12,.12).setDeadzone(300,720);
   this.input.on('pointermove',this.pointerMove);this.input.on('pointerup',this.pointerUp);this.input.on('pointerupoutside',this.cancelEdit);window.addEventListener('blur',this.cancelEdit);
   this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{window.removeEventListener('blur',this.cancelEdit);this.cancelEdit();});
@@ -87,11 +87,37 @@ export class AltarScene extends Phaser.Scene {
  };
  cancelEdit=()=>{if(this.drag?.label&&this.drag.origin)this.drag.label.setPosition(this.drag.origin.x,this.drag.origin.y);this.drag=null;this.inkLayer?.cancel();this.hold=0;this.holdStarted=null;this.belief?.setAngle(0);this.ink?.clear();};
  activate(remove=false){if(this.near&&this.allowed(this.near)){if(this.near==='light1'||this.near==='light2'){if(remove)this.inkLayer?.reset(this.near);else this.inkLayer?.begin(this.near);return;}if(this.near==='belief'&&!remove&&!this.b.read().altar.torn)return;this.b.act(this.near,this.position(),remove);}}
+ private drawCosmicTear(open:boolean){
+  const g=this.riftArt;g.clear();if(!open)return;
+  const edge:Phaser.Geom.Point[]=[];
+  for(let i=0;i<56;i++){const angle=i*Math.PI*2/56,rough=i%2===0?1:.88;edge.push(new Phaser.Geom.Point(Math.cos(angle)*330*rough,Math.sin(angle)*112*rough));}
+  g.fillStyle(0x070816,.99);g.fillPoints(edge,true);
+  g.fillStyle(0x4d286c,.48);g.fillEllipse(-70,12,470,145);
+  g.fillStyle(0x173c6b,.45);g.fillEllipse(90,-18,365,105);
+  g.fillStyle(0x9b477e,.25);g.fillEllipse(8,28,250,58);
+  g.lineStyle(2,0x9483c5,.3);g.lineBetween(-210,37,175,-33);g.lineBetween(-140,-42,210,38);g.lineBetween(-35,-80,40,75);
+  for(let i=0;i<76;i++){
+   const x=((i*97)%560)-280,y=((i*53)%170)-85;if((x*x)/(285*285)+(y*y)/(88*88)>.78)continue;
+   const radius=i%11===0?2.5:i%4===0?1.7:1;g.fillStyle(i%5===0?0xffe7c2:0xc8d5ff,.45+(i%4)*.13);g.fillCircle(x,y,radius);
+  }
+  g.lineStyle(17,0xe8d8bb,.98);g.strokePoints(edge,true);g.lineStyle(3,0x866974,.95);g.strokePoints(edge,true);
+  for(let i=0;i<24;i++){const angle=i*Math.PI*2/24,r=120+(i%2)*8,x=Math.cos(angle)*r,y=Math.sin(angle)*r;g.lineStyle(1,0xf2dfbf,.7);g.lineBetween(x,y,x+Math.cos(angle)*10,y+Math.sin(angle)*8);}
+ }
+ private scatterPaper(){
+  const colors=[0xe8d8bb,0xcdb994,0xf1e3c9];
+  for(let i=0;i<18;i++){const angle=i*Math.PI*2/18,x=1530+Math.cos(angle)*275,y=260+Math.sin(angle)*88;const bit=this.add.triangle(x,y,-12,-7,13,-5,1,12,colors[i%colors.length]).setDepth(9).setRotation(angle);
+   this.tweens.add({targets:bit,x:x+Math.cos(angle)*(55+i%4*12),y:y+Math.sin(angle)*(38+i%3*10),rotation:angle+(i%2?1:-1)*1.4,alpha:0,duration:620+(i%4)*90,delay:i*7,ease:'Cubic.easeOut',onComplete:()=>bit.destroy()});
+  }
+ }
  private refresh(){
-  const s=this.b.read().altar;this.stamp=JSON.stringify(s);this.floors.clear(true,true);this.floorArt.removeAll(true);
+  const s=this.b.read().altar,newTear=s.torn&&!this.shownTorn;this.stamp=JSON.stringify(s);this.floors.clear(true,true);this.floorArt.removeAll(true);
   for(const r of altarSurfaces(s)){const platform=this.add.rectangle(r.x+r.w/2,r.y+r.h/2,r.w,r.h,0,0);this.floors.add(platform);if(r.y<620){const collision=(platform.body as Phaser.Physics.Arcade.StaticBody).checkCollision;collision.left=false;collision.right=false;collision.down=false;}const g=this.add.graphics();g.fillStyle(r.y<420?0xc3a269:0xc6b59a);g.fillPoints([{x:r.x,y:r.y},{x:r.x+r.w,y:r.y},{x:r.x+r.w-8,y:r.y+r.h},{x:r.x+4,y:r.y+r.h-5}],true);g.lineStyle(2,0x705950);g.lineBetween(r.x,r.y+6,r.x+r.w,r.y+6);this.floorArt.add(g);this.floorArt.add(this.add.tileSprite(r.x+r.w/2,r.y+r.h/2,r.w,r.h,'altar-paper').setAlpha(.18));}
   this.exitGate.setAlpha(s.possessed?1:.25);this.exitLabel.setText(s.possessed?data.ui.exitReady:data.ui.exitLocked).setColor(s.possessed?'#ffe5ae':'#8f7f75');
-  this.subject.setAlpha(s.torn?1:.3).setVisible(!s.possessed);this.belief.setText(s.torn?s.inserted?data.identity:'　　　　　　　　　':data.belief).setFontSize(s.inserted?19:23);
+  this.subject.setAlpha(s.torn?1:.3).setVisible(!s.possessed);this.belief.setText(s.torn?s.inserted?data.identity:'':data.belief).setFontSize(s.inserted?19:23).setVisible(!s.torn||s.inserted);
+  this.drawCosmicTear(s.torn);this.rift.setVisible(s.torn);
+  if(s.torn&&newTear){if(this.b.reduced())this.rift.setAlpha(1).setScale(1);else{this.rift.setAlpha(0).setScale(.72,.2);this.tweens.add({targets:this.rift,alpha:1,scaleX:1,scaleY:1,duration:650,ease:'Cubic.easeOut'});this.scatterPaper();}}
+  else this.rift.setAlpha(s.torn?1:0).setScale(1);
+  this.shownTorn=s.torn;
   this.tokens.forEach((token,i)=>token.setText((i<2?s.reason1:s.reason2)?i%2?'빛':'어둠':i%2?'어둠':'빛'));
   this.strings.clear().lineStyle(3,0xc9a856,.8);if(!s.reason1)this.strings.lineBetween(940,420,1450,260);if(!s.reason2)this.strings.lineBetween(1940,350,1510,260);
   if(s.torn){if(this.b.reduced())this.angel.setScale(1,.035).setAlpha(.2);else this.tweens.add({targets:this.angel,scaleY:.035,alpha:.2,duration:850});}else{this.tweens.killTweensOf(this.angel);this.angel.setScale(1).setAlpha(1);}
@@ -108,7 +134,7 @@ export class AltarScene extends Phaser.Scene {
   if(this.wasPaused){this.wasPaused=false;this.jumpAt=-1000;}
   this.physics.world.resume();this.activeMs+=Math.min(delta,50);this.elapsed+=Math.min(delta,50);
   const axis=Number(this.keys.D.isDown||this.keys.RIGHT.isDown)-Number(this.keys.A.isDown||this.keys.LEFT.isDown);this.body().setVelocityX(axis*movement.speed);if(axis)this.puppet.setFlipX(axis<0);
-  if(this.body().blocked.down)this.lastGrounded=this.activeMs;if(Phaser.Input.Keyboard.JustDown(this.keys.SPACE))this.jumpAt=this.activeMs;
+  if(this.body().onFloor())this.lastGrounded=this.activeMs;if(Phaser.Input.Keyboard.JustDown(this.keys.SPACE))this.jumpAt=this.activeMs;
   if(this.activeMs-this.jumpAt<120&&this.activeMs-this.lastGrounded<100){this.body().setVelocityY(-movement.jumpSpeed);this.jumpAt=-1000;this.lastGrounded=-1000;}
   if(this.actor.y>805){this.body().reset(180,576);this.b.checkpoint(this.position());}
   const candidates=data.objects.filter(o=>altarNear(o.id,this.position(),s)&&(!['identity','hand'].includes(o.id)||s.torn)&&(o.id!=='belief'||!s.torn)&&(o.id!=='identity'||!s.possessed)&&(o.id!=='hand'||!s.possessed)&&(o.id!=='exit'||s.possessed));

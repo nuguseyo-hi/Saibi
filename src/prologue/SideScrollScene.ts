@@ -53,7 +53,9 @@ export class SideScrollScene extends Phaser.Scene {
   this.actor=this.add.rectangle(180,570,config.bodyWidth,config.bodyHeight,0xffffff,0).setDepth(8);this.physics.add.existing(this.actor);
   const body=this.body();body.setCollideWorldBounds(true);body.setGravityY(config.gravity);body.setMaxVelocity(300,700);this.physics.add.collider(this.actor,this.terrain);
   this.puppet=this.add.image(180,570,'side-vessel').setDisplaySize(puppetArt.width,puppetArt.height).setOrigin(.5,puppetArt.footY/puppetArt.sourceHeight).setDepth(9);
-  this.keys=this.input.keyboard!.addKeys('A,D,LEFT,RIGHT,SPACE,E') as Record<string,Phaser.Input.Keyboard.Key>;
+  this.keys=this.input.keyboard!.addKeys('A,D,LEFT,RIGHT,SPACE,E',true) as Record<string,Phaser.Input.Keyboard.Key>;
+  window.addEventListener('blur',this.resetGameplayKeys);window.addEventListener('keyup',this.resetKeysWhenUnfocused);
+  this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{window.removeEventListener('blur',this.resetGameplayKeys);window.removeEventListener('keyup',this.resetKeysWhenUnfocused);});
   this.cameras.main.setBounds(0,0,room.width,720);this.cameras.main.startFollow(this.actor,true,1,1);this.cameras.main.setDeadzone(300,720);
   if(room.id==='betrayal'){this.corridorLayer=new CorridorLayer(this,{read:this.bridge.read,position:()=>this.position(),paused:this.bridge.paused,reduced:this.bridge.reduced,insert:this.bridge.corridor});this.subject.setVisible(false);this.subjectShadow.setVisible(false);this.strings.setVisible(false);}
   else this.inkLayer=new StrikeLayer(this,room.id,{read:this.bridge.read,position:()=>this.position(),suspended:this.bridge.paused,commit:s=>this.bridge.edit(s,this.position()),preview:this.bridge.preview});
@@ -64,6 +66,14 @@ export class SideScrollScene extends Phaser.Scene {
  private savedKey(){const d=this.bridge.read().dungeon;return `${d.roomId}:${d.position.x}:${d.position.y}`;}
  position():Point{return this.actor?{x:this.actor.x,y:this.actor.y}:this.bridge.read().dungeon.position;}
  private teleport(p:Point){this.body().reset(p.x,p.y);}
+ private resetGameplayKeys=()=>{Object.values(this.keys??{}).forEach(key=>key.reset());this.jumpQueued=0;};
+ private resetKeysWhenUnfocused=()=>{if(!this.game.canvas.parentElement?.contains(document.activeElement))this.resetGameplayKeys();};
+ passChapelDoor(){
+  const {env,realm}=this.view(),gate=sideRoom('chapel').gates[0],middle=gate.x+gate.w/2;
+  if(this.roomId!=='chapel'||!gate||!realm.doorPresent||realm.doorLocked||!realm.bridgeSolid||Math.abs(this.actor.x-middle)>dungeon.rules.interactionRadius+8)return;
+  const x=this.actor.x<middle?gate.x+gate.w+config.bodyWidth/2+8:gate.x-config.bodyWidth/2-8;
+  const point=safeSidePosition({x,y:this.actor.y},'chapel',env);this.teleport(point);this.bridge.checkpoint(point);this.positionKey=this.savedKey();this.nearId='';this.bridge.nearby(null);
+ }
  cancelInk(){this.inkLayer?.cancelEdit();}
  dropCorridor(x:number,y:number){return this.corridorLayer?.drop(x,y)??null;}
  dropChapel(clientX:number,clientY:number){
@@ -143,12 +153,18 @@ export class SideScrollScene extends Phaser.Scene {
   this.physics.world.resume();
   const left=this.keys.A.isDown||this.keys.LEFT.isDown,right=this.keys.D.isDown||this.keys.RIGHT.isDown,axis=Number(right)-Number(left);
   body.setVelocityX(axis*config.speed);if(axis)this.facing=axis;
-  if(body.blocked.down)this.lastGrounded=time;if(Phaser.Input.Keyboard.JustDown(this.keys.SPACE))this.jumpQueued=time;
+  if(body.onFloor())this.lastGrounded=time;if(Phaser.Input.Keyboard.JustDown(this.keys.SPACE))this.jumpQueued=time;
   if(this.jumpQueued>0&&time-this.jumpQueued<120&&time-this.lastGrounded<100){body.setVelocityY(-config.jumpSpeed);this.jumpQueued=0;this.lastGrounded=-1000;}
   if(this.actor.y>805){this.bridge.fall();const next=this.bridge.read();this.teleport(safeSidePosition(next.dungeon.position,this.roomId,roomEnvironment(this.roomId,next.ink,next.environment,next.corridor,next.chapel)));return;}
-  const nearby=this.objects().filter(o=>Math.hypot(o.x-this.actor.x,o.y-this.actor.y)<=dungeon.rules.interactionRadius).sort((a,b)=>Math.abs(a.x-this.actor.x)-Math.abs(b.x-this.actor.x))[0]??null;
+  const interactables=this.objects().filter(o=>Math.hypot(o.x-this.actor.x,o.y-this.actor.y)<=dungeon.rules.interactionRadius);
+  if(this.roomId==='chapel'){
+   const gate=sideRoom('chapel').gates[0],gateX=gate.x+gate.w/2,playerTop=this.actor.y-config.bodyHeight/2,playerBottom=this.actor.y+config.bodyHeight/2;
+   if(realm.doorPresent&&!realm.doorLocked&&realm.bridgeSolid&&Math.abs(this.actor.x-gateX)<=dungeon.rules.interactionRadius&&playerBottom>=gate.y&&playerTop<=gate.y+gate.h)
+    interactables.push({id:'chapel_open_door',kind:'door',x:gateX,y:this.actor.y,title:'열린 문 통과하기',text:'E를 눌러 문 너머로 건너갑니다.'});
+  }
+  const nearby=interactables.sort((a,b)=>Math.abs(a.x-this.actor.x)-Math.abs(b.x-this.actor.x))[0]??null;
   if((nearby?.id??'')!==this.nearId){this.nearId=nearby?.id??'';this.bridge.nearby(nearby);}
-  if(nearby&&Phaser.Input.Keyboard.JustDown(this.keys.E))this.bridge.interact(nearby,this.position());
+  if(nearby&&Phaser.Input.Keyboard.JustDown(this.keys.E)){if(nearby.id==='chapel_open_door')this.passChapelDoor();else this.bridge.interact(nearby,this.position());}
   if(time-this.lastCheckpoint>2500&&body.blocked.down&&body.velocity.y===0){this.lastCheckpoint=time;this.bridge.checkpoint(this.position());}
  }
 }
