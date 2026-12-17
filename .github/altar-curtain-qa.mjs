@@ -195,7 +195,7 @@ try{
  await page.screenshot({path:'/tmp/saibi-altar-ending.png'});
  await page.reload();await ending.waitFor();
  await page.getByRole('button',{name:'타이틀로 돌아가기'}).click();
- await page.getByRole('button',{name:'이어하기'}).click();
+ await page.getByRole('button',{name:'이어하기',exact:true}).click();
  await ending.waitFor();
  const saved=await state();
  assert.equal(saved.name,'시험의 사도');
