@@ -13,6 +13,7 @@ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const viewport={width:1400,height:910};
 try {
  const page=await browser.newPage({viewport});
+ page.setDefaultTimeout(15000);
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(({key,data})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(data));},{key:PROLOGUE_SAVE_KEY,data:legacy});
@@ -29,13 +30,14 @@ try {
  await finishTalk(3);
  await page.keyboard.press('Space');await pos(['y',455,515]);await pos(['y',534,534]);
  await page.screenshot({path:'/tmp/chapel-entry.png'});
- await walk('d',1090,1160);
+ await walk('d',1160,1200);
  await gray();await edit('guideLight');await finishTalk(3);await edit('lost');await play();
  await pos(['y',650,920]);await finishTalk(2);await pos(['y',920,920]);
  console.log('Entry, jumping and the lost-memory floor drop passed.');
  await walk('d',2410,2490);
  await gray();await edit('answer');await play();
  await walk('d',3160,3190);
+ await pos(['y',920,920]);
  await walk('a',2520,2560);
  await pos(['y',550,570]);
  await page.keyboard.press('Space');await pos(['y',534,534]);
@@ -57,12 +59,12 @@ try {
  await page.reload();await host.waitFor();
  assert.equal(await host.getAttribute('data-lights'),'0');
  await page.locator('.lc-reflow').waitFor();
- await walk('d',4060,4130);
+ await walk('d',3970,4010);
  await gray();
  await edit('not');
  await play();
  await pos(['y',920,920]);
- await walk('a',3910,3990);
+ await walk('a',3900,3940);
  await gray();await edit('not');await play();
  await walk('a',3750,3790);
  await page.locator('[data-solid=true]').nth(7).waitFor();
@@ -73,4 +75,4 @@ try {
  await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).state.dungeon.roomId==='altar',PROLOGUE_SAVE_KEY);
  assert.deepEqual(errors,[]);
  console.log('All lamps, recovery after removing stairs, reload, and altar handoff passed.');
-}finally{await browser.close();}
+}finally{for(const p of browser.contexts().flatMap(c=>c.pages()))console.log('Scene on exit:',await p.locator('#root').innerText({timeout:2000}).then(s=>s.slice(0,380)).catch(()=>''));await browser.close();}
