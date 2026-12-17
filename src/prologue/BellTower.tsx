@@ -96,20 +96,24 @@ function World({frame,save,reduced,gray,locked,onWord}:{frame:TowerFrame;save:To
  </div>;
 }
 
-function chime(audio:AudioContext|null,small:boolean){
+function chime(audio:AudioContext|null,small:boolean,voices:Set<OscillatorNode>){
  if(!audio||audio.state!=='running')return;
  const now=audio.currentTime;
  [1,2.05,2.79,4.13].forEach((partial,i)=>{
   const wave=audio.createOscillator(),gain=audio.createGain(),decay=(small?.65:1.6)/(1+i*.23);
   wave.frequency.value=(small?330:170)*partial;wave.type='sine';
   gain.gain.setValueAtTime(.05/(i+1),now);gain.gain.exponentialRampToValueAtTime(.0002,now+decay);
-  wave.connect(gain).connect(audio.destination);wave.start(now);wave.stop(now+decay);
+  wave.connect(gain).connect(audio.destination);voices.add(wave);
+  wave.onended=()=>{voices.delete(wave);wave.disconnect();gain.disconnect();};
+  wave.start(now);wave.stop(now+decay);
  });
 }
 
 export function BellTower({store,reduced,onTitle,toggleEffects}:DungeonSettings&{store:PrologueStore}){
  const progress=useStore(store,s=>s.progress),save=progress.tower!;
  const host=useRef<HTMLDivElement>(null),held=useRef(new Set<string>()),jump=useRef(false),audio=useRef<AudioContext|null>(null);
+ const voices=useRef(new Set<OscillatorNode>());
+ const quiet=()=>{for(const voice of voices.current)voice.stop();voices.current.clear();};
  const run=useRef<TowerFrame|null>(null);if(!run.current)run.current=towerFrame(save);
  const [frame,show]=useState(()=>({...run.current!}));
  const [gray,setGray]=useState(false),[paused,pause]=useState(false),[talk,say]=useState<string[]>([]),[memoryReady,setMemoryReady]=useState(false);
@@ -156,12 +160,12 @@ export function BellTower({store,reduced,onTitle,toggleEffects}:DungeonSettings&
    if(!stopped&&action.progress.dungeon.stability>0){
     const result=stepTower(r,state,{direction:motion(held.current),jump:jump.current},dt);
     jump.current=false;
-    if(result.bell)chime(audio.current,towerRules(state).size<1);
+    if(result.bell)chime(audio.current,towerRules(state).size<1,voices.current);
     if(result.missed)action.towerEvent('missed');
     if(result.hit)action.towerEvent('hit');
     if(result.checkpoint!==undefined)action.towerEvent('checkpoint',result.checkpoint);
     if(result.cue&&store.getState().progress.dungeon.stability>0)speak(result.cue);
-    if(result.memory)action.towerEvent('memory');
+    if(result.memory){quiet();action.towerEvent('memory');}
     if(result.exit){action.learn('finish');return;}
     paint();
    }
@@ -176,7 +180,9 @@ export function BellTower({store,reduced,onTitle,toggleEffects}:DungeonSettings&
   action.towerEdit(id,run.current!.x);
   const next=store.getState().progress.tower!;
   if(next===previous)return;
-  strikeChanges(run.current!,previous,next);paint();focus();
+  strikeChanges(run.current!,previous,next);
+  if(!towerRules(next).ringing)quiet();
+  paint();focus();
   if(next.erased.includes(id)){
    if(id==='bell')speak('bellGone');
    if(id==='exit')speak('exitGone');
@@ -219,7 +225,7 @@ export function BellTower({store,reduced,onTitle,toggleEffects}:DungeonSettings&
    </div>
   </div>
   <DungeonHud title={towerScript.title} life={progress.dungeon.stability} progress={progress} paused={paused} pause={()=>{clearKeys();pause(true);}}
-   resume={()=>{pause(false);focus();}} reduced={reduced} toggleEffects={toggleEffects} onTitle={onTitle}>
+   resume={()=>{pause(false);requestAnimationFrame(focus);}} reduced={reduced} toggleEffects={toggleEffects} onTitle={onTitle}>
    <p>A · D 이동　Space 점프　Q 회색세계　단어를 클릭해 부정하거나 되돌립니다.</p>
   </DungeonHud>
  </section>;

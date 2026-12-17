@@ -22,6 +22,7 @@ export interface TowerSave {
  checkpoint:number;
  memory:number;
  avoided:boolean;
+ completed?:true;
 }
 export const newTower=():TowerSave=>({erased:[],seen:[],checkpoint:0,memory:-1,avoided:true});
 export function validTower(value:unknown):value is TowerSave{
@@ -31,7 +32,8 @@ export function validTower(value:unknown):value is TowerSave{
   Array.isArray(seen)&&new Set(seen).size===seen.length&&seen.every(c=>cueIds.includes(c))&&
   typeof checkpoint==='number'&&Number.isInteger(checkpoint)&&checkpoint>=0&&checkpoint<SPAWNS.length&&
   typeof memory==='number'&&Number.isInteger(memory)&&memory>=-1&&memory<=memoryLength&&
-  (Number(memory)<0||checkpoint===2)&&typeof avoided==='boolean';
+  (Number(memory)<0||checkpoint===2)&&typeof avoided==='boolean'&&
+  (value.completed===undefined||value.completed===true&&memory===memoryLength);
 }
 export function editTower(save:TowerSave,word:TowerWord,x:number):TowerSave {
  if(!phrases.some(p=>Math.abs(p.x-x)<=p.reach&&p.rows.some(row=>row.some(([,id])=>id===word))))return save;

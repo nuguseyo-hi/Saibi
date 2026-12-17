@@ -77,7 +77,7 @@ export function decodePrologue(raw:string):PrologueState {
  if(s.runId===undefined)s.runId=LEGACY_RUN_ID;
  if(!validRunId(s.runId))throw new Error('잘못된 공연 번호 저장');
  if(Object.hasOwn(s,'lesson')&&(!validLesson(s.lesson)||s.phase!=='dungeon'||!record(s.dungeon)||s.dungeon.roomId!=='chapel'||s.cue))throw new Error('잘못된 예배당 기억');
- if(Object.hasOwn(s,'tower')&&(!validTower(s.tower)||!record(s.lesson)||s.lesson.stage!=='passed'))throw new Error('잘못된 종탑 저장');
+ if(Object.hasOwn(s,'tower')&&(!validTower(s.tower)||(s.tower.completed?!!s.lesson:!record(s.lesson)||s.lesson.stage!=='passed')))throw new Error('잘못된 종탑 저장');
  const decoded=s as unknown as PrologueState;
  if(!['first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))){
   decoded.ink=migrateInk(decoded.environment,decoded.dungeon.roomId);
@@ -191,7 +191,7 @@ export function createPrologueStore(storage?:StorageLike) {
     const lesson=p.lesson;
     if(!lesson)return;
     if(action==='finish'){
-     if(lesson.stage==='passed'&&p.tower?.memory===memoryLength)change({...p,lesson:undefined,tower:undefined});
+     if(lesson.stage==='passed'&&p.tower?.memory===memoryLength)change({...p,lesson:undefined,tower:{...p.tower,completed:true}});
     }else if(action==='tower'){
      if(lesson.stage==='passed'&&!p.tower)change({...p,tower:newTower()});
     }else if(action==='gate'){
@@ -202,13 +202,13 @@ export function createPrologueStore(storage?:StorageLike) {
    },
    towerEdit:(word,x)=>{
     const p=get().progress;
-    if(!p.tower||p.dungeon.stability===0||!Number.isFinite(x)||p.tower.memory>=0&&p.tower.memory<memoryLength)return;
+    if(!p.tower||p.tower.completed||p.dungeon.stability===0||!Number.isFinite(x)||p.tower.memory>=0&&p.tower.memory<memoryLength)return;
     const tower=editTower(p.tower,word,x);
     if(tower!==p.tower)change({...p,tower});
    },
    towerEvent:(kind,value)=>{
     const p=get().progress,tower=p.tower;
-    if(!tower)return;
+    if(!tower||tower.completed)return;
     if(kind==='retry'){
      if(p.dungeon.stability===0)change({...p,dungeon:{...p.dungeon,stability:3,lastHitAt:Date.now()}});
     }else if(p.dungeon.stability>0){

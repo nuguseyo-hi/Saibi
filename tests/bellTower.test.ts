@@ -91,7 +91,8 @@ test('10-3 저장은 종탑으로 이어지고 부정, 특수 대사, 생명력,
  assert.equal(restored.tower?.memory,memoryLength);
  assert.equal(restored.dungeon.stability,3);
  a.learn('finish');
- assert.equal(run.getState().progress.tower,undefined);
+ assert.equal(run.getState().progress.tower?.completed,true);
+ assert.deepEqual(decodePrologue(values.get(PROLOGUE_SAVE_KEY)!).tower?.erased,['bell']);
  assert.equal(run.getState().progress.lesson,undefined);
  assert.equal(run.getState().progress.dungeon.roomId,'chapel');
 });
