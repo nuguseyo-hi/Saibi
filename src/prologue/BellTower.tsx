@@ -12,6 +12,7 @@ import type {TowerCue,TowerFrame,TowerSave,TowerWord} from './bellTower';
 import './bellTower.css';
 
 const art='/assets/prologue/dungeon-v2/';
+const towerArt='/assets/prologue/bell-tower/';
 const px=(x:number)=>x/VIEW*100+'%';
 const ypx=(y:number)=>y/720*100+'%';
 const motion=(keys:Set<string>)=>Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
@@ -20,23 +21,12 @@ function Bell({frame,save,reduced}:{frame:TowerFrame;save:TowerSave;reduced:bool
  const rule=towerRules(save);
  const warning=rule.ringing&&frame.bellTime>(frame.fired||save.seen.includes('intro')?rule.period:1.15)-.65;
  const angle=rule.ringing&&!reduced?Math.sin(frame.bellTime*(warning?5:2))* (warning?17:4):0;
- return <svg className="tower-bell" viewBox="0 0 350 430" style={{left:px(BELL),opacity:rule.bell?1:0,transform:'translateX(-50%) scale('+rule.size+') rotate('+angle+'deg)'}} aria-hidden="true">
-  <defs>
-   <linearGradient id="tower-bronze"><stop stopColor="#172e32"/><stop offset=".32" stopColor="#7e9b82"/><stop offset=".56" stopColor="#365b56"/><stop offset=".82" stopColor="#a38551"/><stop offset="1" stopColor="#182d28"/></linearGradient>
-   <linearGradient id="tower-rim" x2="0" y2="1"><stop stopColor="#aa986d"/><stop offset="1" stopColor="#332721"/></linearGradient>
-   <pattern id="tower-etch" width="7" height="8" patternUnits="userSpaceOnUse"><path d="M-3 9L6 0m0 9L15 0" stroke="#161a19" strokeOpacity=".38"/></pattern>
-  </defs>
-  <path d="M169 0c8 30-7 55 0 103m13-103c-7 43 8 62 0 103" stroke="#93534a" strokeWidth="8" fill="none"/>
-  <ellipse cx="175" cy="111" rx="31" ry="27" fill="none" stroke="#8b744a" strokeWidth="12"/>
-  <g transform={'rotate('+(-angle*.9)+' 175 244)'}><path d="M175 244v136" stroke="#634c3a" strokeWidth="13"/><circle cx="175" cy="380" r="19" fill="#a48a54" stroke="#382a21" strokeWidth="4"/></g>
-  <path id="tower-body" d="M36 330c64-39 48-115 69-160 11-27 34-43 70-44 36 1 59 17 70 44 21 45 5 121 69 160Q178 385 36 330Z" fill="url(#tower-bronze)" stroke="#2b2b23" strokeWidth="5"/>
-  <use href="#tower-body" fill="url(#tower-etch)" opacity=".5"/>
-  <path d="M93 223Q175 262 257 223m-173 24q91 43 182 0M69 295q105 45 212 0" fill="none" stroke={warning?'#f8d77a':'#a9905a'} strokeWidth={warning?5:3}/>
-  <path d="M178 182l12 25 26 8-26 9-12 25-12-25-26-9 26-8z" fill={warning?'#ffdf8a':'#9d8751'} stroke="#4d3e27"/>
-  <ellipse cx="175" cy="337" rx="140" ry="29" fill="url(#tower-rim)" stroke="#202522" strokeWidth="5"/>
-  <ellipse cx="175" cy="338" rx="122" ry="18" fill="#17201d"/>
-  <path d="M157 338q17-12 35 0v18q-15 10-35-2z" fill="#8f7952" transform={'translate('+(-angle*1.1)+' 0)'}/>
- </svg>;
+ return <div className="tower-bell-rig" style={{left:px(BELL)}} aria-hidden="true">
+  {rule.bell&&<div className={'tower-bell'+(warning?' warning':'')}
+   style={{transform:`translateX(-50%) rotate(${angle}deg) scale(${rule.size})`}}>
+   <img src={towerArt+'bell.webp'} alt="" draggable={false}/>
+  </div>}
+ </div>;
 }
 
 function Worshipper({x,pose,raised,looking,hostile,confused=false,guard=false}:{x:number;pose:number;raised:boolean;looking:number;hostile:boolean;confused?:boolean;guard?:boolean}){
@@ -47,12 +37,12 @@ function Worshipper({x,pose,raised,looking,hostile,confused=false,guard=false}:{
 
 const Architecture=memo(function Architecture(){
  return <>
-  <div className="tower-architecture"/>
-  {[250,760,1690,2220,2760,3320,4050,4550,5370].map((x,i)=><div key={x} className={'tower-window window-'+i%3} style={{left:px(x)}} aria-hidden="true"><i/><b>✦</b></div>)}
-  {[460,1080,1770,2330,3130,3620,4390,5070,5730].map((x,i)=><div key={x} className="tower-beam" style={{left:px(x),opacity:i%2?.72:.95}}/>)}
-  {[740,2090,2490,2820,3220,3540,4240,4650,5230,5510].map((x,i)=><div key={x} className="tower-candle" style={{left:px(x),bottom:ypx(165+i%3*12)}}><i/></div>)}
-  <div className="tower-velvet" style={{left:px(2140)}}/><div className="tower-velvet" style={{left:px(4490)}}/>
-  <div className="tower-floor"/>
+  <div className="tower-architecture" aria-hidden="true">
+   {[0,1,2,3,4].map(i=><div key={i} className={i%2?'mirrored':undefined}/>)}
+  </div>
+  {[740,2090,2490,2820,3220,3540,4240,4650,5230,5510].map((x,i)=>
+   <img key={x} alt="" src={towerArt+'candle.webp'} className="tower-candle"
+    style={{left:px(x),bottom:ypx(164+i%3*3)}}/>)}
  </>;
 });
 
@@ -68,7 +58,7 @@ function World({frame,save,reduced,gray,locked,onWord}:{frame:TowerFrame;save:To
    {worshippers.map((w,i)=><Worshipper key={w.x} x={w.x} pose={w.pose} raised={awake(frame,i)&&rule.watch}
     looking={frame.x<w.x?-1:1} hostile={awake(frame,i)&&rule.watch&&rule.hostile&&Math.abs(frame.x-w.x)<285}
     confused={i>=4&&awake(frame,i)&&rule.confused}/>)}
-   <div className={'tower-gateway'+(weathering?' walled':'')+(rule.pass?' free':'')} style={{left:px(GATE)}} aria-hidden="true"><b>☀</b></div>
+   <div className={'tower-gateway'+(weathering?' walled':'')+(rule.pass?' free':'')} style={{left:px(GATE)}} aria-hidden="true"/>
    {[-1,1].map((side,i)=><div key={side}>
     {rule.guards?<Worshipper x={GATE+side*(56+bias)} pose={i+1} raised={rule.guard} looking={-side} hostile={rule.guard} guard/>:
      <div className="tower-confetti" style={{left:px(GATE+side*56)}} aria-hidden="true">{Array.from({length:11},(_,n)=><i key={n} style={{'--i':n} as CSSProperties}/>)}</div>}

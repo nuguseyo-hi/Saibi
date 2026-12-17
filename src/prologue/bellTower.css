@@ -4,46 +4,29 @@
 .tower-scenery,.tower-words{transform:translateX(var(--camera))}
 .tower-scenery{pointer-events:none}
 .tower-view.is-gray .tower-scenery{filter:grayscale(1) brightness(.67)}
-.tower-architecture,.tower-floor{position:absolute;left:0;width:450%}
-.tower-architecture{inset:0 auto 0 0;background:
- linear-gradient(0deg,#151018 10%,transparent 38%,#0d0e16 98%),
- url('/assets/prologue/dungeon-v2/chapel.webp') 0 0 / 100cqw 100% repeat-x;
- opacity:.32;filter:sepia(.3) hue-rotate(125deg) saturate(.7)}
-.tower-floor{top:77.5%;bottom:0;border-top:.65cqw double #a39876;background:
- linear-gradient(#343a3a,#10111c 76%),repeating-linear-gradient(103deg,#453b33 0 7%,#22191c 7% 7.4%);
- background-blend-mode:multiply;box-shadow:0 -.25cqw .8cqw #c2a46d28}
-.tower-beam{position:absolute;top:-1%;bottom:22.5%;width:3.5cqw;transform:translateX(-50%);
- background:linear-gradient(90deg,#251a1b,#7b6d55 15%,#a09172 32%,#39362e 45%,#696346 74%,#251e1c);
- border-inline:.3cqw double #8c7e66;box-shadow:1cqw 0 2cqw #080a12aa}
-.tower-beam:before,.tower-beam:after{content:'';position:absolute;left:-47%;right:-47%;height:4%;background:#89806b;border-block:.45cqw double #29292b}
-.tower-beam:before{top:10%}.tower-beam:after{bottom:0}
-.tower-window{position:absolute;top:6%;bottom:33%;width:19cqw;translate:-50% 0;overflow:hidden;
- border:.85cqw double #807d68;border-radius:55% 55% 3% 3% / 43% 43% 0 0;
- background:radial-gradient(circle at 41% 31%,#cfbc8d 0 .13cqw,transparent .18cqw),
- radial-gradient(circle at 26% 48%,#beb7ad 0 .08cqw,transparent .14cqw),
- radial-gradient(circle at 66% 25%,#dfcc99 0 .12cqw,transparent .18cqw),
- radial-gradient(circle at 71% 60%,#748da7 0 .17cqw,transparent .22cqw),
- conic-gradient(from 12deg at 45% 48%,#182336,#354e55,#432b48,#152b3b,#51454b,#182336);
- box-shadow:0 0 2cqw #568a9638,inset 0 0 2cqw #040a12}
-.tower-window b{position:absolute;top:26%;left:47%;color:#a9a284;font-size:2cqw}
-.tower-window i{position:absolute;inset:9% 11%;background:
- repeating-linear-gradient(65deg,transparent 0 25%,#1d2428aa 25% 26%),
- repeating-linear-gradient(-62deg,transparent 0 23%,#1d2428aa 23% 24%);border:1px solid #7f776997}
-.window-1{width:12cqw;top:11%;opacity:.68}.window-2{width:22cqw;top:3%;filter:hue-rotate(-14deg)}
-.tower-velvet{position:absolute;top:-3%;width:17cqw;height:77%;translate:-50%;opacity:.63;
- background:repeating-linear-gradient(93deg,#2a0d18,#64242d 8%,#411522 16%,#2a0d18 24%);
- clip-path:polygon(0 0,100% 0,76% 62%,100% 99%,0 93%,22% 56%);border-bottom:.65cqw double #af894c}
-.tower-candle{position:absolute;width:1.1cqw;height:3.4cqw;border-radius:.25cqw;background:#968374;box-shadow:0 1.2cqw 0 -.5cqw #5d4937}
-.tower-candle i{position:absolute;top:-1.05cqw;left:.2cqw;width:.64cqw;height:1.03cqw;background:#ffdfa2;border-radius:75% 30% 60% 47%;
- box-shadow:0 0 2.4cqw 1.2cqw #efbc6870}
-.tower-bell{position:absolute;top:-5%;width:29cqw;height:auto;transform-origin:50% 0;filter:drop-shadow(.8cqw 1.1cqw .45cqw #0a0d13)}
+.tower-architecture{position:absolute;inset:0 auto 0 0;width:500%;display:flex;filter:brightness(.82)}
+.tower-architecture>div{flex:0 0 20%;background:url('/assets/prologue/bell-tower/nave.webp') center/100% 100%}
+.tower-architecture>.mirrored{transform:scaleX(-1)}
+.tower-candle{position:absolute;width:2.1cqw;height:4.7cqw;object-fit:contain;object-position:bottom;
+ translate:-50%;filter:drop-shadow(0 -.95cqw 1.3cqw #d7a15480)}
+.tower-bell-rig{position:absolute;top:4.5%;height:44%;width:0;z-index:1}
+.tower-bell{position:absolute;top:0;width:29.4cqw;transform-origin:50% 0;
+ filter:drop-shadow(.6cqw .65cqw .75cqw #100b0d)}
+.tower-bell:before,.tower-bell:after{content:'';position:absolute;top:-8cqw;left:49%;height:9.7cqw;width:.65cqw;
+ border-radius:40%;background:repeating-linear-gradient(124deg,#3b161a 0 .22cqw,#7d3831 .25cqw .46cqw,#4e201e .5cqw .72cqw);
+ box-shadow:.18cqw .2cqw .3cqw #110a13}
+.tower-bell:after{top:0;left:24%;width:53%;height:69%;background:radial-gradient(ellipse at 50% 60%,#ffcb8552,transparent 69%);
+ box-shadow:none;opacity:0;mix-blend-mode:screen}
+.tower-bell.warning:after{opacity:1}
+.tower-bell img{display:block;width:100%;height:auto;position:relative}
 .tower-actor{position:absolute;width:7.2cqw;height:13.3cqw;object-fit:contain;translate:-50% -100%;z-index:5;filter:drop-shadow(.3cqw .3cqw .25cqw #0e090b)}
 .tower-actor.struck{opacity:.55}
 .tower-worshipper{position:absolute;top:77.5%;width:12cqw;height:14.2cqw;translate:-50% -100%;z-index:2}
 .tower-worshipper.guard{scale:1.48;transform-origin:50% 100%}
 .tower-effigy{position:absolute;inset:0 18% 0 7%;rotate:calc(-7deg + var(--pose) * 4deg);transform-origin:50% 98%;
  filter:drop-shadow(.35cqw .3cqw .3cqw #0a080e);transition:rotate .28s}
-.tower-pew{position:absolute;inset:63% 0 0 47%;background:repeating-linear-gradient(2deg,#44312c 0 16%,#251a1c 16% 20%);border:.27cqw solid #6d4f3a}
+.tower-pew{position:absolute;inset:45% -12% 0 16%;background:url('/assets/prologue/bell-tower/pew.webp') bottom right/contain no-repeat;
+ filter:drop-shadow(.17cqw .2cqw .25cqw #171017)}
 .tower-robe{position:absolute;inset:32% 2% 0 0;
  background:repeating-linear-gradient(112deg,#1e161f 0 8%,#372636 8% 10%,#211929 11% 19%);
  clip-path:polygon(39% 0,67% 1%,76% 24%,90% 55%,99% 97%,51% 90%,0 98%,15% 64%,24% 22%)}
@@ -58,14 +41,17 @@
  transform-origin:0 0;scale:var(--face) 1;background:linear-gradient(100deg,#dbb66c45,#dbb66c09);
  clip-path:polygon(0 0,100% 86%,83% 100%,0 6%)}
 .confused .tower-hood{rotate:34deg}
-.tower-gateway{position:absolute;top:34%;bottom:22.5%;width:16cqw;translate:-50%;border:1cqw double #786346;z-index:1;
- border-radius:50% 50% 0 0/36% 36% 0 0;display:grid;place-items:center;
- background:repeating-linear-gradient(90deg,#23191e 0 9%,#615044 10% 13%,#392c30 14% 20%);
- box-shadow:0 0 2cqw #080912}
-.tower-gateway.free{background:radial-gradient(ellipse at bottom,#ba9d675e,#141522 69%);border-color:#958469}
-.tower-gateway b{color:#d0a962;text-shadow:0 0 .6cqw #8c642d;font:4.3cqw serif}
-.tower-gateway.walled{border-radius:0;border-color:#575451;background:repeating-linear-gradient(0deg,#434647 0 14%,#282a30 14% 16%)}
-.tower-gateway.walled b{visibility:hidden}
+.tower-gateway{position:absolute;top:33%;bottom:22.5%;width:16cqw;translate:-50%;z-index:1;
+ border-radius:48% 48% 0 0/29% 29% 0 0;background:#181420;filter:drop-shadow(0 0 1cqw #100a12)}
+.tower-gateway:before,.tower-gateway:after{content:'';position:absolute;top:0;bottom:0;width:50%;
+ background:url('/assets/prologue/bell-tower/door.webp') left center/200% 100% no-repeat;
+ transition:transform .4s ease;transform-origin:left center}
+.tower-gateway:after{right:0;background-position:right center;transform-origin:right center}
+.tower-gateway.free{background:radial-gradient(ellipse at bottom,#ba9d674f,#161320 70%)}
+.tower-gateway.free:before{transform:perspective(27cqw) rotateY(-67deg)}
+.tower-gateway.free:after{transform:perspective(27cqw) rotateY(67deg)}
+.tower-gateway.walled{border-radius:0;border:.6cqw solid #4f4343;background:repeating-linear-gradient(0deg,#423b3b 0 14%,#28252a 14% 16%)}
+.tower-gateway.walled:before,.tower-gateway.walled:after{display:none}
 .tower-confetti{position:absolute;top:61%;z-index:3}
 .tower-confetti i{position:absolute;display:block;width:1cqw;height:.7cqw;left:calc((var(--i) - 5) * .92cqw);top:calc(var(--i) * .7cqw);
  rotate:calc(var(--i) * 41deg);background:#ac9581;clip-path:polygon(0 0,100% 20%,65% 100%);animation:tower-scatter .55s both}
@@ -86,13 +72,16 @@
 .tower-words{pointer-events:none;z-index:8}
 .tower-prayer{position:absolute;translate:-50%;padding:.9cqw 1.9cqw;text-align:center;white-space:nowrap;
  font:600 2cqw/1.5 'Memory Serif',serif;color:#3c231d;filter:drop-shadow(.3cqw .4cqw .4cqw #110d13)}
-.tower-prayer.parchment,.tower-prayer.book,.tower-prayer.votive{background:url('/assets/dungeon/paper-card.png') center/100% 100%}
-.tower-prayer.parchment{top:50%;rotate:-3deg}
-.tower-prayer.parchment:before{content:'';position:absolute;bottom:95%;left:8%;right:8%;height:8cqw;border-inline:.16cqw solid #9e433c}
-.tower-prayer.banner{top:29%;padding:1.1cqw 2cqw 2.2cqw;color:#ffe5b1;border-inline:.5cqw double #b69256;
- background:repeating-linear-gradient(97deg,#4a1420,#78363a 25%,#541c28 51%);clip-path:polygon(0 0,100% 0,100% 83%,50% 100%,0 83%)}
-.tower-prayer.book{top:45%;rotate:3deg;border:.4cqw ridge #876236;border-radius:2%;box-shadow:.45cqw .6cqw #221626}
-.tower-prayer.votive{top:26%;rotate:-2deg}
+.tower-prayer.parchment,.tower-prayer.votive{background:url('/assets/prologue/bell-tower/parchment.webp') center/100% 100%;color:#352016}
+.tower-prayer.parchment{top:53.5%;min-width:23cqw;padding:2cqw 3cqw 1.2cqw;rotate:-1deg}
+.tower-prayer.parchment:before{content:'';position:absolute;bottom:90%;left:17%;right:17%;height:4cqw;
+ border-inline:.18cqw solid #713433;z-index:-1}
+.tower-prayer.banner{top:25%;min-width:18cqw;padding:2.4cqw 2cqw 4.5cqw;color:#ffebcb;
+ background:url('/assets/prologue/bell-tower/banner.webp') center/100% 100%;
+ text-shadow:0 .12cqw .25cqw #2b0c16}
+.tower-prayer.book{top:43%;min-width:20cqw;padding:1.9cqw 3.1cqw 2.2cqw;rotate:1.5deg;
+ background:url('/assets/prologue/bell-tower/book.webp') center/100% 100%}
+.tower-prayer.votive{top:25%;padding:1.8cqw 2cqw 1.1cqw;rotate:-2deg}
 .tower-prayer button{position:relative;font:inherit;color:inherit;background:none;border:0;padding:0 .13em}
 .tower-prayer button:disabled{opacity:1;color:inherit}
 .tower-prayer button:enabled{pointer-events:auto;color:#fff0c9;background:#3b2834;cursor:pointer;border-radius:.16em}
