@@ -36,7 +36,7 @@ try{
  await point('x',236,245);
  assert.ok((await state()).keywords.includes('merit'));
  assert.ok((await state()).keywords.includes('darkness'));
- await walk('d',390,440);
+ await stage.focus();await page.keyboard.down('d');await say().waitFor();await page.keyboard.up('d');
  await drain(8);
  await press('q');await mode('deny');
  const hearts=(await state()).dungeon.stability;
@@ -107,6 +107,6 @@ try{
  assert.deepEqual(errors,[]);
  console.log('Chapel entry, reversible denial, frozen attacks, right-first drag and keyboard insertion, reload, canceled and confirmed imprint, vessel handoff, ruins, naming, and Chapter 1 passed.');
 }finally{
- if(page){console.log('Page errors:',errors);console.log('Last scene:',await page.locator('#root').innerText({timeout:2000}).then(s=>s.slice(0,540)).catch(()=>''));}
+ if(page){await page.screenshot({path:'/tmp/saibi-altar-last.png'}).catch(()=>{});console.log('Actor:',await page.locator('.ar-stage').evaluate(el=>({...el.dataset})).catch(()=>null));console.log('Page errors:',errors);console.log('Last scene:',await page.locator('#root').innerText({timeout:2000}).then(s=>s.slice(0,540)).catch(()=>''));}
  await browser.close();
 }

@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type DragEvent} from 'react';
+import {useEffect,useRef,useState,type CSSProperties,type DragEvent,type ReactNode} from 'react';
 import {useStore} from 'zustand';
 import type Phaser from 'phaser';
 import {PowerAward} from './PowerAward';
@@ -17,9 +17,14 @@ import './altarRite.css';
 
 const asset='/assets/prologue/';
 const puppet=asset+'dungeon-v2/';
+const companions=['/assets/chapter1/standing/gren.webp','/assets/chapter1/standing/kyle.webp'];
+const fragments=['33% 19%, 46% 6%, 43% 28%, 38% 38%','46% 6%, 58% 2%, 60% 26%, 43% 28%',
+ '58% 2%, 70% 15%, 65% 38%, 60% 26%','38% 38%, 43% 28%, 49% 32%, 47% 62%',
+ '43% 28%, 60% 26%, 57% 50%, 47% 62%','60% 26%, 65% 38%, 68% 47%, 57% 50%',
+ '44% 61%, 57% 50%, 63% 68%, 51% 73%'];
 const trayWords=insertWords.map(id=>({id,label:keywords.find(w=>w.id===id)?.label??'공격'}));
 const label=(word:InsertWord)=>trayWords.find(w=>w.id===word)!.label;
-const lines=(parts:string[][],breakAt:number,render:(part:string[],index:number)=>React.ReactNode)=>
+const lines=(parts:string[][],breakAt:number,render:(part:string[],index:number)=>ReactNode)=>
  [parts.slice(0,breakAt),parts.slice(breakAt)].map((row,i)=><div key={i}>{row.map((part,j)=>render(part,i*breakAt+j))}</div>);
 type EditMode='walk'|'deny'|'insert'|'stamp';
 
@@ -29,7 +34,7 @@ function MemoryPicture({side,seen,revealed,cut,word}:{
  const left=side==='left',selected=cut?'solved':word??'',paper=left?'left':'right';
  return <div className={'ar-picture '+paper+(seen?' seen':'')+(revealed?' torn':'')+(cut?' solved':'')} data-inserted={selected} aria-hidden="true">
   <img className="ar-memory-apostle" src={puppet+'blond-side.webp'} alt=""/>
-  {left?<><img className="ar-companion one" src={puppet+'robe-side.webp'} alt=""/><img className="ar-companion two" src={puppet+'robe-side.webp'} alt=""/>
+  {left?<><img className="ar-companion one" src={companions[0]} alt=""/><img className="ar-companion two" src={companions[1]} alt=""/>
    <span className="ar-memory-beast"/><span className="ar-medal">✦</span></>:
    <><img className="ar-book-sun" src={asset+'theatre-v2/sun.webp'} alt=""/>
     <img className="ar-book-hand" src={asset+'hand.svg'} alt=""/></>}
@@ -57,6 +62,9 @@ function PaperStage({room,mode,actor,deny,put}:{room:AltarRite;mode:EditMode;act
  };
  const subject=['approach','mission','stamped'].includes(room.phase);
  return <div className="ar-papers">
+  {room.phase==='collapse'&&<div className="ar-fragments" aria-hidden="true">
+   {fragments.map((shape,i)=><i key={shape} style={{clipPath:'polygon('+shape+')','--piece':i,'--sway':(i-3)*1.65+'cqw'} as CSSProperties}/>)}
+  </div>}
   <div className="ar-faint-wings" aria-hidden="true"><i/><i/></div>
   <svg className="ar-strings" viewBox="0 0 1280 720" aria-hidden="true">
    {([['left',468,380,359,344],['right',816,390,923,348]] as const).map(([side,x,y,tipX,tipY])=>
@@ -227,6 +235,9 @@ export function AltarDungeon({store,reduced,onTitle,toggleEffects}:DungeonSettin
     {spoken&&spoken[0]!=='guide'&&!imprint&&<div className={'ar-voice '+spoken[0]} role="status">{spoken[1]}</div>}
     {cue?.id==='intro'&&cue.index<2&&<div className="ar-name">{altarBoss.title}</div>}
     {room.phase==='entrance'&&<div className="ar-opening"><i/><i/></div>}
+    {joining&&<div className="ar-joining" style={{left:actor.x/12.8+'%',top:actor.y/7.2+'%'}} aria-hidden="true">
+     <img src={puppet+'blond-side.webp'} alt=""/><img src={puppet+'robe-side.webp'} alt=""/>
+    </div>}
     {leaving&&<div className="ar-curtain"><i/><i/></div>}
     {award&&<PowerAward kind="seal" close={()=>{act({type:'award'});focus();}}/>}
     {mode==='insert'&&!cue&&<div className="word-tray ar-tray" aria-label="단어 보관함">
