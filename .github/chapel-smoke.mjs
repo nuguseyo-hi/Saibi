@@ -63,8 +63,8 @@ try {
  await walk('d',3970,4010);
  await gray();
  await edit('not');
- await play();
  await finishTalk(2);
+ await play();
  await pos(['y',920,920]);
  await walk('a',3900,3940);
  await gray();await edit('not');await play();
