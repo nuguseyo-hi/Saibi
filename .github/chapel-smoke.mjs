@@ -64,6 +64,7 @@ try {
  await gray();
  await edit('not');
  await play();
+ await finishTalk(2);
  await pos(['y',920,920]);
  await walk('a',3900,3940);
  await gray();await edit('not');await play();

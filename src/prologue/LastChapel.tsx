@@ -166,8 +166,8 @@ export function LastChapel({store,reduced,onTitle,toggleEffects}:DungeonSettings
     if(e.repeat)return;
     if(!gray&&e.code!=='KeyQ')unlockAudio();
     if(e.code==='Escape'){if(gray)toggleGray();else{clear();savePosition();setPaused(true);}return;}
+    if(e.code==='KeyQ'&&f.intro>=APPEAR_TIME&&!isLeaving&&(gray||!cue)){toggleGray();return;}
     if(cue){if(e.code==='Enter'||e.code==='Space'||e.code==='KeyE')act();return;}
-    if(e.code==='KeyQ'&&f.intro>=APPEAR_TIME&&!isLeaving){toggleGray();return;}
     if(frozen)return;
     if(e.code==='KeyE'){if(canRead||canLeave)act();return;}
     if(e.code==='Space')jump.current=true;else keys.current.add(e.code);
