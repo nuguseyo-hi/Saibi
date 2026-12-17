@@ -24,15 +24,36 @@ function reachCore(s:Store){
  erase(s,'c_light1');finishCue(s);for(const id of ['chapel_memory','chapel_slot'])s.getState().touch(id,null,false,object(s,id));finishCue(s);travel(s,'to_altar');finishCue(s);
  solveBoss(s);assert.equal(s.getState().progress.environment.identity,'placed');assert.equal(s.getState().progress.phase,'dungeon');
 }
-for(const rescue of ['yes','no'])for(const answer of ['curiosity','called'])test(`complete prologue ${rescue}/${answer}: keywords → 3 zones → identity → name → playable character → village`,()=>{
+for(const rescue of ['yes','no'])for(const answer of ['curiosity','called'])test(`complete prologue ${rescue}/${answer}: keywords → 3 zones → identity → name → playable character → ending`,()=>{
  const {store:s,storage,values}=setup();startDungeon(s,rescue,answer);assert.equal(s.getState().progress.keywords.length,5);reachCore(s);
  const before=structuredClone(s.getState().progress);s.getState().confirmCore(createDraft(identityEvent));assert.equal(s.getState().progress.phase,'dungeon');assert.equal(s.getState().progress.editResult,null);
  bossAct(s,'hand');finishBossCue(s);bossAct(s,'exit');
  assert.equal(s.getState().progress.nodeId,'return_0');assert.equal(s.getState().progress.playableId,'inquisitor');assert.ok(s.getState().progress.editResult!.afterText.includes('니알라토텝의 첫 번째 사도'));
  const snapshot=structuredClone(s.getState().progress);s.getState().confirmCore({identity:'apostle'});assert.deepEqual(s.getState().progress,snapshot);
- advanceTo(s,'name');s.getState().name('  ');assert.equal(s.getState().progress.nodeId,'name');s.getState().name('세라');advanceTo(s,'curtaincall_4');assert.equal(s.getState().progress.playableId,'inquisitor');assert.equal(s.getState().progress.completed,true);advanceTo(s,'village');assert.equal(s.getState().progress.phase,'village');
- s.getState().visit('church');s.getState().church();assert.equal(s.getState().progress.phase,'church');s.getState().village();
+ advanceTo(s,'name');s.getState().name('  ');assert.equal(s.getState().progress.nodeId,'name');s.getState().name('세라');advanceTo(s,'curtaincall_4');assert.equal(s.getState().progress.playableId,'inquisitor');assert.equal(s.getState().progress.completed,true);advanceTo(s,'prologue_end');
+ const ending=structuredClone(s.getState().progress);
+ s.getState().advance('prologue_end');s.getState().advance('curtaincall_4');s.getState().church();
+ assert.deepEqual(s.getState().progress,ending);
  assert.deepEqual(createPrologueStore(storage).getState().progress,s.getState().progress);assert.equal(decodePrologue(values.get(PROLOGUE_SAVE_KEY)!).name,'세라');assert.ok(before.altar.inserted);
+});
+test('older saves after the prologue open the ending and keep their Chapter 1 save',()=>{
+ const {store:s,storage,values}=setup();
+ startDungeon(s);reachCore(s);bossAct(s,'hand');finishBossCue(s);bossAct(s,'exit');
+ advanceTo(s,'name');s.getState().name('세라');advanceTo(s,'prologue_end');
+ const oldSave=JSON.parse(values.get(PROLOGUE_SAVE_KEY)!);
+ const chapter='saibi.chapter1.v1';
+ values.set(chapter,'chapter-checkpoint');
+ for(const [phase,nodeId] of [['story','chapter_1'],['village','village'],['church','village']]){
+  const raw=JSON.stringify({...oldSave,state:{...oldSave.state,phase,nodeId}});
+  values.set(PROLOGUE_SAVE_KEY,raw);
+  const resumed=createPrologueStore(storage).getState().progress;
+  assert.equal(resumed.nodeId,'prologue_end');
+  assert.equal(resumed.phase,'story');
+  assert.equal(resumed.name,'세라');
+  assert.equal(resumed.runId,oldSave.state.runId);
+  assert.equal(values.get(chapter),'chapter-checkpoint');
+  assert.equal(values.get(PROLOGUE_SAVE_KEY),raw);
+ }
 });
 test('questions stay mandatory and dialogue awards the keywords needed for the corridor',()=>{
  const {store:s}=setup();s.getState().start();s.getState().finishQuestions();assert.equal(s.getState().progress.nodeId,'myth_0');startDungeon(s,'no','called',false);assert.equal(s.getState().progress.keywords.length,5);reachCore(s);

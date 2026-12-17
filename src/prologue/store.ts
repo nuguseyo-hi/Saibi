@@ -73,7 +73,7 @@ export function decodePrologue(raw:string):PrologueState {
  if(s.cue!==null&&(!record(s.cue)||!Object.hasOwn(narration,String(s.cue.id))||!Number.isInteger(s.cue.index)||Number(s.cue.index)<0||Number(s.cue.index)>=narration[s.cue.id as keyof typeof narration].length))throw new Error('잘못된 연출');
  if(!Array.isArray(s.log)||!s.log.length||!s.log.every(l=>record(l)&&['narrator','player','inquisitor'].includes(String(l.speaker))&&typeof l.text==='string')||!Number.isSafeInteger(s.revision)||Number(s.revision)<1)throw new Error('잘못된 로그');
  if(s.editResult!==null){if(!record(s.editResult)||s.editResult.sessionId!=='first-identity'||![identityEvent.id,altarIdentityEvent.id].includes(String(s.editResult.eventId)))throw new Error('잘못된 편집');const expected=commitDraft(s.editResult.eventId===altarIdentityEvent.id?altarIdentityEvent:identityEvent,s.editResult.selections,'first-identity').result;if(JSON.stringify(expected)!==JSON.stringify(s.editResult)||expected.selections.identity!=='apostle')throw new Error('편집 불일치');}
- if((s.environment.identity==='rewritten')!==(s.editResult!==null)||(s.completed||bossCurrent&&(s.altar as AltarBossState).possessed)!==(s.playableId==='inquisitor')||(s.completed&&(!s.editResult||!validName(s.name)))||(s.phase==='core'&&!['unsealed','placed'].includes(String(s.environment.identity)))||(['dungeon','core'].includes(String(s.phase))&&s.guard!==0)||(['village','church'].includes(String(s.phase))&&!s.completed))throw new Error('인과관계 불일치');
+ if((s.environment.identity==='rewritten')!==(s.editResult!==null)||(s.completed||bossCurrent&&(s.altar as AltarBossState).possessed)!==(s.playableId==='inquisitor')||(s.completed&&(!s.editResult||!validName(s.name)))||(s.phase==='core'&&!['unsealed','placed'].includes(String(s.environment.identity)))||(['dungeon','core'].includes(String(s.phase))&&s.guard!==0)||(['village','church'].includes(String(s.phase))&&!s.completed)||(s.nodeId==='prologue_end'&&(s.phase!=='story'||!s.completed)))throw new Error('인과관계 불일치');
  if(['first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))&&!validInk(s.ink))throw new Error('잘못된 취소선 저장');
  if(['first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))&&(!validCorridor(s.corridor)||(s.ink as InkState).betrayal!==null))throw new Error('잘못된 회랑 저장');
  if(s.runId===undefined)s.runId=LEGACY_RUN_ID;
@@ -122,6 +122,10 @@ export function decodePrologue(raw:string):PrologueState {
     decoded.nodeId!=='infiltrate'||decoded.dungeon.roomId!=='betrayal'||decoded.cue||
     decoded.events.includes('corridor_intro')||decoded.corridor.bridgeWord||decoded.corridor.doorWord))
     throw new Error('잘못된 무대 뒤편 체크포인트');
+ // Older saves may already be beyond the prologue. Keep their separate Chapter 1 save intact.
+ if(decoded.completed&&(decoded.phase==='village'||decoded.phase==='church'||meta[decoded.nodeId].scene==='village')){
+  decoded.phase='story';decoded.nodeId='prologue_end';decoded.cue=null;
+ }
  return decoded;
 }
 /** Removing a floor returns the observer to the nearest surviving edge, not a distant spawn. */
