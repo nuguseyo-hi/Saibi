@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Guide} from './BackstageScreen';
 import {DungeonHud,type DungeonSettings} from './DungeonHud';
 import {PowerAward} from './PowerAward';
+import {physics} from './sideScroll';
 import {lines,gateFree,type Word} from './vestibule';
 import type {PrologueStore} from './store';
 import './vestibule.css';
@@ -11,6 +12,8 @@ export function Vestibule({store,reduced,onTitle,toggleEffects}:DungeonSettings&
  const s=progress.lesson;
  const gate=s?.stage==='gate', passed=s?.stage==='passed';
  const [x,move]=useState(passed?2150:gate?1460:s?620:160);
+ const [height,lift]=useState(0);
+ const jump=useRef({height:0,velocity:0});
  const [gray,toggle]=useState(false);
  const [paused,pause]=useState(false);
  const [talk,say]=useState<string[]>(passed&&s.shortcut?lines.praise:[]);
@@ -22,7 +25,7 @@ export function Vestibule({store,reduced,onTitle,toggleEffects}:DungeonSettings&
  const locked=paused||award||!!talk.length;
  const ready=!passed&&!!s&&(gate||(x>=490&&x<=1040));
  const blocked=gate&&s?!gateFree(s):!night;
- const control=gray?'클릭　부정 · 해제　　 Q　돌아가기':ready&&blocked?'Q　회색세계':'A · D　이동　 →';
+ const control=gray?'클릭　부정 · 해제　　 Q　돌아가기':ready&&blocked?'Q　회색세계':'A · D　이동　　Space　점프';
  const focus=()=>host.current?.focus();
  function next(){
   if(talk.length===1&&!s)gift(true);
@@ -35,7 +38,7 @@ export function Vestibule({store,reduced,onTitle,toggleEffects}:DungeonSettings&
  useEffect(()=>{
   if(paused||award)return;
   focus();
-  const blur=()=>pause(true);
+  const blur=()=>{keys.current.clear();pause(true);};
   window.addEventListener('blur',blur);
   return ()=>window.removeEventListener('blur',blur);
  },[paused,award]);
@@ -44,8 +47,15 @@ export function Vestibule({store,reduced,onTitle,toggleEffects}:DungeonSettings&
   if(locked||gray){held.clear();return}
   let id=0,last=performance.now(),pos=x;
   function tick(now:number){
-   const dt=Math.min(60,now-last);
+   const dt=Math.max(0,Math.min(60,now-last));
    last=now;
+   const arc=jump.current;
+   if(dt&&(arc.velocity||arc.height)){
+    const step=dt/1000;
+    arc.height=Math.max(0,arc.height+arc.velocity*step-physics.gravity*step*step/2);
+    arc.velocity=arc.height>0?arc.velocity-physics.gravity*step:0;
+    lift(arc.height);
+   }
    const direction=Number(held.has('KeyD')||held.has('ArrowRight'))-Number(held.has('KeyA')||held.has('ArrowLeft'));
    if(direction){
     const min=passed?2090:gate?1430:80;
@@ -76,6 +86,8 @@ export function Vestibule({store,reduced,onTitle,toggleEffects}:DungeonSettings&
  return <section className="side-dungeon bk-room vestibule">
  <div className={'bk-host nave'+(night?' night':'')+(gray?' gray':'')} ref={host} tabIndex={0}
   data-x={Math.round(x)} data-stage={s?.stage??'intro'}
+  onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))keys.current.clear();}}
+  onPointerDown={e=>{if(e.target instanceof Element&&!e.target.closest('button'))focus();}}
   onKeyDown={e=>{
    if(paused||e.altKey||e.ctrlKey||e.metaKey)return;
    if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();
@@ -89,7 +101,12 @@ export function Vestibule({store,reduced,onTitle,toggleEffects}:DungeonSettings&
     return;
    }
    if(e.code==='KeyQ'&&ready){toggle(!gray);focus();return}
-   if(!gray)keys.current.add(e.code);
+   if(gray)return;
+   if(e.code==='Space'){
+    if(!jump.current.height&&!jump.current.velocity)jump.current.velocity=physics.jumpSpeed;
+    return;
+   }
+   keys.current.add(e.code);
   }} onKeyUp={e=>keys.current.delete(e.code)}>
   <div className="nave-world">
    <div className="nave-wall" style={{left:-cam/12.8+'%'}}>
@@ -99,7 +116,7 @@ export function Vestibule({store,reduced,onTitle,toggleEffects}:DungeonSettings&
     </div>}
     <div className="moon-road"/>
    </div>
-   <img className="pilgrim" src="/assets/prologue/dungeon-v2/robe-side.webp" alt="" style={{left:(x-cam)/12.8+'%'}}/>
+   <img className="pilgrim" src="/assets/prologue/dungeon-v2/robe-side.webp" alt="" style={{left:(x-cam)/12.8+'%',bottom:22+height/7.2+'%'}}/>
   </div>
   <div className="nave-script" style={{left:-cam/12.8+'%'}}>
    <div className="prayer sun-script">
@@ -112,13 +129,13 @@ export function Vestibule({store,reduced,onTitle,toggleEffects}:DungeonSettings&
     <i className="cord left"/><i className="cord right"/>
    </div>
   </div>
-  <Guide reduced={reduced} run={{x,y:560,camera:cam,prompt:'',line:null,intro:0,exitTime:0}} message={talk[0]}/>
+  <Guide reduced={reduced} run={{x,y:560-height,camera:cam,prompt:'',line:null,intro:0,exitTime:0}} message={talk[0]}/>
   {award?<PowerAward kind="denial" close={close}/>:<div className="bk-controls">
    {talk.length?<button onClick={next}>Enter　다음 ◇{gate&&!gray?'　　 Q　회색세계':''}</button>:control}
   </div>}
  </div>
  <DungeonHud title={lines.title} life={progress.dungeon.stability} progress={progress} paused={paused} pause={()=>pause(true)} resume={()=>pause(false)} reduced={reduced} toggleEffects={toggleEffects} onTitle={onTitle}>
-  <p>A · D 이동　Q 회색세계　단어 클릭으로 부정하거나 해제합니다.</p>
+  <p>A · D 이동　Space 점프　Q 회색세계　단어 클릭으로 부정하거나 해제합니다.</p>
  </DungeonHud>
  </section>
 }

@@ -1,0 +1,31 @@
+name: Vestibule Space jump QA
+on:
+  push:
+    branches: [verify-vestibule-jump]
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm run build -- --base=/Saibi/
+      - run: npm install --prefix /tmp/jump-browser playwright && /tmp/jump-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Reproduce the jump failure with the deployed source
+        run: |
+          cp src/prologue/Vestibule.tsx /tmp/Vestibule-patched.tsx
+          git show 7248395ea966f0d6775bb964fc2fd58dd14192ef:src/prologue/Vestibule.tsx > src/prologue/Vestibule.tsx
+          npm run dev -- --host 127.0.0.1 --port 5173 > /tmp/saibi-jump-before.log 2>&1 &
+          for i in {1..25}; do curl -fsS http://127.0.0.1:5173/ >/dev/null && break; sleep 1; done
+          BASELINE=1 node .github/vestibule-jump-qa.mjs
+          cp /tmp/Vestibule-patched.tsx src/prologue/Vestibule.tsx
+      - name: Verify the corrected controls in Chromium
+        run: |
+          npm run dev -- --host 127.0.0.1 --port 5174 > /tmp/saibi-jump-after.log 2>&1 &
+          for i in {1..25}; do curl -fsS http://127.0.0.1:5174/ >/dev/null && break; sleep 1; done
+          TEST_PORT=5174 node .github/vestibule-jump-qa.mjs
