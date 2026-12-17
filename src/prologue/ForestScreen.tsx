@@ -40,7 +40,7 @@ export function ForestScreen({phase,store,reduced,onTitle,toggleEffects}:Dungeon
  const close=inRange(index,r.x,r.y);
  const collect=climb&&atMemory(r.x,r.y);
  const leave=(phase==='exit'||opened)&&atGate(r.x,r.y);
- const words=[...keywords.filter(k=>k.id!=='merit'&&store.getState().progress.keywords.includes(k.id)),{id:'attack',label:corridor.ui.attack},...(pair?[{id:'merit',label:f.collected}]:[])];
+ const words=[...keywords.filter(k=>k.id!=='merit'&&store.getState().progress.keywords.includes(k.id)),...(pair?[{id:'merit',label:f.collected}]:[])];
  const focus=()=>host.current?.focus();
  function toggle(){show(!open);select('');focus()}
  function action(i:number,value:string){

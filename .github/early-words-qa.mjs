@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {chromium} from '/tmp/early-browser/node_modules/playwright/index.mjs';
+import {createPrologueStore,PROLOGUE_SAVE_KEY} from '../src/prologue/store.ts';
+import {projectInk} from '../src/prologue/strikes.ts';
+
+const backing=new Map();
+createPrologueStore({getItem:k=>backing.get(k)??null,setItem:(k,v)=>backing.set(k,v)}).getState().start();
+const save=JSON.parse(backing.get(PROLOGUE_SAVE_KEY));
+Object.assign(save.state,{phase:'story',nodeId:'questions',guard:0});
+const browser=await chromium.launch({headless:true,args:['--disable-webgl']});
+try {
+ const page=await browser.newPage({viewport:{width:1400,height:900}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ page.setDefaultTimeout(10000);
+ await page.addInitScript(({key,save})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(save));},{key:PROLOGUE_SAVE_KEY,save});
+ await page.goto('http://127.0.0.1:5173/');
+ await page.getByRole('button',{name:'당신은 누구인가요?',exact:true}).click();
+ await page.getByRole('button',{name:'사도 키워드 수집',exact:true}).click();
+ await page.getByRole('button',{name:'사도 수집됨',exact:true}).waitFor();
+ await page.getByRole('button',{name:'다음 대사',exact:true}).click();
+ await page.getByRole('button',{name:'무슨 일이 있었나요?',exact:true}).click();
+ await page.getByRole('button',{name:'공격 키워드 수집',exact:true}).click();
+ await page.getByRole('button',{name:'공격 수집됨',exact:true}).waitFor();
+ await page.reload();
+ await page.getByRole('button',{name:'공격 수집됨',exact:true}).waitFor();
+ const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),PROLOGUE_SAVE_KEY);
+ assert.deepEqual(saved.state.keywords,['apostle','sun','attack']);
+ const forest=saved.state;
+ Object.assign(forest,{phase:'dungeon',forest:'attack',cue:null});
+ forest.corridor.bridgeWord='companion';forest.environment=projectInk(forest.ink,forest.environment,forest.corridor,forest.chapel);
+ await page.evaluate(({key,saved})=>localStorage.setItem(key,JSON.stringify(saved)),{key:PROLOGUE_SAVE_KEY,saved});
+ await page.reload();
+ const scene=page.locator('.woods');
+ await scene.waitFor();await scene.focus();
+ await page.keyboard.down('d');
+ await page.waitForFunction(()=>Number(document.querySelector('.woods').dataset.x)>770);
+ await page.keyboard.up('d');await page.keyboard.press('w');
+ const word=page.locator('.word-tray').getByRole('button',{name:/공격/});
+ assert.equal(await word.count(),1);
+ await word.click();await page.keyboard.press('e');
+ await page.locator('.woods[data-phase=climb]').waitFor();
+ assert.deepEqual(errors,[]);
+ console.log('Both early dialogue words were collected by click, restored after reload, and 공격 worked once in the forest tray.');
+}finally{await browser.close();}

@@ -123,6 +123,11 @@ export function decodePrologue(raw:string):PrologueState {
     decoded.events.includes('corridor_intro')||decoded.corridor.bridgeWord||decoded.corridor.doorWord))
     throw new Error('잘못된 무대 뒤편 체크포인트');
  // Older saves may already be beyond the prologue. Keep their separate Chapter 1 save intact.
+ // Earlier builds provided 공격 in the tray without recording it as a keyword.
+ if(!decoded.keywords.includes('attack')&&(decoded.forest||decoded.dungeon.roomId==='altar'||
+  decoded.questions.includes('incident')&&decoded.nodeId!=='answer_incident')){
+  decoded.keywords=[...decoded.keywords,'attack'];
+ }
  if(decoded.completed&&(decoded.phase==='village'||decoded.phase==='church'||meta[decoded.nodeId].scene==='village')){
   decoded.phase='story';decoded.nodeId='prologue_end';decoded.cue=null;
  }
@@ -319,13 +324,13 @@ export function createPrologueStore(storage?:StorageLike) {
     const altarRite=migrateRite(p.altar);
     const position=p.altar.reason1||p.altar.possessed?riteSafe(p.dungeon.position,altarRite):riteSafe({x:240,y:528},altarRite);
     // These are recollections the observer has already crossed. Ready them for older saves as well.
-    const held=['merit','darkness','apostle'].reduce(event,p.keywords);
+    const held=['merit','darkness','apostle','attack'].reduce(event,p.keywords);
     change({...p,keywords:held,altarCue:null,altarRite,dungeon:{...p.dungeon,position}});
    },
    riteAct:(action,position)=>{
     const p=get().progress,r=p.altarRite;
     if(!r||p.phase!=='dungeon'||p.dungeon.roomId!=='altar'||p.cue||p.dungeon.stability===0)return;
-    if(action.type==='insert'&&action.word!==null&&action.word!=='attack'&&!p.keywords.includes(action.word))return;
+    if(action.type==='insert'&&action.word!==null&&!p.keywords.includes(action.word))return;
     const altarRite=riteChange(r,action,position);
     if(altarRite===r)return;
     const next={...p,altarRite};

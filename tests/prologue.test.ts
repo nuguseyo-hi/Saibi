@@ -25,7 +25,7 @@ function reachCore(s:Store){
  solveBoss(s);assert.equal(s.getState().progress.environment.identity,'placed');assert.equal(s.getState().progress.phase,'dungeon');
 }
 for(const rescue of ['yes','no'])for(const answer of ['curiosity','called'])test(`complete prologue ${rescue}/${answer}: keywords → 3 zones → identity → name → playable character → ending`,()=>{
- const {store:s,storage,values}=setup();startDungeon(s,rescue,answer);assert.equal(s.getState().progress.keywords.length,5);reachCore(s);
+ const {store:s,storage,values}=setup();startDungeon(s,rescue,answer);assert.equal(s.getState().progress.keywords.length,6);reachCore(s);
  const before=structuredClone(s.getState().progress);s.getState().confirmCore(createDraft(identityEvent));assert.equal(s.getState().progress.phase,'dungeon');assert.equal(s.getState().progress.editResult,null);
  bossAct(s,'hand');finishBossCue(s);bossAct(s,'exit');
  assert.equal(s.getState().progress.nodeId,'return_0');assert.equal(s.getState().progress.playableId,'inquisitor');assert.ok(s.getState().progress.editResult!.afterText.includes('니알라토텝의 첫 번째 사도'));
@@ -55,8 +55,25 @@ test('older saves after the prologue open the ending and keep their Chapter 1 sa
   assert.equal(values.get(PROLOGUE_SAVE_KEY),raw);
  }
 });
+test('the two early dialogue words can be clicked and are stored once',()=>{
+ const {store:s,storage,values}=setup();
+ s.getState().start();advanceTo(s,'rescue');s.getState().choose('rescue','yes');
+ advanceTo(s,'threat');s.getState().choose('threat','called');advanceTo(s,'questions');
+ s.getState().ask('identity');s.getState().collect('apostle');s.getState().collect('apostle');
+ assert.deepEqual(s.getState().progress.keywords,['apostle']);
+ s.getState().advance('answer_identity');
+ s.getState().ask('incident');
+ assert.ok(!createPrologueStore(storage).getState().progress.keywords.includes('attack'));
+ s.getState().collect('attack');s.getState().collect('attack');
+ assert.equal(s.getState().progress.keywords.filter(word=>word==='attack').length,1);
+ s.getState().advance('answer_incident');
+ const old=JSON.parse(values.get(PROLOGUE_SAVE_KEY)!);
+ old.state.keywords=old.state.keywords.filter((word:string)=>word!=='attack');
+ assert.ok(decodePrologue(JSON.stringify(old)).keywords.includes('attack'));
+ assert.ok(createPrologueStore(storage).getState().progress.keywords.includes('apostle'));
+});
 test('questions stay mandatory and dialogue awards the keywords needed for the corridor',()=>{
- const {store:s}=setup();s.getState().start();s.getState().finishQuestions();assert.equal(s.getState().progress.nodeId,'myth_0');startDungeon(s,'no','called',false);assert.equal(s.getState().progress.keywords.length,5);reachCore(s);
+ const {store:s}=setup();s.getState().start();s.getState().finishQuestions();assert.equal(s.getState().progress.nodeId,'myth_0');startDungeon(s,'no','called',false);assert.equal(s.getState().progress.keywords.length,6);reachCore(s);
 });
 test('shared text physics: bold blocks, crossed text passes, underline unfolds; cancelled preview leaves world unchanged',()=>{
  const original=initialEnvironment(),wall=texts.find(t=>t.id==='absolute_wall')!,bridge=texts.find(t=>t.id==='trust_path')!;
