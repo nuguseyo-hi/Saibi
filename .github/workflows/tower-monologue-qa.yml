@@ -1,7 +1,7 @@
 name: Tower memory caption layout QA
 on:
   push:
-    branches: [verify-tower-memory-caption]
+    branches: [verify-overhead-tower-caption]
 jobs:
   qa:
     runs-on: ubuntu-latest
@@ -11,6 +11,8 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - run: npm test
+      - run: npm run build -- --base=/Saibi/
       - run: npm install --prefix /tmp/caption-browser playwright && /tmp/caption-browser/node_modules/.bin/playwright install --with-deps chromium
       - run: |
           npm run dev -- --host 127.0.0.1 > /tmp/saibi-caption.log 2>&1 &
