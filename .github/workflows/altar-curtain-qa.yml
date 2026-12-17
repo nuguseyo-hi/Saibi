@@ -16,6 +16,7 @@ jobs:
       - run: npm install --prefix /tmp/saibi-browser playwright && /tmp/saibi-browser/node_modules/.bin/playwright install --with-deps chromium
       - name: Verify the complete altar flow in the production build
         run: |
-          npm run preview -- --host 127.0.0.1 --port 5174 > /tmp/saibi-altar.log 2>&1 &
+          npm run preview -- --base=/Saibi/ --host 127.0.0.1 --port 5174 > /tmp/saibi-altar.log 2>&1 &
           for step in {1..20}; do curl -fs http://127.0.0.1:5174/Saibi/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:5174/Saibi/ > /dev/null
           ALTAR_URL=http://127.0.0.1:5174/Saibi/ node .github/altar-curtain-qa.mjs

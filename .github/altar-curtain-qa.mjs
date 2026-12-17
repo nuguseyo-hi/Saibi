@@ -15,6 +15,21 @@ const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disab
 let page;
 const errors=[];
 try{
+ const myth=await browser.newPage({viewport:{width:1250,height:830}});
+ await myth.goto(process.env.ALTAR_URL);
+ await myth.getByRole('button',{name:'새로 시작',exact:true}).click();
+ const mythHouse=myth.locator('.paper-theatre .theatre-house');
+ await mythHouse.waitFor();
+ await myth.waitForFunction(()=>{
+  const house=document.querySelector('.paper-theatre .theatre-house');
+  const amount=Number(house?.style.getPropertyValue('--curtain-open'));
+  return amount>=1&&house.querySelector('img').naturalWidth>0;
+ });
+ assert.ok((await mythHouse.locator('img').first().getAttribute('src')).endsWith('/assets/prologue/theatre-v2/house-curtain.webp'));
+ const movement=await mythHouse.evaluate(el=>[...el.querySelectorAll('img')].map(img=>new DOMMatrix(getComputedStyle(img).transform).m41));
+ assert.ok(movement[0]<-740&&movement[1]>740,movement.join(', '));
+ console.log('The opening myth still plays its original house curtain movement.');
+ await myth.close();
  page=await browser.newPage({viewport:{width:1538,height:894}});
  page.setDefaultTimeout(10000);
  page.on('pageerror',e=>errors.push(e.message));
