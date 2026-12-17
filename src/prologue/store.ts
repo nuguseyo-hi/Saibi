@@ -1,3 +1,4 @@
+import {advanceChapel,chapelRealm,DOOR,freshLastChapel,nearChapelDoor,nearChapelMemory,paperStairs,queueChapel,safeChapelPoint,toggleChapel,validLastChapel,type ChapelCue,type ChapelWord,type LastChapelSave} from './lastChapel.ts';
 import {editTower,memoryLength,newTower,validTower,type TowerCue,type TowerSave,type TowerWord} from './bellTower.ts';
 import {firstLesson,validLesson,editLesson,gateFree,type Lesson,type Word} from './vestibule.ts';
 import {nextForest,validForest,type ForestPhase} from './forest.ts';
@@ -27,7 +28,7 @@ import type { CorridorState, CorridorSlot } from './corridor.ts';
 import { checkpointIndex,firstStop,lastStop } from './backstage.ts';
 export const PROLOGUE_SAVE_KEY='saibi.prologue.v1';
 export interface PrologueState {
- tower?:TowerSave; lesson?:Lesson; backstage?:string; forest?:ForestPhase;
+ lastChapel?:LastChapelSave; tower?:TowerSave; lesson?:Lesson; backstage?:string; forest?:ForestPhase;
  phase:'story'|'dungeon'|'core'|'village'|'church';nodeId:string;guard:number;questions:string[];keywords:string[];
  altarStrokes:AltarInk;altar:AltarBossState;altarCue:{id:keyof typeof altarBoss.narration;index:number}|null;chapel:ChapelState;corridor:CorridorState;ink:InkState;environment:EnvironmentState;dungeon:DungeonProgress;events:string[];editResult:EditResult|null;resistance:number;
  name:string;
@@ -78,7 +79,9 @@ export function decodePrologue(raw:string):PrologueState {
  if(!validRunId(s.runId))throw new Error('잘못된 공연 번호 저장');
  if(Object.hasOwn(s,'lesson')&&(!validLesson(s.lesson)||s.phase!=='dungeon'||!record(s.dungeon)||s.dungeon.roomId!=='chapel'||s.cue))throw new Error('잘못된 예배당 기억');
  if(Object.hasOwn(s,'tower')&&(!validTower(s.tower)||(s.tower.completed?!!s.lesson:!record(s.lesson)||s.lesson.stage!=='passed')))throw new Error('잘못된 종탑 저장');
+ if(s.lastChapel!==undefined&&(!validLastChapel(s.lastChapel)||!s.lastChapel.done&&(s.phase!=='dungeon'||d.roomId!=='chapel'||s.lesson||s.cue)))throw new Error('잘못된 예배당 심층 저장');
  const decoded=s as unknown as PrologueState;
+ if(!decoded.lastChapel&&decoded.tower?.completed&&decoded.phase==='dungeon'&&decoded.dungeon.roomId==='chapel'&&!decoded.cue)decoded.lastChapel=freshLastChapel();
  if(!['first-act-strike-3','first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))){
   decoded.ink=migrateInk(decoded.environment,decoded.dungeon.roomId);
   decoded.environment=projectInk(decoded.ink,decoded.environment,['first-act-corridor-4','first-act-chapel-5','first-act-altar-6','first-act-altar-7','first-act-altar-8'].includes(String(e.contentVersion))?decoded.corridor:undefined,current?decoded.chapel:undefined);decoded.doorOpensAt=null;
@@ -134,6 +137,12 @@ export function createPrologueStore(storage?:StorageLike) {
   enterForest:(pos:Point)=>void;
   learn:(action:Word|'start'|'gate'|'pass'|'tower'|'finish')=>void;
   towerEdit:(word:TowerWord,x:number)=>void;
+  lastChapelEdit:(word:ChapelWord,p:Point)=>void;
+  lastChapelCue:(cue:ChapelCue,p:Point)=>void;
+  lastChapelAdvance:()=>void;
+  lastChapelCheckpoint:(p:Point)=>void;
+  lastChapelInspect:(p:Point)=>void;
+  lastChapelExit:(p:Point)=>void;
   towerEvent:(kind:TowerCue|'checkpoint'|'memory'|'hit'|'missed'|'retry',value?:number)=>void;
   forestAct:(slot:number,word:string,pos:Point)=>void;
   acceptInsert:()=>void; finishDemo:()=>void; markLanding:(id:string)=>void; openCurtain:()=>void;
@@ -191,7 +200,7 @@ export function createPrologueStore(storage?:StorageLike) {
     const lesson=p.lesson;
     if(!lesson)return;
     if(action==='finish'){
-     if(lesson.stage==='passed'&&p.tower?.memory===memoryLength)change({...p,lesson:undefined,tower:{...p.tower,completed:true}});
+     if(lesson.stage==='passed'&&p.tower?.memory===memoryLength)change({...p,lesson:undefined,tower:{...p.tower,completed:true},lastChapel:freshLastChapel()});
     }else if(action==='tower'){
      if(lesson.stage==='passed'&&!p.tower)change({...p,tower:newTower()});
     }else if(action==='gate'){
@@ -219,6 +228,47 @@ export function createPrologueStore(storage?:StorageLike) {
      }else if(kind==='memory'){if(tower.checkpoint===2&&tower.memory<memoryLength)change({...p,tower:{...tower,memory:tower.memory+1}});}
      else if(!tower.seen.includes(kind))change({...p,tower:{...tower,seen:[...tower.seen,kind]}});
     }
+   },
+   lastChapelEdit:(id,point)=>{
+    const p=get().progress,room=p.lastChapel;
+    if(!room||room.done||room.dialogue.length||!Number.isFinite(point.x)||!Number.isFinite(point.y))return;
+    const next=toggleChapel(room,id,point);
+    if(next===room)return;
+    change({...p,lastChapel:{...next,...safeChapelPoint(next,point,paperStairs.length)}});
+   },
+   lastChapelCheckpoint:point=>{
+    const p=get().progress,room=p.lastChapel;
+    if(!room||room.done)return;
+    const safe=safeChapelPoint(room,point,paperStairs.length);
+    if(Math.hypot(room.x-safe.x,room.y-safe.y)<14)return;
+    change({...p,lastChapel:{...room,...safe}});
+   },
+   lastChapelCue:(id,point)=>{
+    const p=get().progress,room=p.lastChapel;
+    if(!room||room.done||room.seen.includes(id))return;
+    if(id==='beneath'&&point.y<650||id==='darkness'&&(!room.enteredCrypt||!chapelRealm(room).dark)||
+     id==='hand'&&(!chapelRealm(room).stairs||point.x<DOOR.x-200||point.y>DOOR.y+42))return;
+    if(!['arrival','beneath','darkness','hand'].includes(id))return;
+    const safe=safeChapelPoint(room,point,paperStairs.length);
+    change({...p,lastChapel:queueChapel({...room,...safe,
+     enteredCrypt:room.enteredCrypt||id==='beneath',ascentSeen:room.ascentSeen||id==='hand'},id)});
+   },
+   lastChapelAdvance:()=>{
+    const p=get().progress,room=p.lastChapel;
+    if(room&&!room.done&&room.dialogue.length)change({...p,lastChapel:advanceChapel(room)});
+   },
+   lastChapelInspect:point=>{
+    const p=get().progress,room=p.lastChapel;
+    if(!room||room.done||room.inspected||room.dialogue.length||!nearChapelMemory(room,point))return;
+    change({...p,lastChapel:{...room,...safeChapelPoint(room,point,paperStairs.length),inspected:true}});
+   },
+   lastChapelExit:point=>{
+    const p=get().progress,room=p.lastChapel;
+    if(!room||room.done||room.dialogue.length||!nearChapelDoor(room,point,paperStairs.length))return;
+    const altarRoom=dungeon.rooms.find(room=>room.id==='altar')!;
+    change({...p,lastChapel:{...room,done:true},cue:null,
+     events:event(p.events,'chapel_exit'),environment:{...p.environment,seal:'broken'},
+     dungeon:{...p.dungeon,roomId:'altar',position:{...altarRoom.start}}});
    },
    forestAct:(slot,word,pos)=>{
     const p=get().progress;if(!p.forest||p.forest==='done')return;

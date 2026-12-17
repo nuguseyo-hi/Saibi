@@ -1,3 +1,4 @@
+import {revealEase} from './stageReveal.ts';
 import data from '../content/prologue/forest.json' with {type:'json'};
 import {fields,fail} from '../domain/validation.ts';
 import {physics} from './sideScroll.ts';
@@ -22,7 +23,7 @@ export function atMemory(x:number,y:number){
 // Keep the summit and the player in view, easing back to the normal framing on approach.
 export function memoryView(x:number,ms:number,reduced:boolean){
  const t=reduced?1:Math.min(1,Math.max(0,ms/850));
- const ease=t*t*(3-2*t);
+ const ease=revealEase(t);
  const distance=memory.x-Math.max(700,x);
  const normal=Math.min(460,x);
  const player=normal-ease*Math.max(0,normal-Math.max(180,940-distance));
